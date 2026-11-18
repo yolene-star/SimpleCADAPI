@@ -31,4 +31,14 @@ pytest 默认的系统临时目录在不同执行上下文中出现权限不一�
 不运行模型生成的代码。SCA 编辑器验证覆盖服务启动与页面响应，未自动验证所有浏览器交互。
 三类 Agent 任务及其容差见 benchmarks/README.md，尚无 Agent 实验结果。
 
-GitHub 创建、可见性、CI 与协作设置在完成远端配置后记录。
+## GitHub 配置与干净环境验证
+
+- 私人仓库：[yolene-star/cad-agent-project3](https://github.com/yolene-star/cad-agent-project3)，API 已核实 private=true，默认分支 main。
+- [修复后的 CI](https://github.com/yolene-star/cad-agent-project3/actions/runs/44254090314) 对 b5374e9 通过：Windows/Linux 均完成锁文件安装、Ruff、两组真实几何测试和打包。
+- main 分支保护：一名评审批准、推送后旧批准失效、两平台状态检查、分支保持最新、解决全部讨论；禁止强推与删除。
+- 管理员不受强制保护约束（enforce_admins=false），便于仓库所有者处理初始化和紧急修复；日常仍遵守 PR 约定。
+- 只启用 Squash merge，合并后自动删除任务分支；已启用 Issues。
+- Issues #1–#5 对应接口、需求会话、建模执行、检查修复、实验交付。均未指派成员。
+- 成员用户名尚未提供，未发送邀请。
+
+此记录引用已完成的代码版本 CI，后续仅文档更新仍由同一 workflow 检查。

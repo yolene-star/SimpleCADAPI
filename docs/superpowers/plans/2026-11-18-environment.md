@@ -22,29 +22,29 @@
 
 Files: `pyproject.toml`, `.python-version`, `.gitignore`, `.gitattributes`, `.editorconfig`, `.env.example`, `src/cad_agent/__init__.py`, `uv.lock`.
 
-- [ ] Initialize an independent repository on `chore/bootstrap`.
-- [ ] Configure Python 3.12 and SCA editor, pytest and Ruff dependencies; install with `uv sync --python 3.12`.
-- [ ] Inspect installed SCA signatures before writing the geometry smoke test. Do not assume API names from other CAD libraries.
-- [ ] Add a real geometry test under `tests/test_sca_environment.py`: create a known-size box, assert validity and measured volume/bounds, export STEP, reload and measure. Run `uv run pytest -q`.
-- [ ] Run `uv run ruff check .` and `uv run ruff format --check .`.
+- [x] Initialize an independent repository on `chore/bootstrap`.
+- [x] Configure Python 3.12 and SCA editor, pytest and Ruff dependencies; install with `uv sync --python 3.12`.
+- [x] Inspect installed SCA signatures before writing the geometry smoke test. Do not assume API names from other CAD libraries.
+- [x] Add a real geometry test under `tests/test_sca_environment.py`: create a known-size box, assert validity and measured volume/bounds, export STEP, reload and measure. Run `uv run pytest -q`.
+- [x] Run `uv run ruff check .` and `uv run ruff format --check .`.
 
 ## Task 2: Team handoff and CI
 
 Files: `README.md`, `CONTRIBUTING.md`, `docs/team.md`, `docs/acceptance.md`, `docs/verification.md`, directory-specific READMEs, `.github/workflows/ci.yml`, Issue and PR templates, `.vscode/*`.
 
-- [ ] Document clone/setup/check/editor commands, credentials, and distinction between scaffold and implemented course features.
-- [ ] Add three benchmark specifications with clarification, modification, repair and dimensional acceptance requirements. No fabricated results.
-- [ ] Define work packages, interface decisions and merge/review practice without inventing member assignments.
-- [ ] Configure Linux and Windows CI with `uv sync --locked`, Ruff and pytest; no model credentials required.
-- [ ] Verify all tracked file candidates, whitespace, ignores and package build.
+- [x] Document clone/setup/check/editor commands, credentials, and distinction between scaffold and implemented course features.
+- [x] Add three benchmark specifications with clarification, modification, repair and dimensional acceptance requirements. No fabricated results.
+- [x] Define work packages, interface decisions and merge/review practice without inventing member assignments.
+- [x] Configure Linux and Windows CI with `uv sync --locked`, Ruff and pytest; no model credentials required.
+- [x] Verify all tracked file candidates, whitespace, ignores and package build.
 
 ## Task 3: Private GitHub repository
 
-- [ ] Obtain a usable GitHub CLI and inspect existing authentication without printing credentials.
-- [ ] Commit verified setup, create `main`, create private `cad-agent-project3`, push and verify remote visibility.
-- [ ] Check CI; fix any bootstrap-specific failures and recheck.
-- [ ] Apply supported repository collaboration settings. Record any plan limitation on enforcing protection.
-- [ ] Record repository URL and invitation status. Do not send invitations until member usernames are supplied.
+- [x] Obtain a usable GitHub CLI and inspect existing authentication without printing credentials.
+- [x] Commit verified setup, create `main`, create private `cad-agent-project3`, push and verify remote visibility.
+- [x] Check CI; fix any bootstrap-specific failures and recheck.
+- [x] Apply supported repository collaboration settings. Record any plan limitation on enforcing protection.
+- [x] Record repository URL and invitation status. Do not send invitations until member usernames are supplied.
 
 ## Validation commands
 

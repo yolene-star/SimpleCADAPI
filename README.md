@@ -4,12 +4,17 @@
 
 当前阶段：工程环境搭建。尚未实现自然语言建模智能体；几何冒烟测试不代表完成课程任务。
 
+私人仓库：[yolene-star/cad-agent-project3](https://github.com/yolene-star/cad-agent-project3)。
+组员接受邀请后才能访问。
+
 ## 快速开始
 
 安装 [Git](https://git-scm.com/)、[uv](https://docs.astral.sh/uv/getting-started/installation/)。
 从本项目的私人仓库 Clone 后，在仓库根目录运行：
 
 ```sh
+git clone https://github.com/yolene-star/cad-agent-project3.git
+cd cad-agent-project3
 uv sync --locked
 uv run ruff check .
 uv run ruff format --check .
@@ -57,6 +62,8 @@ uv run --project .. sca edit u_link
 
 先读 [协作规范](CONTRIBUTING.md)、[分工与接口](docs/team.md) 和 [课程验收清单](docs/acceptance.md)。
 任务用 Issue 分配，修改在短期分支完成，PR 关联 Issue；经过另一名组员评审和 CI 后合并。
+初始任务见 [Issues](https://github.com/yolene-star/cad-agent-project3/issues)：
+#1 接口约定，#2 需求与会话，#3 建模与执行，#4 检查与修复，#5 实验与交付。
 
 API 配置示例见 `.env.example`。当前环境不加载 `.env`、不调用模型 API。
 后续实现时须显式加载配置，避免在源码、日志或截图中暴露密钥。
