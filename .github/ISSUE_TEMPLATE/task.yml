@@ -1,0 +1,22 @@
+name: 功能任务
+description: 明确可独立验收的小组任务
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: 目标与课程要求
+      description: 关联需求、输入输出、范围与依赖任务。
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: 验收标准
+      description: 写出测试命令或场景，几何任务注明尺寸和容差。
+    validations:
+      required: true
+  - type: textarea
+    id: collaboration
+    attributes:
+      label: 分工和接口
+      description: 设置负责人 assignee，说明受影响模块及需要协作的成员。

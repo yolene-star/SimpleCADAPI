@@ -1,0 +1,36 @@
+# Credentials and personal configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python, tools and build output
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+dist/
+build/
+.cache/
+.tools/
+
+# Generated CAD results and logs: curate submission evidence in artifacts/
+outputs/
+*.log
+.sca_cache/
+.scad_cache/
+
+# Personal editor and operating system files
+.idea/
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+!.vscode/tasks.json
