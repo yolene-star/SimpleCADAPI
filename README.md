@@ -1,93 +1,148 @@
-# CAD Agent · Project 3
+<p align="center">
+  <img src="img/repocover.png" alt="SimpleCADAPI repository cover">
+</p>
 
-基于 SimpleCADAPI（SCA）的计算机图形学小组课程作业，独立于前两次作业。
+<h1 align="center">SimpleCADAPI</h1>
 
-当前阶段：工程环境搭建。尚未实现自然语言建模智能体；几何冒烟测试不代表完成课程任务。
+<p align="center"><b>Parametric CAD built for agents.</b><br/>Efficient · Low-overhead · Agent-native</p>
 
-私人仓库：[yolene-star/cad-agent-project3](https://github.com/yolene-star/cad-agent-project3)。
-组员接受邀请后才能访问。
+<p align="center"><a href="README.zh-CN.md">中文</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="docs/skill-design.md">Skill design</a> · <a href="https://arxiv.org/abs/2608.00891">Paper</a></p>
 
-## 快速开始
+**Start here.** Paste this line to your coding agent (Claude Code, Codex, OpenCode, …):
 
-安装 [Git](https://git-scm.com/)、[uv](https://docs.astral.sh/uv/getting-started/installation/)。
-从本项目的私人仓库 Clone 后，在仓库根目录运行：
-
-```sh
-git clone https://github.com/yolene-star/cad-agent-project3.git
-cd cad-agent-project3
-uv sync --locked
-uv run ruff check .
-uv run ruff format --check .
-uv run pytest -q
+```text
+Read physpace.dev/sca/landing.md and landing me on this sdk.
 ```
 
-uv 按 `.python-version` 使用 Python 3.12，并在需要时下载；首次安装需要网络。
-`.venv` 为本项目专用，无需手动激活。不要使用系统 Python 3.14，也不要复用个人 Conda 环境。
-依赖确切版本见 `uv.lock`；组员使用 `--locked`，不自行升级。
+It installs the SDK, installs the skill for itself, opens a real example in the editor, and shows you how to work with it.
 
-## 查看 SCA 模型
+---
 
-```sh
-uv run sca --help
-uv run sca example u_link
-uv run sca edit u_link
-```
+## The idea
 
-建议在忽略提交的 `outputs/` 下运行官方示例，避免把第三方示例误当自主成果：
+CAD software was made for a person with a mouse. An agent has no mouse. It has code, a context window and a token bill.
+SimpleCADAPI starts from that.
 
-```sh
-mkdir outputs
-cd outputs
-uv run --project .. sca example u_link
-uv run --project .. sca edit u_link
-```
-
-编辑器只在本机使用；新建和分享前确认模型来源。课程作品需由小组自行实现流程与工具。
-
-## 项目结构
-
-| 路径 | 用途 |
+|  |  |
 | --- | --- |
-| `src/cad_agent/` | 小组实现的 Agent 代码 |
-| `tests/` | 自动化测试，包括真实 SCA/STEP 冒烟 |
-| `prompts/` | 提示词、工具定义及版本说明 |
-| `benchmarks/` | 任务输入、澄清/修改脚本和验收标准 |
-| `examples/` | 小组维护的可复现用例 |
-| `artifacts/` | 经筛选的提交证据及来源说明 |
-| `outputs/` | 本地生成的模型、日志和缓存，不提交 |
-| `docs/` | 环境、分工、验收和验证记录 |
-| `.github/` | CI、Issue/PR 模板 |
+| **Efficient** | More first attempts come out right, and fewer tokens are spent getting there. Change one parameter and only the cells that depend on it run again. |
+| **Low-overhead** | One `pip install`: the geometry engine is native C++ on OpenCASCADE inside the wheel, with no CadQuery or OCP stack. A functional API with no hidden state, so every step is a cell that can be cached, checked and replayed. A skill an agent reads in one batch, not twenty. |
+| **Agent-native** | Errors say what happened, give the measured numbers and say how to fix it. Geometry is selected by what it *is* (`ql`, stable `scad.ref`), not by an index that moves. Every call is recorded as a replayable graph. The editor writes what you click into the notebook, so your agent reads your selection from disk. |
 
-## 小组协作
+## The evidence
 
-先读 [协作规范](CONTRIBUTING.md)、[分工与接口](docs/team.md) 和 [课程验收清单](docs/acceptance.md)。
-任务用 Issue 分配，修改在短期分支完成，PR 关联 Issue；经过另一名组员评审和 CI 后合并。
-初始任务见 [Issues](https://github.com/yolene-star/cad-agent-project3/issues)：
-#1 接口约定，#2 需求与会话，#3 建模与执行，#4 检查与修复，#5 实验与交付。
+**Against CadQuery.** Same model, same prompt, same 200 real parts, one attempt each. A frozen, independent scorer compares each result with the original.
 
-API 配置示例见 `.env.example`。当前环境不加载 `.env`、不调用模型 API。
-后续实现时须显式加载配置，避免在源码、日志或截图中暴露密钥。
-模型生成代码必须在受限环境中执行，且有超时和修复上限；当前脚手架不提供执行沙箱。
+<p align="center"><img src="img/benchmark/vs_cadquery.svg" alt="Same model and prompt on 200 parts: SimpleCADAPI delivers 3.5 times fewer badly wrong models than CadQuery" width="900"></p>
 
-## 依赖维护
+<sub>DeepSeek-V4.1-Flash, SimpleCADAPI 2.2.7b1 vs CadQuery 2.8.0, 200 open-hardware parts from 27 projects. "Badly wrong" is a delivered model whose surface F1 at 1 mm is below 99.99 %. Disclosed in the report: the SimpleCADAPI run also had a STEP-reconstruction workflow guide, the CadQuery run a general third-party CadQuery skill; the parts are mostly simple (median 19 faces).</sub>
 
-只有维护者在专门 PR 中更新依赖：
+**Against a mature industrial CAD.** Tokens spent per task; the industrial CAD is driven through its MCP server.
 
-```sh
-uv lock --upgrade-package simplecadapi
-uv sync --locked
-uv run ruff check .
-uv run ruff format --check .
-uv run pytest -q
+<p align="center"><img src="img/benchmark/vs_industrial_mcp.svg" alt="Tokens spent per task: SimpleCADAPI uses up to 6.5 times fewer than a mature industrial CAD through its MCP" width="900"></p>
+
+## What it builds
+
+Two six-axis arms, each an assembly of part notebooks composed with `scad.use`. Every joint angle and link length is a named parameter: drag a slider and the model follows.
+
+<p align="center"><img src="img/editor/sg90_arm_en.jpg" alt="The SG90 six-axis arm in the SimpleCADAPI editor: notebook cells and joint sliders on the left, the live assembly on the right" width="900"></p>
+
+**SG90 educational arm** · 34 parts, six revolute joints solved as constraints, 3D-printable links, reserved envelopes for the electronics. `sg90_arm_6dof.py`
+
+<p align="center"><img src="img/editor/desktop_arm_en.jpg" alt="The desktop six-axis arm with a gripper in the SimpleCADAPI editor" width="900"></p>
+
+**Desktop six-axis arm with gripper** · 34 parts. The joint motor is a purchased part with its real mounting interface (34 × 20 × 19.6 mm body, six M2 holes on a Ø10.5 circle), and the links carry the matching pockets, screw channels and plug windows. `arm6.py`
+
+The editor, `sca edit`, is code-first: cells on the left, the live model on the right, a slider for every parameter. Click a solid, face, edge or vertex and it writes a selection into the notebook. Your agent reads what you picked from the file, so "chamfer these two edges" needs no ids. The editor and `sca run` share one runtime and one per-cell cache; on the six-axis arm a joint angle already seen re-renders in 0.6 s, a new one in 2.7 s (2.2.7).
+
+## The skill
+
+The skill is how an agent learns the SDK. It is a router and a library of small pages, written so the agent reads exactly what a step needs, in one parallel batch.
+
+**What it does** — seven routes, each a complete workflow with its own checks:
+
+| Ask | Route |
+| --- | --- |
+| Model one physical part | single-part modeling: requirements → plan → build → verify |
+| Build a multi-part product or mechanism | assembly: connectors, constraints, kinematics, standard parts |
+| Rebuild an editable model from a STEP file | STEP reconstruction with stable entity ids and acceptance gates |
+| Rebuild from a mesh, point cloud or photos | scan reconstruction |
+| Rebuild from a vector-PDF drawing | drawing reconstruction |
+| Produce a GB engineering drawing (DXF) | engineering drawing from validated geometry |
+| Hand the model to someone else | export and translation: STEP AP242, STL, FreeCAD, MJCF |
+
+**How it is organized**
+
+```text
+SKILL.md                  router: pick one route, read its batch (≤ 130 lines)
+workflows/                one lifecycle per route; roles and stages load when they start
+domains/                  what the SDK offers for a kind of task
+discipline/               rules and invariants: core rules, feature order, verifiers, failure and repair
+docs/api · stdlib · core  400+ generated signature pages; a method with no page does not exist
 ```
 
-提交 `pyproject.toml` 和 `uv.lock` 的相关变更，注明升级原因及几何测试结果。
+- **Small reading budget.** The first batch of any route is at most 1,200 lines. Every page has one job, and every rule has one home. A build check fails the skill if a page breaks the contract.
+- **Two modes.** Every workflow runs interactive (a person can answer) or unattended (nobody will). The mode changes who decides, never what is checked.
+- **One source, seven harnesses.** The same pages compile for Claude Code, Codex, OpenCode, ZCode, OMP, DSH and Kimi Code.
 
-## 要求与资料
+```bash
+sca skill targets            # the harnesses
+sca skill install            # compile for yours and install
+```
 
-- [课程 Project 3 要求](https://github.com/syby119/AICG-projects/blob/main/projects/project3/README-zh.md)
-- [SCA 官方仓库与文档](https://github.com/PhySpace/SimpleCADAPI)
-- [已确认的工程方案](docs/environment-design.md)
-- [环境验证记录](docs/verification.md)
+## Plugins
 
-本仓库作为私人课程项目使用；第三方软件与引用材料遵守其原许可证，未默认为小组成果声明开源许可。
+Modeling is the SDK's job. Checking, simulating and translating a finished model belong in a plugin, and a plugin is a repository:
+
+```text
+sca-addon.toml     machine-checked facts: name, version, which SDK versions, how to provision
+skill/SKILL.md     everything an agent reads about it
+...                its own code, binaries and docs, in any language
+```
+
+```bash
+sca addon add owner/repo          # from GitHub; owner/repo@v1.2.0 pins a tag
+sca addon add ./my-addon          # a local checkout
+sca addon list                    # what is installed, and whether its runtime works
+sca addon update                  # re-fetch; code is swapped, runtime state is kept
+```
+
+- **The agent learns it on install.** The addon's skill lands beside the SDK's as `sca-<name>`, so the agent gets the capability and the instructions together.
+- **Isolated by design.** A plugin reads `.scadpkg` product packages across a process boundary and runs in its own environment, so plugin dependencies never touch the one that models geometry.
+- **Already in use.** Connector verification (bolted, pinned, press-fit, welded and other joints, checked and then run through FEM) and FEM mesh preparation (fasteners removed, their holes filled, closure proven) are plugins. The AP242 → Gmsh → CalculiX and MJCF → MuJoCo paths below run off the same package.
+
+<table>
+<tr>
+<td width="34%" align="center" valign="top" rowspan="2">
+<img src="img/capability/ap242_gmsh_bracket_static_von_mises.png" alt="Bracket FEM von Mises"><br/>
+<b>L-bracket static FEM</b><br/>CalculiX von Mises on the Gmsh mesh of the AP242 export; faces are chosen by <code>interface.*</code> tags that survive model changes
+</td>
+<td width="33%" align="center" valign="top">
+<img src="img/capability/fourbar_collision_before.gif" alt="Four-bar links crashing through each other in MuJoCo"><br/>
+<b>Four-bar linkage, first pass</b><br/>MuJoCo shows the links crossing: the assembly is wrong
+</td>
+</tr>
+<tr>
+<td width="33%" align="center" valign="top">
+<img src="img/capability/fourbar_collision_after.gif" alt="Corrected four-bar assembly in MuJoCo"><br/>
+<b>After the collision pass</b><br/>the same crank cycle sweeps clean
+</td>
+</tr>
+</table>
+
+## Install
+
+```bash
+pip install "simplecadapi[editor]"      # the SDK and the editor
+sca example u_link                       # a real workspace to open
+sca edit u_link                          # the editor
+sca skill install                        # the skill for your agent
+```
+
+Python 3.10–3.13 on Linux, macOS and Windows. `uv tool install "simplecadapi[editor]"` puts `sca` on your PATH without a virtual environment. `sca run model.py` runs a notebook headless; `sca export` writes STEP, STL and OBJ.
+
+## Research artifact
+
+This repository is an artifact of [**CADIR: A Cross-Backend Editable Intermediate Representation for Agentic CAD Generation**](https://arxiv.org/abs/2608.00891).
+
+Apache-2.0. Validate generated models before production use.

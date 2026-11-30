@@ -1,9 +1,0 @@
-{
-  "version": "2.0.0",
-  "tasks": [
-    {"label": "Install locked environment", "type": "process", "command": "uv", "args": ["sync", "--locked"], "problemMatcher": []},
-    {"label": "Lint", "type": "process", "command": "uv", "args": ["run", "ruff", "check", "."], "problemMatcher": []},
-    {"label": "Check format", "type": "process", "command": "uv", "args": ["run", "ruff", "format", "--check", "."], "problemMatcher": []},
-    {"label": "Test", "type": "process", "command": "uv", "args": ["run", "pytest", "-q"], "group": {"kind": "test", "isDefault": true}, "problemMatcher": []}
-  ]
-}

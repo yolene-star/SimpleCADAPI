@@ -1,0 +1,28 @@
+{
+  "not_a_wire": {
+    "how_to_fix": [
+      "Locate the gap ends from the P1/P2 coordinates in Measurements and bridge them."
+    ],
+    "operation": "make_face_from_wire_rface",
+    "possible_causes": [
+      "The wire's endpoints do not meet head-to-tail, leaving a gap.",
+      "The wire consists of several disconnected pieces.",
+      "A sketch profile was promoted before it was closed."
+    ],
+    "technical_details": null,
+    "what_happened": "the given wire is not closed, so it cannot be used to create a face; measured gap 1 mm"
+  },
+  "open": {
+    "how_to_fix": [
+      "Locate the gap ends from the P1/P2 coordinates in Measurements and bridge them."
+    ],
+    "operation": "make_face_from_wire_rface",
+    "possible_causes": [
+      "The wire's endpoints do not meet head-to-tail, leaving a gap.",
+      "The wire consists of several disconnected pieces.",
+      "A sketch profile was promoted before it was closed."
+    ],
+    "technical_details": null,
+    "what_happened": "the given wire is not closed, so it cannot be used to create a face; measured gap 2.828 mm"
+  }
+}
