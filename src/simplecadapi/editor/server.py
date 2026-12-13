@@ -129,7 +129,12 @@ class WorkspaceState:
     )
 
     def __init__(self, workspace: Path, notebook: Path | None = None) -> None:
+        from ..versioning.capture import History
+        from ..versioning.restore import recover
         self.workspace = workspace.expanduser().resolve()
+        recover(self.workspace)
+        self.history = History(self)
+        self._viewport_revision = -1
         self.hub = WsHub()
         self.kernel: MarimoKernel | None = None
         self.notebook: Path | None = pick_notebook(self.workspace, notebook)
@@ -737,6 +742,9 @@ class WorkspaceState:
         The edit goes through the kernel exactly as one made in the page does, so the
         page shows it live and the file is written by the one writer that holds it.
         """
+        if self.history.restoring:
+            return {"error": "restoring design history"}
+        self.history.source = "agent"
         kernel = self.kernel
         if kernel is None:
             return {"error": "the editor has no kernel yet; wait for it to start"}
@@ -1151,6 +1159,8 @@ class WorkspaceState:
             # The signature of what is published is taken as the build starts, beside it: it is only needed to
             # file the model once it is published, so it must not hold the model back.
             self._sign_in_background()
+            signing = self._signing
+            old_revision = self.preview_revision
             # One round trip into the kernel: it lists the cells in the same call that publishes the preview
             # (the kernel keeps what it listed for the push below).
             signed = began
@@ -1174,6 +1184,11 @@ class WorkspaceState:
             if result.get("ok"):
                 self._last_publish_error = ""
                 self._stopped = False
+                if self.preview_revision != old_revision:
+                    if self.partial is None:
+                        self.history.published(signing, self.preview_revision)
+                    else:
+                        self.history.failed(self.partial.get("failed", "Partial model"))
                 return
             message = str(result.get("error", ""))
             if kernel.setup_errors:
@@ -1188,6 +1203,7 @@ class WorkspaceState:
                 return
             # A notebook mid-edit has no product yet; say so once, not per run.
             if message != self._last_publish_error:
+                self.history.failed(message)
                 self._last_publish_error = message
                 self.hub.broadcast({"type": "status", "error": message[-300:]})
 
@@ -1293,6 +1309,11 @@ class WorkspaceState:
     def dispatch_command(self, message: dict) -> dict:
         """Translate one ui command into kernel operations. Returns an ack."""
         kind = message.get("type")
+        if self.history.restoring:
+            return {"type": "error", "message": "restoring design history"}
+        if kind == "history.drag":
+            self.history.drag(bool(message.get("active")))
+            return {"type": "ack", "command": kind}
         if kind == "module.open":
             try:
                 self.open_module(str(message.get("path", "")))
@@ -1331,6 +1352,7 @@ class WorkspaceState:
             self._in_thread(kernel.interrupt)
             return {"type": "ack", "command": kind}
         if kind == "param.set":
+            self.history.source = "parameter"
             self._enqueue_params(kernel, dict(message.get("values", {})))
             return {"type": "ack", "command": kind}
         if kind == "export.request":
@@ -1988,7 +2010,7 @@ def _partial_header(text: str | None) -> dict | None:
     return partial if isinstance(partial, dict) else None
 
 
-def create_app(state: WorkspaceState) -> Starlette:
+def create_app(state: WorkspaceState, *, cloud=None) -> Starlette:
     hub = state.hub
 
     async def health(request: Request) -> JSONResponse:
@@ -2123,6 +2145,8 @@ def create_app(state: WorkspaceState) -> Starlette:
     async def features_command(request: Request) -> JSONResponse:
         """``{op: add|edit|delete|use_as_product|set_connectors|ref_status|ref_repair|undo|redo, ...}``: one GUI command."""
         from .gui_features import GuiError
+        if state.history.restoring:
+            return JSONResponse({"error": "Restoring design history"}, status_code=409)
 
         try:
             body = json.loads(await request.body() or b"{}")
@@ -2230,6 +2254,8 @@ def create_app(state: WorkspaceState) -> Starlette:
 
     async def workspace_open(request: Request) -> JSONResponse:
         """Switch the active notebook (restarts the kernel)."""
+        if state.history.restoring:
+            return JSONResponse({"error": "Restoring design history"}, status_code=409)
         try:
             message = json.loads(await request.body())
             rel_path = str(message["path"])
@@ -2254,6 +2280,8 @@ def create_app(state: WorkspaceState) -> Starlette:
 
     async def workspace_new(request: Request) -> JSONResponse:
         """Write a new notebook from a template, then open it."""
+        if state.history.restoring:
+            return JSONResponse({"error": "Restoring design history"}, status_code=409)
         try:
             message = json.loads(await request.body())
             path = create_notebook(
@@ -2282,6 +2310,8 @@ def create_app(state: WorkspaceState) -> Starlette:
         The open notebook is closed by opening another one first; the only notebook of the workspace is refused (there
         would be nothing to open: create another first).
         """
+        if state.history.restoring:
+            return JSONResponse({"error": "Restoring design history"}, status_code=409)
         try:
             message = json.loads(await request.body())
             rel_path = str(message["path"])
@@ -2339,6 +2369,11 @@ def create_app(state: WorkspaceState) -> Starlette:
         body = await request.body()
         if not body.startswith(b"\x89PNG"):
             return JSONResponse({"ok": False, "error": "body must be a PNG"}, status_code=400)
+        revision = request.query_params.get("revision")
+        if revision is not None:
+            if revision == str(state.preview_revision):
+                await asyncio.to_thread(state.history.thumbnail, int(revision), bytes(body))
+            return JSONResponse({"ok": True})
         await asyncio.to_thread(state.save_viewport, bytes(body))
         return JSONResponse({"ok": True})
 
@@ -2374,7 +2409,7 @@ def create_app(state: WorkspaceState) -> Starlette:
                             await websocket.send_bytes(frame)
                             hub.set_known(websocket, state.latest_keys)
                     elif isinstance(message, dict) and str(message.get("type", "")).endswith(
-                        (".set", ".request", ".edit", ".commit", ".revert", ".save", ".open", ".close", ".param", ".info")
+                        (".set", ".request", ".edit", ".commit", ".revert", ".save", ".open", ".close", ".param", ".info", ".drag")
                     ):
                         ack = await asyncio.to_thread(state.dispatch_command, message)
                         await websocket.send_json(ack)
@@ -2411,7 +2446,10 @@ def create_app(state: WorkspaceState) -> Starlette:
         Route("/api/snapshot", snapshot, methods=["GET"]),
         WebSocketRoute("/ws", ws_endpoint),
     ]
-    app = Starlette(routes=routes)
+    from .history_api import routes as history_routes
+    from .physpace_api import routes as cloud_routes
+
+    app = Starlette(routes=[*routes, *history_routes(state), *cloud_routes(cloud)])
     if DIST_DIR.is_dir():
         app.mount("/", _WebUI(directory=DIST_DIR, html=True), name="webui")
     return app
@@ -2446,6 +2484,7 @@ def serve_workspace(
     port: int,
     open_browser: bool,
     notebook: Path | None = None,
+    cloud=None,
 ) -> int:
     workspace = workspace.expanduser().resolve()
     if not workspace.is_dir():
@@ -2467,7 +2506,7 @@ def serve_workspace(
 
     state = WorkspaceState(workspace, notebook)
     state.port = port
-    app = create_app(state)
+    app = create_app(state, cloud=cloud)
     config = uvicorn.Config(app, host=host, port=port, log_level="warning")
     server = uvicorn.Server(config)
 

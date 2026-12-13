@@ -214,9 +214,25 @@ class MarimoKernel:
             # A notebook with inline dependencies makes marimo ask whether to
             # sandbox it; nobody is there to answer.
             stdin=subprocess.DEVNULL,
-            stdout=self._log_file,
+            stdout=subprocess.PIPE if os.name == "nt" else self._log_file,
             stderr=subprocess.STDOUT,
         )
+        if self._process.stdout is not None:
+            # Keep the log handle in the editor. A worker inheriting a file
+            # handle on Windows can block cleanup even after its parent exits.
+            def drain(stream, log):
+                with stream:
+                    while chunk := stream.read1(65536):
+                        try:
+                            log.write(chunk)
+                            log.flush()
+                        except (OSError, ValueError):
+                            return
+
+            self._log_reader = threading.Thread(
+                target=drain, args=(self._process.stdout, self._log_file), daemon=True,
+            )
+            self._log_reader.start()
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
             if self._process.poll() is not None:
@@ -242,11 +258,26 @@ class MarimoKernel:
     def stop(self) -> None:
         self._stop.set()
         if self._process is not None and self._process.poll() is None:
-            self._process.terminate()
+            # On Windows terminate() only stops the launcher. Its kernel workers
+            # can keep the workspace log open across restores and notebook switches.
+            if os.name == "nt":
+                try:
+                    subprocess.run(
+                        ["taskkill", "/pid", str(self._process.pid), "/t", "/f"],
+                        capture_output=True, timeout=5, check=False,
+                        creationflags=subprocess.CREATE_NO_WINDOW,
+                    )
+                except (OSError, subprocess.TimeoutExpired):
+                    pass  # fall back to terminating the launcher directly
+            if self._process.poll() is None:
+                self._process.terminate()
             try:
                 self._process.wait(timeout=5)
             except subprocess.TimeoutExpired:
                 self._process.kill()
+                self._process.wait(timeout=5)
+        if getattr(self, "_log_reader", None) is not None:
+            self._log_reader.join(timeout=3)
         if getattr(self, "_log_file", None) is not None:
             try:
                 self._log_file.close()

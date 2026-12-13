@@ -41,6 +41,7 @@ def build_parser() -> argparse.ArgumentParser:
     from .exporter import cli as exporter_cli
     from .runtime import cli as runtime_cli
     from .skill import cli as skill_cli
+    from .versioning import cli as version_cli
 
     parser = argparse.ArgumentParser(
         prog="sca",
@@ -58,6 +59,7 @@ def build_parser() -> argparse.ArgumentParser:
     exporter_cli.configure(subparsers)
     runtime_cli.configure(subparsers)
     skill_cli.configure(subparsers)
+    version_cli.configure(subparsers)
     return parser
 
 

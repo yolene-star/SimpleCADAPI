@@ -84,9 +84,10 @@ export async function refinePreview(keys: string[], linear: number, angular: num
 }
 
 /** What the viewport shows (PNG data URL), for coding agents to look at. */
-export async function postViewport(dataUrl: string): Promise<void> {
+export async function postViewport(dataUrl: string, revision?: number): Promise<void> {
   const blob = await (await fetch(dataUrl)).blob();
-  await fetch("/api/studio/viewport", { method: "POST", headers: { "Content-Type": "image/png" }, body: blob });
+  const suffix = revision === undefined ? "" : "?revision=" + revision;
+  await fetch("/api/studio/viewport" + suffix, { method: "POST", headers: { "Content-Type": "image/png" }, body: blob });
 }
 
 /** Latest in-memory scadpkg bytes (rule 4: never a disk read). */

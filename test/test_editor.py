@@ -470,15 +470,14 @@ class KernelCacheTest(unittest.TestCase):
 
         from simplecadapi.editor.server import create_app
 
-        log = Path("/tmp/_sca_cache_log.txt")
-        log.unlink(missing_ok=True)
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp).resolve()
+            log = root / "_sca_cache_log.txt"
             (root / "lib").mkdir()
             (root / "lib" / "alpha.py").write_text("A = 10.0\n")
             (root / "lib" / "beta.py").write_text("B = 6.0\n")
             path = root / "two.py"
-            path.write_text(self.NOTEBOOK)
+            path.write_text(self.NOTEBOOK.replace("'/tmp/_sca_cache_log.txt'", repr(str(log))))
             state = WorkspaceState(root)
             state.port = 17733
             app = create_app(state)
@@ -1298,12 +1297,14 @@ class EndpointDiscoveryTest(unittest.TestCase):
             cli._cell_ls(args)
 
     def test_port_zero_gets_a_free_port_and_the_ready_line_says_which(self) -> None:
+        import signal
         import subprocess
         import sys
 
         code = "import sys; from simplecadapi.cli import main; sys.exit(main(['edit', sys.argv[1], '--port', '0', '--no-browser']))"
         process = subprocess.Popen(
-            [sys.executable, "-c", code, str(self.root)], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True
+            [sys.executable, "-c", code, str(self.root)], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+            creationflags=subprocess.CREATE_NEW_PROCESS_GROUP if sys.platform == "win32" else 0,
         )
         self.addCleanup(process.kill)
         ready = None
@@ -1322,7 +1323,11 @@ class EndpointDiscoveryTest(unittest.TestCase):
 
         self.assertEqual(_find_editor(self.root, (ready["url"], ready["instance"])), (self.root, ready["url"], ready["instance"]))
         self.assertEqual(_find_editor(self.root), (self.root, ready["url"], ready["instance"]))
-        process.terminate()
+        # TerminateProcess on Windows skips uvicorn's shutdown and endpoint cleanup.
+        if sys.platform == "win32":
+            process.send_signal(signal.CTRL_BREAK_EVENT)
+        else:
+            process.terminate()
         process.wait(timeout=30)
         self.assertEqual(list((self.root / ".sca-editor" / "editors").glob("*.json")), [])
 

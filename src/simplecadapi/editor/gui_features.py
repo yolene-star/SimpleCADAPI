@@ -539,6 +539,12 @@ class FeatureService:
             self._notebook = current
             self._undo, self._redo = [], []
 
+    def reset_history(self) -> None:
+        """A restored file has its own edit history, even when its path is unchanged."""
+        with self._lock:
+            self._undo.clear()
+            self._redo.clear()
+
     def _record(self, steps: list[dict]) -> None:
         if steps:
             self._undo.append(steps)

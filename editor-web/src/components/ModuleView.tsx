@@ -34,13 +34,19 @@ const BASIC_SETUP = { lineNumbers: true, foldGutter: false, highlightActiveLine:
 export function ModuleView({
   module,
   socket,
+  onPendingChange,
   onClose,
 }: {
   module: ModuleState;
   socket: { send: (message: Record<string, unknown>) => void } | null;
+  onPendingChange: (pending: boolean) => void;
   onClose: () => void;
 }) {
   const [draft, setDraft] = useState(module.code);
+  useEffect(() => {
+    onPendingChange(draft !== module.code);
+    return () => onPendingChange(false);
+  }, [draft, module.code, onPendingChange]);
   const dirty = useRef(false);
   const saveTimer = useRef<number | null>(null);
   const socketRef = useRef(socket);

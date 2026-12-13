@@ -136,6 +136,7 @@ def run_notebook(
     through: int | None = None,
     product: bool = True,
     timeout: float | None = None,
+    editor_parameters: bool = False,
 ) -> NotebookRun:
     """Run the notebook at *path* and project its product.
 
@@ -145,6 +146,10 @@ def run_notebook(
     not run (marimo requires such a cell's variables to be overridden all
     together).  ``cache=False`` neither reads nor writes the cell cache.
     Errors raised by a cell propagate unchanged.
+
+    With ``editor_parameters=True``, reproduce this notebook's editor slider
+    values without sharing the headless cell cache. Children keep the normal
+    ``use()`` semantics. Explicit overrides and this mode cannot be combined.
 
     *through* runs only the first *through* cells, in notebook order — the
     validation of a stage the tail does not have to exist for.  With
@@ -162,6 +167,10 @@ def run_notebook(
     if id is not None:
         config = replace(config, id=validate_logical_id(id, "/run/id"))
     values = dict(overrides or {})
+    if editor_parameters:
+        if values:
+            raise ValueError("editor_parameters cannot be combined with overrides")
+        cache = False
 
     def run() -> NotebookRun:
         # The cache loaders warn about the degraded states they heal
@@ -171,7 +180,8 @@ def run_notebook(
         # module shares (lazy.py's record shows its file name, "lazy", which
         # is not the logger's name).
         with suppress_warnings_logs("marimo"), exclusive(config, enabled=cache):
-            return _run(config, values, cache=cache, through=through, product=product)
+            return _run(config, values, cache=cache, through=through, product=product,
+                        editor_parameters=editor_parameters)
 
     # marimo keeps its runtime context per thread, and a notebook run needs
     # one of its own; a run started from a cell (``use``) gets a thread.
@@ -226,6 +236,7 @@ def _run(
     cache: bool,
     through: int | None = None,
     product: bool = True,
+    editor_parameters: bool = False,
 ) -> NotebookRun:
     started = time.perf_counter()
     given = dict(overrides)  # (``overrides`` becomes the run's values below)
@@ -252,7 +263,7 @@ def _run(
             cell.config.disabled = True
     _check_overrides(config, internal, ordered, overrides)
     cells = NotebookCells(config.path, ordered)
-    scope = NotebookScope(config, cells)
+    scope = NotebookScope(config, cells, editor_parameters=editor_parameters)
 
     modules = local_modules(config, (cell.code for cell in ordered))
     module_files = frozenset(modules.values())

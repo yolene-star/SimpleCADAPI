@@ -43,7 +43,7 @@ class WsHub:
     def broadcast_preview(self, make_frame: Callable[[frozenset[str]], bytes], keys: Collection[str]) -> None:
         """Push a preview to every page: ``make_frame(parts the page has)`` builds its frame (thread-safe)."""
         loop = self._loop
-        if loop is None or loop.is_closed():
+        if loop is None or not loop.is_running():
             return
         asyncio.run_coroutine_threadsafe(self._send_preview(make_frame, frozenset(keys)), loop)
 
@@ -78,7 +78,7 @@ class WsHub:
 
     def _push(self, frame: str | bytes) -> None:
         loop = self._loop
-        if loop is None or loop.is_closed():
+        if loop is None or not loop.is_running():
             return
         asyncio.run_coroutine_threadsafe(self._send_all(frame), loop)
 

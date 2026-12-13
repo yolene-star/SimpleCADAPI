@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
+import { HistoryDrag } from "@/lib/history";
 
 import { Slider } from "@/components/ui/slider";
 import { cn } from "@/lib/utils";
@@ -40,6 +41,16 @@ export function ParamControl({
   // so the value it echoes back cannot move the thumb meanwhile.
   const [drag, setDrag] = useState<number | null>(null);
   const dragging = useRef(false);
+  const reportDrag = useContext(HistoryDrag);
+  const endDrag = () => {
+    if (!dragging.current) return;
+    dragging.current = false;
+    reportDrag(false);
+  };
+  useEffect(() => () => {
+    if (dragging.current) reportDrag(false);
+    dragging.current = false;
+  }, [reportDrag, param.id]);
   useEffect(() => {
     if (!dragging.current) setDrag(null);
   }, [param.value]);
@@ -89,14 +100,20 @@ export function ParamControl({
           max={param.max}
           modified={param.modified}
           step={param.step ?? (param.kind === "int" ? 1 : (param.max - param.min) / 200)}
-          onValueChange={([next]) => {
+          onPointerDownCapture={() => {
             dragging.current = true;
+            reportDrag(true);
+          }}
+          onPointerCancel={endDrag}
+          onLostPointerCapture={endDrag}
+          onPointerUp={() => queueMicrotask(endDrag)}
+          onValueChange={([next]) => {
             setDrag(next);
             forwardParam(param.id, next);
           }}
           onValueCommit={([next]) => {
-            dragging.current = false;
             forwardParam(param.id, next, true);
+            endDrag();
           }}
         />
       )}
