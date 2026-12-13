@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Box3, Vector3 } from "three";
-import { componentId, offsets, sectionPlane, classify } from "./model";
+import { componentId, explosionPath, offsets, sectionPlane, classify } from "./model";
 
 const box = (x: number) => new Box3(new Vector3(x, 0, 0), new Vector3(x + 1, 1, 1));
 const parts = new Map([["ground", box(-2)], ["head", box(1)]]);
@@ -28,6 +28,31 @@ describe("inspection transforms", () => {
       expect(heights).toEqual([...heights].sort((a,b) => a-b));
       expect(lifted[1].min.z).toBeGreaterThanOrEqual(8);
       expect(lifted[2].min.z).toBeGreaterThanOrEqual(lifted[0].max.z);
+    }
+  });
+  it("separates aligned components on each explicit axis and lifts a recessed button before sliding", () => {
+    const lamp = new Map([
+      ["base", new Box3(new Vector3(-60, -60, 0), new Vector3(60, 60, 12))],
+      ["button", new Box3(new Vector3(-9, -39, 8), new Vector3(9, -21, 14))],
+      ["stem", new Box3(new Vector3(-6, 0, 12), new Vector3(6, 12, 187))],
+      ["shade", new Box3(new Vector3(-74, -18, 116), new Vector3(74, 0, 257))],
+    ]);
+    for (const axis of ["x", "y", "z"] as const) {
+      const path = explosionPath(lamp, axis, new Set(["base"]));
+      const end = path(1);
+      expect(end).toEqual(explosionPath(new Map([...lamp].reverse()), axis, new Set(["base"]))(1));
+      expect(new Set([...end.values()].map(v => v[axis])).size).toBe(4);
+      for (const d of end.values()) expect(d.length()).toBeCloseTo(Math.abs(d[axis]));
+      for (let n = 0; n <= 100; n++) {
+        const sample = path(n / 100);
+        expect(sample.get("base")!.length()).toBe(0);
+        const button = sample.get("button")!;
+        if (axis !== "z" && Math.abs(button[axis]) > 0 && Math.abs(button[axis] - 30 * Number(axis === "y")) < 69)
+          expect(button.z).toBeGreaterThanOrEqual(4);
+        const heights = [...lamp].map(([id, box]) => box.getCenter(new Vector3()).z + sample.get(id)!.z);
+        expect(heights).toEqual([...heights].sort((a,b) => a-b));
+      }
+      for (const d of path(0).values()) expect(d.length()).toBe(0);
     }
   });
   it("does not pull a seated button sideways when a lateral bracket is present", () => {
@@ -61,7 +86,9 @@ describe("inspection transforms", () => {
     expect(v.get("head")!.x).toBeGreaterThan(0);
     expect(v.get("ground")!.x).toBe(-v.get("head")!.x);
     expect(parts.get("ground")).toEqual(box(-2));
-    expect(offsets(parts, "z", new Set()).get("head")!.length()).toBe(0);
+    const z = offsets(parts, "z", new Set());
+    expect(z.get("head")!.z).toBeGreaterThan(0);
+    expect(z.get("ground")!.z).toBe(-z.get("head")!.z);
   });
   it("maintains the world-space cut when flipped", () => {
     const bounds = box(3);

@@ -52,15 +52,28 @@ export function offsets(bounds: Map<string, THREE.Box3>, direction: Axis | "auto
 
   for (const axis of axes) {
     if (direction !== "auto" && direction !== axis) continue;
-    const ordered = [...parts].sort((a, b) => a.center[axis] - b.center[axis]);
+    // For an explicit axis, break projection ties by the original stack
+    // (largest transverse spread first), independently of mesh traversal order.
+    const transverse = axes.filter(k => k !== axis);
+    const centers = new THREE.Box3().setFromPoints(parts.map(p => p.center));
+    const spread = centers.getSize(new THREE.Vector3());
+    transverse.sort((a, b) => spread[b] - spread[a]);
+    const [u, v] = transverse;
+    const ordered = [...parts].sort((a, b) =>
+      a.center[axis] - b.center[axis] || a.center[u] - b.center[u] || a.center[v] - b.center[v] ||
+      a.size[axis] - b.size[axis] || a.size[u] - b.size[u] || a.size[v] - b.size[v]);
     const layers: { at: number; min: number; max: number; pinned: boolean; ids: string[] }[] = [];
+    let previous: typeof parts[number] | undefined;
     for (const part of ordered) {
       const at = part.center[axis];
       let layer = layers.at(-1);
-      if (!layer || at - layer.at > tolerance) {
+      const distinct = previous && (part.center.distanceTo(previous.center) > tolerance ||
+        part.size.distanceTo(previous.size) > tolerance);
+      if (!layer || at - layer.at > tolerance || (direction !== "auto" && distinct)) {
         layer = { at, min: Infinity, max: -Infinity, pinned: false, ids: [] };
         layers.push(layer);
       }
+      previous = part;
       layer.ids.push(part.id);
       layer.pinned ||= fixed.has(part.id);
       layer.min = Math.min(layer.min, part.box.min[axis]);
@@ -92,6 +105,48 @@ export function offsets(bounds: Map<string, THREE.Box3>, direction: Axis | "auto
     });
   }
   return result;
+}
+
+/** Plan once per assembly/axis. Seated parts must clear their sockets
+ * before lateral travel, and return to their original height only once clear.
+ * Sampling the same path in reverse also handles reassembly and scrubbing. */
+export function explosionPath(bounds: Map<string, THREE.Box3>, direction: Axis | "auto", fixed: Set<string>) {
+  const end = offsets(bounds, direction, fixed);
+  const release = direction === "auto" ? null : offsets(bounds, "auto", fixed);
+  let lift = 0;
+  if (release && direction !== "auto") {
+    const parts = [...bounds].sort((a, b) => a[1].min.x - b[1].min.x);
+    for (let i = 0; i < parts.length; i++) {
+      const [id, a] = parts[i];
+      for (let j = i + 1; j < parts.length && parts[j][1].min.x < a.max.x; j++) {
+        const [other, b] = parts[j];
+        if (end.get(id)!.equals(end.get(other)!)) continue;
+        if (axes.some(k => a.max[k] <= b.min[k] || b.max[k] <= a.min[k])) continue;
+        let needed = Infinity;
+        for (const k of axes) {
+          if (k === direction) continue;
+          const speed = release.get(other)![k] - release.get(id)![k];
+          if (speed > 0) needed = Math.min(needed, (a.max[k] - b.min[k]) / speed);
+          if (speed < 0) needed = Math.min(needed, (b.max[k] - a.min[k]) / -speed);
+        }
+        if (needed <= 1) lift = Math.max(lift, Math.min(1, needed * 1.05));
+      }
+    }
+  }
+  return (fraction: number) => {
+    const vectors = new Map<string, THREE.Vector3>();
+    const travel = lift ? THREE.MathUtils.clamp((fraction - .15) / .7, 0, 1) : fraction;
+    const clearance = lift * Math.min(1, fraction / .15, (1 - fraction) / .15);
+    for (const [id, delta] of end) {
+      const vector = delta.clone().multiplyScalar(travel);
+      if (clearance && release && direction !== "auto") {
+        vector.addScaledVector(release.get(id)!, clearance);
+        vector[direction] = delta[direction] * travel;
+      }
+      vectors.set(id, vector);
+    }
+    return vectors;
+  };
 }
 
 export function sectionPlane(bounds: THREE.Box3, axis: Axis, fraction: number, flipped: boolean) {
