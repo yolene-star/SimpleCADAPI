@@ -145,6 +145,16 @@ export function InspectionView({ left, right, onClose, details, geometry, parts 
     return box.isEmpty() ? data?.bounds ?? box : box;
   }, [scene, data, hidden, displacements]);
 
+  // Frame the actual translated assembly, including an off-centre fixed base.
+  const framing = useMemo(() => {
+    if (!data || !displacements) return null;
+    const box = new THREE.Box3();
+    for (const [groups, vectors] of [[data.groupsA, displacements.left], [data.groupsB, displacements.right]] as const) {
+      for (const [id, bounds] of groups) box.union(bounds.clone().translate(vectors.get(id)!));
+    }
+    return box;
+  }, [data, displacements]);
+  const previousFrame = useRef<THREE.Box3 | null>(null);
   useLayoutEffect(() => {
     const el = dialog.current!;
     el.showModal();
@@ -162,6 +172,7 @@ export function InspectionView({ left, right, onClose, details, geometry, parts 
       create(first.current, primary, 1);
       if (second.current) create(second.current, scene.rightItems, 0);
       panes.current.forEach(p => p.fit(data.bounds));
+      previousFrame.current = data.bounds;
       setError("");
     } catch (e) {
       setError(String(e));
@@ -192,19 +203,22 @@ export function InspectionView({ left, right, onClose, details, geometry, parts 
       };
     }, plane);
   }, [data, scene, visibleBounds, displacements, overlay, highlight, useDiff, selected, hidden, section, fraction, flipped, right, local, opacity]);
-  const previousFactor = useRef(0);
   useLayoutEffect(() => {
-    if (factor !== previousFactor.current) {
-      // Preserve the user's orbit while zooming out to keep the exploded model visible.
-      const last = previousFactor.current;
-      for (const pane of panes.current) {
-        const pose = pane.pose();
-        pose.position.sub(pose.target).multiplyScalar((1 + 2 * factor / 100) / (1 + 2 * last / 100)).add(pose.target);
-        pane.apply(pose);
-      }
-      previousFactor.current = factor;
+    const before = previousFrame.current;
+    const after = useDiff ? data?.bounds : framing;
+    if (!before || !after) return;
+    const delta = after.getCenter(new THREE.Vector3()).sub(before.getCenter(new THREE.Vector3()));
+    const diameter = (box: THREE.Box3) => Math.max(1e-6, box.getSize(new THREE.Vector3()).length());
+    const ratio = diameter(after) / diameter(before);
+    for (const pane of panes.current) {
+      const pose = pane.pose();
+      pose.position.sub(pose.target).multiplyScalar(ratio);
+      pose.target.add(delta);
+      pose.position.add(pose.target);
+      pane.apply(pose);
     }
-  }, [factor]);
+    previousFrame.current = after;
+  }, [data, framing, overlay, useDiff]);
 
   const animate = () => {
     cancelAnimationFrame(animation.current);
