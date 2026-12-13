@@ -1740,6 +1740,7 @@ export function App() {
           notebook={notebook}
           revision={historyRevision}
           pending={cellPending || modulePending || !!running || !!loading}
+          hasPreview={hasModel.current && !partial}
           locked={sketching || taskOpen || !!session || !!dialog || moving}
         />
       }>

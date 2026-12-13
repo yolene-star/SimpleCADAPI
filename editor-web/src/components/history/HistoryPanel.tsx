@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown, ChevronRight, GitBranch, GitFork, History as HistoryIcon, LoaderCircle, Pencil, Search, Star, X } from "lucide-react";
+import { ChevronDown, ChevronRight, GitBranch, GitCompare, GitFork, History as HistoryIcon, LoaderCircle, Maximize2, Pencil, Search, Star, X } from "lucide-react";
 
 import { useI18n } from "@/i18n";
 import { Button } from "@/components/ui/button";
 import { CheckSummary } from "@/components/comparison/ComparisonDetails";
-import { branchRows, getHistory, historyCommand, timeline, versionName, versionUrl, type History, type Version } from "@/lib/history";
+import { branchRows, getHistory, historyCommand, timeline, toggleCompare, versionName, versionUrl, type History, type Version } from "@/lib/history";
 import { cn } from "@/lib/utils";
 
 const field = "min-w-0 border-2 border-input bg-background px-2 py-1 outline-none focus:border-focus";
@@ -17,10 +17,11 @@ function timestamp(value: string) {
   return new Date(value).toLocaleString(undefined, { dateStyle: "short", timeStyle: "short" });
 }
 
-export function HistoryPanel({ revision, pending, onClose }: {
+export function HistoryPanel({ revision, pending, onClose, onInspect }: {
   revision: number;
   pending: boolean;
   onClose: () => void;
+  onInspect: (data: History, a: Version, b?: Version, restore?: () => void) => void;
 }) {
   const { t } = useI18n();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -31,6 +32,7 @@ export function HistoryPanel({ revision, pending, onClose }: {
   const [tree, setTree] = useState(false);
   const [folded, setFolded] = useState(new Set<string>());
   const [expanded, setExpanded] = useState<string>();
+  const [selected, setSelected] = useState<string[]>([]);
   const [query, setQuery] = useState("");
   const [named, setNamed] = useState(false);
   const [form, setForm] = useState<{ action: Action; base: History; extra?: string[] }>();
@@ -50,6 +52,7 @@ export function HistoryPanel({ revision, pending, onClose }: {
   }, [revision, refresh]);
 
   const current = data?.versions.find(v => v.id === data.current);
+  const picked = selected.flatMap(id => data?.versions.find(v => v.id === id) ?? []);
   const needle = query.trim().toLowerCase();
   const visible = data ? (tree
     ? branchRows(data.versions, needle || named ? new Set() : folded)
@@ -92,6 +95,7 @@ export function HistoryPanel({ revision, pending, onClose }: {
       }
       setForm(undefined);
       if (["restore", "switch", "branch"].includes(action.type)) {
+        setSelected([]);
         setExpanded(undefined);
         setNamed(false);
         setQuery("");
@@ -174,6 +178,8 @@ export function HistoryPanel({ revision, pending, onClose }: {
             {!visible.length && <p className="p-5 text-muted-foreground">{current ? t("No matching versions") : t("Run a complete model to start its history.")}</p>}
             {visible.map(({ version: v, depth, children, fork }) => {
               const active = v.id === data.current;
+              const side = selected.indexOf(v.id);
+              const preview = () => onInspect(data, v, undefined, () => ask({ type: "restore", version: v }));
               const label = versionName(v);
               return (
                 <article key={v.id} style={{ marginLeft: Math.min(5, depth) * 13 }} data-version={v.id}
@@ -198,6 +204,15 @@ export function HistoryPanel({ revision, pending, onClose }: {
                       <span className="block truncate text-[10px] text-muted-foreground">{v.branch} · {timestamp(v.created)}</span>
                       {v.summary && <span className="block truncate text-[11px]">{v.summary}</span>}
                     </button>
+                    <Button variant="ghost" size="icon" className="h-9 w-12 shrink-0 p-0" disabled={!!busy}
+                      aria-label={t("Preview {{version}}", { version: label })} title={t("Read-only preview")} onClick={preview}>
+                      {v.thumbnail ? <img loading="lazy" alt="" className="size-full object-contain" src={versionUrl(v.id, "thumbnail")} /> : <Maximize2 />}
+                    </Button>
+                    <Button size="icon" variant={side >= 0 ? "default" : "outline"} className="shrink-0" aria-pressed={side >= 0}
+                      title={t("Select for comparison")} aria-label={t("Compare {{version}}", { version: label })}
+                      disabled={side < 0 && selected.length === 2} onClick={() => setSelected(ids => toggleCompare(ids, v.id))}>
+                      {side >= 0 ? (side === 0 ? "A" : "B") : <GitCompare />}
+                    </Button>
                   </div>
                   {expanded === v.id && (
                     <fieldset disabled={!!busy} className="ml-5 mt-2 space-y-2 text-[11px]">
@@ -210,6 +225,7 @@ export function HistoryPanel({ revision, pending, onClose }: {
                         {Object.entries(v.params).map(([k, value]) => <p className="break-all" key={k}>{k} = {String(value)}</p>)}
                       </details>
                       <div className="flex flex-wrap gap-1">
+                        <Button size="sm" onClick={preview}>{t("Preview")}</Button>
                         <Button size="sm" variant="outline" onClick={() => ask({ type: "restore", version: v })}>{t("Restore")}</Button>
                         <Button size="sm" variant="outline" onClick={() => ask({ type: "branch", version: v })}>{titles.branch}</Button>
                         <Button size="sm" variant="ghost" onClick={() => ask({ type: "note", version: v })}>{titles.note}</Button>
@@ -233,6 +249,15 @@ export function HistoryPanel({ revision, pending, onClose }: {
               {data.events.map((evt, i) => <p key={i} className="mt-2 wrap-anywhere text-fail">{timestamp(evt.created)} · {evt.error}</p>)}
             </details>}
           </div>
+          <footer className="flex items-center gap-1 border-t-2 p-3">
+            <span className="min-w-0 flex-1 truncate text-[11px]" title={picked.map(versionName).join(" → ")}>
+              {picked.length ? picked.map(versionName).join(" → ") : t("Choose two versions to compare")}
+            </span>
+            {selected.length > 0 && <Button variant="ghost" size="icon" aria-label={t("Clear comparison")} onClick={() => setSelected([])}><X /></Button>}
+            <Button disabled={!!busy || picked.length !== 2} size="sm" onClick={() => onInspect(data, picked[0], picked[1])}>
+              <GitCompare />{t("Compare")}
+            </Button>
+          </footer>
         </>}
       </div>
       {form && action && (

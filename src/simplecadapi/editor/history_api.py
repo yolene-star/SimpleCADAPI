@@ -9,7 +9,7 @@ from starlette.routing import Route
 
 from ..versioning.restore import restore
 from ..versioning.store import Conflict, label
-from ..versioning.validation import check, sources
+from ..versioning.validation import check, compare, sources
 
 
 def _get(store, path):
@@ -56,6 +56,18 @@ def _get(store, path):
         return Response(
             store.read(info["preview"]), media_type="application/vnd.simplecad.preview"
         )
+    if (
+        len(items) == 3
+        and items[0] == "compare"
+        and items[2] in ("added", "removed", "common")
+    ):
+        right = store.get(items[1])["id"]
+        target = (
+            store.directory / "comparisons" / key / right / (items[2] + ".scapreview")
+        )
+        return Response(
+            target.read_bytes(), media_type="application/vnd.simplecad.preview"
+        )
     raise ValueError("Unavailable version artifact")
 
 
@@ -94,6 +106,8 @@ def command(history, path, body, method):
         if history.store() is not store:
             raise Conflict("Editor changed")
         key = body.get("id") or current
+        if path == "history/compare":
+            return compare(store, body["left"], body["right"])
         if not key:
             raise Conflict("Wait for a successful model run")
         if path == "history/save":
@@ -186,6 +200,7 @@ def routes(state):
                 "history/save",
                 "history/restore",
                 "history/annotate",
+                "history/compare",
                 "inspection/check",
                 "inspection/explode",
                 "branches/switch",

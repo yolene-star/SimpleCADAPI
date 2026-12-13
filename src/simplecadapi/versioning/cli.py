@@ -20,12 +20,15 @@ def configure(subparsers):
     show = bind(history.add_subparsers().add_parser("show"), "history/show")
     show.add_argument("id")
     version = subparsers.add_parser(
-        "version", help="Save, annotate, or restore CAD models"
+        "version", help="Save, annotate, restore or compare CAD models"
     ).add_subparsers(required=True)
     save = bind(version.add_parser("save"), "history/save")
     save.add_argument("--name", required=True)
     restore = bind(version.add_parser("restore"), "history/restore")
     restore.add_argument("id")
+    compare = bind(version.add_parser("compare"), "history/compare")
+    compare.add_argument("left")
+    compare.add_argument("right")
     check = bind(version.add_parser("check"), "inspection/check")
     check.add_argument("id")
     note = bind(version.add_parser("annotate"), "history/annotate")

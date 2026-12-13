@@ -172,3 +172,61 @@ def check(store, key, *, name=None, guard=None, force=False):
             changes.update(kind="named", name=name)
     store.update(key, guard=guard, **changes)
     return report
+
+
+def compare(store, left, right):
+    a, b = store.get(left), store.get(right)
+    params = []
+    for name in sorted(a["params"].keys() | b["params"].keys()):
+        if a["params"].get(name) != b["params"].get(name):
+            item = {"name": name}
+            for side, info in (("before", a), ("after", b)):
+                if name in info["params"]:
+                    item[side] = info["params"][name]
+                if name in info.get("units", {}):
+                    item["unit"] = info["units"][name]
+            params.append(item)
+    files = []
+    for path in sorted(a["files"].keys() | b["files"].keys()):
+        if a["files"].get(path) == b["files"].get(path):
+            continue
+
+        def lines(info, path=path):
+            return (
+                store.read(info["files"][path]).decode("utf-8-sig").splitlines()
+                if path in info["files"]
+                else []
+            )
+
+        try:
+            diff = "\n".join(
+                difflib.unified_diff(lines(a), lines(b), path, path, lineterm="")
+            )
+        except UnicodeError:
+            diff = "[binary]"
+        files.append({"path": path, "diff": diff})
+    result = {"params": params, "files": files, "meshes": {}}
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            (root / "project").mkdir()
+            for side, key in (("left", left), ("right", right)):
+                result[side + "Check"] = check(store, key)
+                content = store.read(store.get(key)["artifacts"]["scadpkg"])
+                (root / (side + ".scadpkg")).write_bytes(content)
+            result["geometry"] = worker(
+                root, "compare", root / "left.scadpkg", root / "right.scadpkg"
+            )
+            for layer in ("added", "removed", "common"):
+                path = root / "results" / (layer + ".scapreview")
+                if path.is_file():
+                    data = path.read_bytes()
+                    atomic_write(
+                        store.directory / "comparisons" / left / right / path.name, data
+                    )
+                    result["meshes"][layer] = (
+                        f"/api/history/{left}/compare/{right}/{layer}"
+                    )
+    except (OSError, ValueError) as exc:
+        result["geometry"] = {"mode": "unavailable", "error": str(exc)}
+    return result

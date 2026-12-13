@@ -1296,6 +1296,9 @@ private buildPreviewPart(part: PreviewPart): BuiltPart {
 
   frame(): void {
     this.needsRender = true;
+    // Placement matrices are assigned directly with matrixAutoUpdate off. On first
+    // load there has been no render pass to propagate them to the face meshes.
+    this.modelRoot.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(this.modelRoot);
     if (box.isEmpty()) return;
     const center = box.getCenter(new THREE.Vector3());

@@ -132,6 +132,7 @@ def test_agent_parser():
     for words, route in [
         (["history"], "history"),
         (["history", "show", "v"], "history/show"),
+        (["version", "compare", "a", "b"], "history/compare"),
         (["version", "annotate", "v", "--summary", "note"], "history/annotate"),
         (["branch", "create", "--name", "light"], "branches/create"),
         (["branch", "switch", "main"], "branches/switch"),

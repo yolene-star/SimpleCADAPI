@@ -8,6 +8,8 @@
 
 <p align="center"><a href="README.md">English</a> · <a href="CHANGELOG.md">更新日志</a> · <a href="docs/skill-design.md">Skill 设计</a> · <a href="https://arxiv.org/abs/2608.00891">论文</a></p>
 
+[本地版本回溯、模型验收与双版本对比指南](docs/design-history.zh-CN.md) · 包含 Windows 源码启动方式、星星台灯示例和 Agent 命令。
+
 **从这里开始。** 把下面这句话发给你的 coding agent（Claude Code、Codex、OpenCode 等）：
 
 ```text
