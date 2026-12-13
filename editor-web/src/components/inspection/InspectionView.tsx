@@ -25,10 +25,10 @@ function toggle(current: Set<string>, id: string) {
   return next;
 }
 
-function useExplode(snapshot?: Snapshot) {
-  const [meta, setMeta] = useState<Pick<Snapshot, "explode" | "ground">>();
+function useGround(snapshot?: Snapshot) {
+  const [meta, setMeta] = useState<Pick<Snapshot, "ground">>();
   const id = snapshot?.id;
-  const known = snapshot?.explode;
+  const known = snapshot?.ground;
   useEffect(() => {
     setMeta(undefined);
     if (!id || known) return;
@@ -43,7 +43,7 @@ function useExplode(snapshot?: Snapshot) {
     }).catch(() => {});
     return () => controller.abort();
   }, [id, known]);
-  return { explode: known ?? meta?.explode, ground: snapshot?.ground ?? meta?.ground };
+  return known ?? meta?.ground;
 }
 
 function range(label: string, value: number, change: (n: number) => void, min = 0, readout = value + "%") {
@@ -95,8 +95,8 @@ export function InspectionView({ left, right, onClose, details, geometry, parts 
   const [flipped, setFlipped] = useState(false);
   const [error, setError] = useState("");
   const animation = useRef(0);
-  const leftMeta = useExplode(left);
-  const rightMeta = useExplode(right);
+  const leftMeta = useGround(left);
+  const rightMeta = useGround(right);
   const data = useMemo(() => {
     try { return parse(left.bytes, right?.bytes, geometry); }
     catch { return null; }
@@ -115,19 +115,19 @@ export function InspectionView({ left, right, onClose, details, geometry, parts 
   }, [data, parts]);
 
   const ground = useMemo(() => {
-    const fixed = new Set([...(leftMeta.ground ?? []), ...(rightMeta.ground ?? [])]);
+    const fixed = new Set([...(leftMeta ?? []), ...(rightMeta ?? [])]);
     if (data && fixed.size === 0)
       for (const key of data.groupsA.keys()) if (/^(?:ground|base|底座|基座)$/i.test(key)) fixed.add(key);
     return fixed;
-  }, [data, leftMeta.ground, rightMeta.ground]);
+  }, [data, leftMeta, rightMeta]);
   const displacements = useMemo(() => {
     if (!data) return null;
     const fixed = new Set([...ground, ...pinned]);
     return {
-      left: offsets(data.groupsA, direction, fixed, leftMeta.explode),
-      right: offsets(data.groupsB, direction, fixed, rightMeta.explode),
+      left: offsets(data.groupsA, direction, fixed),
+      right: offsets(data.groupsB, direction, fixed),
     };
-  }, [data, direction, ground, pinned, leftMeta.explode, rightMeta.explode]);
+  }, [data, direction, ground, pinned]);
 
   const visibleBounds = useMemo(() => {
     const box = new THREE.Box3();
