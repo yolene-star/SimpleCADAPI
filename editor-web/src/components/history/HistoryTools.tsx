@@ -15,7 +15,7 @@ async function snapshot(signal: AbortSignal, v?: Version, name = ""): Promise<Sn
   const bytes = await previewBytes(v ? versionUrl(v.id, "preview") : "/api/preview/latest", signal);
   return {
     id: v?.id ?? "current", name: v ? versionName(v) : name, bytes,
-    explode: v?.check?.explode, ground: v?.check?.ground,
+    ground: v?.check?.ground,
   };
 }
 
