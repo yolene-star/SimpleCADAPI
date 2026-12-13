@@ -76,6 +76,7 @@ export function CellEditor({
   socket,
   notebook,
   onInterrupt,
+  onPendingChange,
   onConflict,
 }: {
   cells: NotebookCell[];
@@ -84,10 +85,15 @@ export function CellEditor({
   socket: SocketLike;
   notebook: string | null;
   onInterrupt: () => void;
+  onPendingChange: (pending: boolean) => void;
   /** A cell changed on disk while it had an unsaved edit here: the file's version was kept. */
   onConflict: (cell: NotebookCell, mine: string) => void;
 }) {
   const [drafts, setDrafts] = useState<Map<string, string>>(new Map());
+  useEffect(() => {
+    onPendingChange(drafts.size > 0);
+    return () => onPendingChange(false);
+  }, [drafts.size, onPendingChange]);
   const [running, setRunning] = useState<string | null>(null);
   const [collapsed, setCollapsed] = useState<Set<string>>(() => loadCollapsed(notebook));
   // Two-stage delete: arm on the first click (button turns red), confirm on
@@ -498,7 +504,7 @@ function CellBlock({
                 <div className="border-t-2 border-border px-2.5 py-2">
                   {params.length > 0 && (
                     <div>
-                      <div className="grid grid-cols-2 gap-x-5 gap-y-2.5">
+                      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,154px),1fr))] gap-x-5 gap-y-2.5">
                         {params.map((param) => (
                           <ParamControl key={param.id} param={param} forwardParam={forwardParam} />
                         ))}

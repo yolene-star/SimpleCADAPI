@@ -71,6 +71,8 @@ class NotebookScope:
     cells: NotebookCells
     graph: Any = None
     """marimo's dataflow graph of the notebook, known when marimo itself runs it."""
+    editor_parameters: bool = False
+    """Replay the root editor's saved slider values on a frozen history check."""
 
 
 _sessions: dict[str, Any] = {}
@@ -184,9 +186,9 @@ class SimpleCadExecutor:
     def _apply_saved(
         self, scope: NotebookScope, cell: CellImpl, glbls: MutableGlobals
     ) -> None:
-        # Only the editor kernel (no scope given) takes the values an editor
-        # saved; a headless run takes the overrides it is passed (see params).
-        if self._scope is None:
+        # Headless children always use their own explicit overrides. Only the
+        # root of an editor replay opts in to the captured slider state.
+        if self._scope is None or scope.editor_parameters:
             apply_saved_params(scope.config, set(cell.defs), glbls)
 
     def _cache_for(self, scope: NotebookScope, cell: CellImpl) -> CellCache | None:

@@ -33,6 +33,10 @@ def configure(subparsers: argparse._SubParsersAction) -> None:
     )
     parser.add_argument("workspace", type=Path, nargs="?", default=Path.cwd())
     parser.add_argument("--host", default="127.0.0.1")
+    provider = parser.add_mutually_exclusive_group()
+    provider.add_argument("--physpace", metavar="ORG_URL", help="connect PhySpaceAI chat using an Org HTTPS address and prompt for its API key")
+    provider.add_argument("--openai-base", metavar="URL", help="OpenAI-compatible HTTPS base URL, including any /v1 prefix")
+    parser.add_argument("--model", help="Exact model ID for --openai-base")
     parser.add_argument(
         "--port", type=int, default=DEFAULT_PORT,
         help="the port to listen on (default 0: a free one the system picks).  Once listening, one line "
@@ -384,12 +388,28 @@ def _execute(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
         notebook, target = target, target.parent
     elif not target.is_dir():
         raise ValueError(f"{args.workspace}: no such file or directory")
+    cloud = None
+    if bool(args.openai_base) != bool(args.model):
+        raise ValueError("Use --openai-base and --model together")
+    if args.openai_base:
+        from .direct_chat import connect_direct
+
+        if args.host not in {"127.0.0.1", "localhost", "::1"}:
+            raise ValueError("Direct chat requires a loopback editor")
+        cloud = connect_direct(target, args.openai_base, args.model)
+    elif args.physpace:
+        from .physpace import connect
+
+        if args.host not in {"127.0.0.1", "localhost", "::1"}:
+            raise ValueError("PhySpaceAI requires a loopback editor")
+        cloud = connect(args.physpace)
     code = serve_workspace(
         target,
         host=args.host,
         port=args.port,
         open_browser=not args.no_browser,
         notebook=notebook,
+        cloud=cloud,
     )
     return {}, code
 

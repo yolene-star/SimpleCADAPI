@@ -2,6 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { CellEditor, type NotebookCell, type NotebookFeature, type ParamMeta } from "@/components/CellEditor";
 import type { ParamValue } from "@/components/ParamControl";
+import { HistoryDrag } from "@/lib/history";
+import { HistoryTools } from "@/components/history/HistoryTools";
+import { WorkspaceShell } from "@/components/WorkspaceShell";
 import { Dock } from "@/components/Dock";
 import { FeatureDialog, type DialogRequest } from "@/components/FeatureDialog";
 import { SelectionBar } from "@/components/SelectionBar";
@@ -96,6 +99,13 @@ export function App() {
   // restored while the kernel boots): then nothing is being waited for.
   const hasModel = useRef(false);
   const socketRef = useRef<EnvelopeSocket | null>(null);
+  const [historyRevision, setHistoryRevision] = useState(0);
+
+  const [cellPending, setCellPending] = useState(false);
+  const [modulePending, setModulePending] = useState(false);
+  const reportDrag = useCallback((active: boolean) => {
+    socketRef.current?.send({ type: "history.drag", active });
+  }, []);
 
   const [notebooks, setNotebooks] = useState<NotebookRow[]>([]);
   const [modules, setModules] = useState<ModuleRow[]>([]);
@@ -301,20 +311,22 @@ export function App() {
     }
   }, [log.push]);
 
+  const refreshWorkspace = useCallback(() => {
+    void getWorkspace().then(data => {
+      setNotebooks(data.notebooks);
+      setModules(data.modules ?? []);
+      setCurrentPath(path => path ?? data.notebooks.find(row => row.current)?.path ?? null);
+    }).catch(error => log.push("error", error.message));
+  }, [log.push]);
+
   // -- socket + lifecycle --------------------------------------------------------
 
   useEffect(() => {
     const socket = new EnvelopeSocket(`ws://${window.location.host}/ws`);
     socketRef.current = socket;
 
-    const refreshWorkspace = () =>
-      void getWorkspace().then((data) => {
-        setNotebooks(data.notebooks);
-        setModules(data.modules ?? []);
-        setCurrentPath((path) => path ?? data.notebooks.find((row) => row.current)?.path ?? null);
-      });
-
     socket.on("hello", (envelope) => {
+      setHistoryRevision(n => n + 1);
       setNotebook((envelope["notebook"] as string) ?? null);
       setCurrentPath((envelope["path"] as string) ?? null);
       // an empty workspace: the way forward is the workspace tab's "new"
@@ -409,6 +421,7 @@ export function App() {
     });
     // A notebook was added or removed under the workspace (an agent wrote one).
     socket.on("workspace.changed", () => refreshWorkspace());
+    socket.on("history.changed", () => setHistoryRevision(n => n + 1));
     // The server dropped an edit made on a cell that had changed on disk.
     socket.on("cell.conflict", (envelope) => {
       const mine = String(envelope["mine"] ?? "");
@@ -419,7 +432,16 @@ export function App() {
     socket.on("tag_splits", (envelope) => setTagSplits(parseTagSplits(envelope["splits"])));
     socket.on("curves", (envelope) => setCurves(parseCurves(envelope["curves"])));
 
+    let thumbnailTimer = 0;
     socket.on("preview", (envelope) => {
+      window.clearTimeout(thumbnailTimer);
+      const revision = envelope["revision"];
+      if (typeof revision === "number" && !envelope["partial"]) {
+        thumbnailTimer = window.setTimeout(() => {
+          const png = viewRef.current?.snapshotPng();
+          if (png) void postViewport(png, revision).catch(() => undefined);
+        }, 500);
+      }
       setLoading(null);
       const shown = hasModel.current;
       hasModel.current = true;
@@ -483,8 +505,11 @@ export function App() {
     });
 
     socket.connect();
-    return () => socket.close();
-  }, [loadPreviewBytes, refreshFeatures, log.push, log.cellStatus, log.knowCells, log.resetBatch, log.modelShown]);
+    return () => {
+      window.clearTimeout(thumbnailTimer);
+      socket.close();
+    };
+  }, [loadPreviewBytes, refreshWorkspace, refreshFeatures, log.push, log.cellStatus, log.knowCells, log.resetBatch, log.modelShown]);
 
   // -- selection -------------------------------------------------------------------
 
@@ -1613,6 +1638,7 @@ export function App() {
                   socket={socketRef.current}
                   notebook={notebook}
                   onInterrupt={handleStop}
+                  onPendingChange={setCellPending}
                   onConflict={(cell, mine) =>
                     log.push(
                       "error",
@@ -1640,6 +1666,7 @@ export function App() {
                 <TabsContent value="module" className="min-h-0">
                   <ModuleView
                     module={moduleView}
+                    onPendingChange={setModulePending}
                     socket={socketRef.current}
                     onClose={() => socketRef.current?.send({ type: "module.close" })}
                   />
@@ -1702,7 +1729,21 @@ export function App() {
   const inspectorPanel = <Inspector selection={selection} sketches={[...inspectedSketches, ...inspectedCurves, ...inspectedSurfaces]} />;
 
   return (
-    <div className="flex h-screen flex-col overflow-hidden">
+    <HistoryDrag.Provider value={reportDrag}>
+    <WorkspaceShell revision={historyRevision} notebooks={notebooks} modules={modules} current={currentPath}
+      refresh={refreshWorkspace} cycleTheme={theme.cycle} locked={sketching || moving || !!loading || !!running || cellPending || modulePending || !!session || !!dialog || taskOpen}
+      openNotebook={path => { if (path !== currentPath) handleOpen(path); setLeftTab("notebook"); }}
+      openModule={path => socketRef.current?.send({ type: "module.open", path })}
+      tools={
+        <HistoryTools
+          key={currentPath}
+          notebook={notebook}
+          revision={historyRevision}
+          pending={cellPending || modulePending || !!running || !!loading}
+          locked={sketching || taskOpen || !!session || !!dialog || moving}
+        />
+      }>
+    <div className="flex h-full min-w-0 flex-1 flex-col overflow-hidden">
       <div inert={sketching} className={cn(sketching && "opacity-50")}>
       <Header
         notebook={notebook}
@@ -1715,27 +1756,28 @@ export function App() {
       </div>
       <div className="relative flex min-h-0 flex-1 flex-col">
         <ResizablePanelGroup className="min-h-0 flex-1">
-          <ResizablePanel id="browser" defaultSize={23} minSize={16} className="min-w-0" style={{ overflow: "hidden" }}>
+          <ResizablePanel id="browser" defaultSize="37%" minSize="16%" className="min-w-0" style={{ overflow: "hidden" }}>
             <div className={cn("flex h-full flex-col", sketching && "opacity-40")} inert={sketching}>
-              <div className="flex shrink-0 items-center gap-2 border-b-2 border-border px-2 py-1.5">
+              <div className="@container flex shrink-0 items-center gap-1 border-b-2 border-border px-2 py-1.5">
                 {MANUAL_MODE && <ModeSwitch mode={modeTarget ?? mode} onChange={changeMode} disabled={sketching || moving} />}
                 <span className="flex-1" />
                 {mode === "code" &&
                   (running ? (
-                    <Button size="sm" variant="destructive" onClick={handleStop} title={t("Stop the run (interrupt the kernel)")}>
-                      <Square className="fill-current" /> {t("stop")}
+                    <Button size="sm" variant="destructive" onClick={handleStop} aria-label={t("stop")} title={t("Stop the run (interrupt the kernel)")}>
+                      <Square className="fill-current" /><span className="hidden @[202px]:inline">{t("stop")}</span>
                     </Button>
                   ) : (
                     <Button
                       size="sm"
                       variant="outline"
+                      aria-label={t("run all")}
                       title={t("Run every cell")}
                       onClick={() => {
                         setLoading(t("running all cells"));
                         socketRef.current?.send({ type: "rerun.request" });
                       }}
                     >
-                      <Play /> {t("run all")}
+                      <Play /><span className="hidden @[202px]:inline">{t("run all")}</span>
                     </Button>
                   ))}
               </div>
@@ -1758,8 +1800,9 @@ export function App() {
             </div>
           </ResizablePanel>
           <ResizableHandle id="browser-handle" />
-          <ResizablePanel id="viewport" defaultSize={55} minSize={30} className="min-w-0 overflow-hidden">
-            <div className="flex h-full flex-col">
+          <ResizablePanel id="viewport" defaultSize="63%" minSize="30%" className="min-w-0 overflow-hidden">
+            <div className="flex h-full">
+              <div data-testid="cad-work-area" className="flex h-full min-w-0 flex-1 flex-col">
               <div className="relative min-h-0 flex-1 overflow-hidden">
                 <Viewport
                   viewRef={viewRef}
@@ -1921,6 +1964,7 @@ export function App() {
                   />
                 )}
               </div>
+              </div>
             </div>
           </ResizablePanel>
         </ResizablePanelGroup>
@@ -1946,6 +1990,8 @@ export function App() {
         onSeen={log.markSeen}
       />
     </div>
+    </WorkspaceShell>
+    </HistoryDrag.Provider>
   );
 }
 

@@ -1,0 +1,118 @@
+/** Design history has its own immutable ids. Editor preview revisions restart with the server. */
+import { createContext } from "react";
+
+// A drag may publish many previews but only its final result is a version.
+export const HistoryDrag = createContext<(active: boolean) => void>(() => {});
+
+export type Check = {
+  valid: boolean;
+  kind: string;
+  volume: number;
+  area: number;
+  bounds: number[];
+  ground?: string[];
+  explode?: Record<string, number[]>;
+  error?: string;
+};
+
+export type Version = {
+  id: string;
+  parent: string | null;
+  name: string;
+  branch: string;
+  created: string;
+  kind: "auto" | "named" | "backup";
+  source: string;
+  summary: string;
+  session?: string;
+  message?: string;
+  params: Record<string, number | boolean>;
+  check: Check | null;
+  thumbnail: boolean;
+};
+
+export type History = {
+  current: string | null;
+  branch: string;
+  notebook: string;
+  branches: { name: string; head: string }[];
+  versions: Version[];
+  events: { error: string; created: string }[];
+};
+
+export function versionName(v: Version) {
+  return v.name || v.id.slice(0, 8);
+}
+
+export function timeline(versions: Version[], current: string | null): Version[] {
+  const nodes = new Map(versions.map(v => [v.id, v]));
+  const result: Version[] = [];
+  while (current && nodes.has(current)) {
+    const version = nodes.get(current)!;
+    nodes.delete(current);
+    result.push(version);
+    current = version.parent;
+  }
+  return result;
+}
+
+export type HistoryRow = { version: Version; depth: number; children: number; fork: boolean };
+
+/** Preorder, with branch-length-independent indentation. A long linear history must fit the same sidebar. */
+export function branchRows(versions: Version[], folded: Set<string>): HistoryRow[] {
+  const children = new Map<string | null, Version[]>();
+  const nodes = versions.filter(v => v.kind !== "backup").sort((a, b) => a.created.localeCompare(b.created));
+  const ids = new Set(nodes.map(v => v.id));
+  for (const v of nodes) {
+    const key = v.parent && ids.has(v.parent) ? v.parent : null;
+    const siblings = children.get(key) ?? [];
+    siblings.push(v);
+    children.set(key, siblings);
+  }
+  const rows: HistoryRow[] = [];
+  const stack = (children.get(null) ?? []).map(version => ({ version, depth: 0, fork: false })).reverse();
+  while (stack.length) {
+    const row = stack.pop()!;
+    const next = children.get(row.version.id) ?? [];
+    rows.push({ ...row, children: next.length });
+    if (folded.has(row.version.id)) continue;
+    const fork = next.length > 1;
+    for (let i = next.length - 1; i >= 0; i--) {
+      stack.push({ version: next[i], depth: row.depth + Number(fork), fork });
+    }
+  }
+  return rows;
+}
+
+async function checked(url: string, options?: RequestInit) {
+  const response = await fetch(url, { cache: "no-store", ...options });
+  if (!response.ok) {
+    const body = await response.json().catch(() => null);
+    throw new Error(body?.error || `${response.status} ${response.statusText}`);
+  }
+  return response;
+}
+
+export async function getHistory(signal: AbortSignal): Promise<History> {
+  return (await checked("/api/history", { signal })).json();
+}
+
+export type WriteResult = { confirmFiles?: string[]; check?: Check };
+
+export async function historyCommand<T = WriteResult>(
+  history: History, route: string, payload: object, method = "POST", signal?: AbortSignal,
+): Promise<T> {
+  const response = await checked("/api/" + route, {
+    method,
+    signal,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      ...payload, notebook: history.notebook, expected: history.current, expectedBranch: history.branch,
+    }),
+  });
+  return response.json();
+}
+
+export function versionUrl(id: string, asset: "preview" | "step" | "sources" | "thumbnail"): string {
+  return `/api/history/${encodeURIComponent(id)}/${asset}`;
+}
