@@ -161,7 +161,10 @@ def test_explode_is_recorded_and_replayed_from_model_json():
     assert node["params"]["directions"] == {"cx": [0.0, 0.0, 1.0]} and node["params"]["weights"] == {"cy": 0.25}
     assert len(node["inputs"]) == 1
     rebuilt = replay_graph(import_graph_json(json.dumps(payload)))
-    assert origins(rebuilt[0]) == pytest.approx(origins(exploded))
+    actual, expected = origins(rebuilt[0]), origins(exploded)
+    assert actual.keys() == expected.keys()
+    for key, xyz in expected.items():
+        assert actual[key] == pytest.approx(xyz)
 
 
 def test_a_var_factor_is_kept_in_the_graph_as_a_parameter():

@@ -44,6 +44,22 @@ export function versionName(v: Version) {
   return v.name || v.id.slice(0, 8);
 }
 
+export type Comparison = {
+  params: { name: string; before?: number | boolean; after?: number | boolean; unit?: string }[];
+  files: { path: string; diff: string }[];
+  leftCheck?: Check;
+  rightCheck?: Check;
+  geometry?: {
+    mode: string;
+    reason?: string;
+    error?: string;
+    parts?: { id: string; status: string }[];
+    operations?: { id: string; op: string; status: string }[];
+    volumes?: { added: number; removed: number; common: number };
+  };
+  meshes?: Partial<Record<"added" | "removed" | "common", string>>;
+};
+
 export function timeline(versions: Version[], current: string | null): Version[] {
   const nodes = new Map(versions.map(v => [v.id, v]));
   const result: Version[] = [];
@@ -84,6 +100,11 @@ export function branchRows(versions: Version[], folded: Set<string>): HistoryRow
   return rows;
 }
 
+export function toggleCompare(ids: string[], id: string): string[] {
+  if (ids.includes(id)) return ids.filter(item => item !== id);
+  return ids.length === 2 ? ids : [...ids, id];
+}
+
 async function checked(url: string, options?: RequestInit) {
   const response = await fetch(url, { cache: "no-store", ...options });
   if (!response.ok) {
@@ -115,4 +136,8 @@ export async function historyCommand<T = WriteResult>(
 
 export function versionUrl(id: string, asset: "preview" | "step" | "sources" | "thumbnail"): string {
   return `/api/history/${encodeURIComponent(id)}/${asset}`;
+}
+
+export async function previewBytes(url: string, signal?: AbortSignal): Promise<ArrayBuffer> {
+  return (await checked(url, { signal })).arrayBuffer();
 }

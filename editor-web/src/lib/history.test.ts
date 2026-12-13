@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { branchRows, timeline, type Version } from "./history";
+import { branchRows, timeline, toggleCompare, type Version } from "./history";
 
 function node(id: string, parent: string | null, branch = "main", kind: Version["kind"] = "auto") {
   return { id, parent, branch, kind, name: "", created: "2026-01-01T00:00:0" + id + "Z" } as Version;
@@ -18,5 +18,10 @@ describe("history navigation", () => {
       ["1", 0], ["2", 0], ["3", 1], ["5", 1],
     ]);
     expect(branchRows(versions, new Set(["2"])).map(r => r.version.id)).toEqual(["1", "2"]);
+  });
+  it("preserves the order in which the two sides were chosen", () => {
+    expect(toggleCompare(["1"], "2")).toEqual(["1", "2"]);
+    expect(toggleCompare(["1", "2"], "2")).toEqual(["1"]);
+    expect(toggleCompare(["1", "2"], "3")).toEqual(["1", "2"]);
   });
 });

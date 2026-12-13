@@ -243,5 +243,23 @@ made in the editor: read `editor-gui-features.md`.
 - After an edit, say which cells you changed (by reference) and what to look
   at, so the person can run them and judge the result.
 - Never edit `__marimo__/` or `.sca-editor/`; both are generated.
-- The editor only models. Exports and packages come from `sca run` /
-  `sca export`, not from the editor.
+- Use `sca run` / `sca export` for normal deliverables. The history panel
+  also provides downloads for saved versions.
+
+## Working from a previous design
+
+Run these commands from the open editor workspace. Check the active notebook
+in `sca history` before writing. Use full IDs from its JSON response.
+
+- Read `sca history show ID` for the selected version and its ancestor context.
+  Use that context when continuing a branch. Sibling changes belong to other designs.
+- After a successful rebuild, verify the new parameters and ID in `sca history`.
+  Record the change with `sca version annotate ID --summary "Raised flange thickness to 12 mm"`.
+  Optional `--request`, `--session` and `--message` values become local project data.
+  Never include credentials or unrelated conversation.
+- Run `sca version save --name "Review candidate"` to validate and name the
+  current version. Inspect `sca version compare LEFT RIGHT` before choosing a design.
+- To pursue a new direction use `sca branch create --name taller --id ID`.
+  To return use `sca branch switch main`. Both can rewrite workspace files.
+  If a command returns `confirmFiles`, review the affected shared files with
+  the person before retrying with `--confirm-files`.

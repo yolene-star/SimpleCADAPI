@@ -1,6 +1,6 @@
 """One-shot history worker. Inputs are staged by the editor in a private directory.
 
-Run with ``check notebook.py output/``.
+Run with ``check notebook.py output/`` or ``compare a.scadpkg b.scadpkg output/``.
 Notebook output goes to stdout. Only the atomic report is a protocol message.
 """
 
@@ -16,6 +16,7 @@ import simplecadapi as scad
 from simplecadapi._cpp import _native
 from simplecadapi._cpp._native import _occt as occ
 from simplecadapi.artifacts.feature_graph import load_feature_graph_artifact
+from simplecadapi.product.packages import _definition_closure
 from simplecadapi.runtime import run_notebook
 from simplecadapi.scene.preview import (
     compile_open_bodies,
@@ -123,17 +124,129 @@ def check(notebook: Path, output: Path) -> dict:
     return dict(ok=True, step_valid=True, step_volume=sum(volumes), **report)
 
 
+def _parts(product):
+    scene = compile_preview(product)
+    return {n.node_id: n for n in scene.nodes}
+
+
+def part_changes(left, right) -> list[dict]:
+    """Component paths identify occurrences. The part key excludes placement."""
+    a, b = _parts(left), _parts(right)
+    changes = []
+    for key in sorted(a.keys() | b.keys()):
+        if key not in a:
+            status = "added"
+        elif key not in b:
+            status = "removed"
+        elif a[key].part_key != b[key].part_key:
+            status = "modified"
+        elif a[key].placement.to_dict() != b[key].placement.to_dict():
+            status = "moved"
+        else:
+            status = "unchanged"
+        changes.append({"id": key, "status": status})
+    return changes
+
+
+def _operations(root):
+    for name, definition in _definition_closure(root).items():
+        artifact = load_feature_graph_artifact(
+            definition.blobs[definition.feature_graph_ref.path]
+        )
+        for node in artifact.graph["nodes"]:
+            yield (name, node["node_id"]), node
+
+
+def operation_changes(left, right) -> list[dict]:
+    """Match by definition and stable id. Re-keyed duplicates are ambiguous."""
+    a, b = dict(_operations(left)), dict(_operations(right))
+    new = {(k[0], b[k]["op"]) for k in b.keys() - a.keys()}
+    old = {(k[0], a[k]["op"]) for k in a.keys() - b.keys()}
+    changes = []
+    for key in sorted(a.keys() | b.keys()):
+        before, after = a.get(key), b.get(key)
+        op = (after or before)["op"]
+        if not before or not after:
+            status = "added" if after else "removed"
+            if (key[0], op) in (old if after else new):
+                status = "uncertain"
+        elif before["op"] != op:
+            status = "uncertain"
+        elif any(
+            before.get(field) != after.get(field)
+            for field in ("params", "context", "inputs")
+        ):
+            status = "modified"
+        else:
+            continue
+        changes.append({"id": "/".join(key), "op": op, "status": status})
+    return changes
+
+
+def compare_regions(left, right, output: Path) -> dict[str, float]:
+    """Keep disjoint pieces, dropping zero-volume face contacts and empty regions."""
+    a, b = left._native_wrapped, right._native_wrapped
+    volumes, previews = {}, {}
+    for name, op, x, y in (
+        ("added", occ.BRepAlgoAPI_Cut, b, a),
+        ("removed", occ.BRepAlgoAPI_Cut, a, b),
+        ("common", occ.BRepAlgoAPI_Common, a, b),
+    ):
+        boolean = op(x, y)
+        if not boolean.IsDone() or boolean.Shape().IsNull():
+            raise ValueError(f"OCCT could not compute {name}")
+        pieces = {str(i): body for i, body in enumerate(_solids(boolean.Shape()))}
+        volumes[name] = sum((_volume(body) for body in pieces.values()), 0.0)
+        if pieces:
+            previews[name] = encode_preview(compile_open_bodies(name, pieces))
+    for body, extra in ((left, "removed"), (right, "added")):
+        total = volumes["common"] + volumes[extra]
+        if not math.isclose(total, body.get_volume(), rel_tol=1e-5, abs_tol=1e-6):
+            raise ValueError("boolean result failed volume conservation")
+    for name, data in previews.items():
+        (output / f"{name}.scapreview").write_bytes(data)
+    return volumes
+
+
+def compare(left: Path, right: Path, output: Path) -> dict:
+    output.mkdir(parents=True, exist_ok=True)
+    a, b = scad.load_product_package(left), scad.load_product_package(right)
+    x, y = scad.materialize_definition(a), scad.materialize_definition(b)
+    result: dict[str, Any] = {
+        "ok": True,
+        "mode": "parts",
+        "parts": part_changes(x, y),
+        "operations": operation_changes(a, b),
+    }
+    if isinstance(x, scad.Part) and isinstance(y, scad.Part):
+        try:
+            result["volumes"] = compare_regions(x.body, y.body, output)
+            result["mode"] = "boolean"
+        except (RuntimeError, ValueError, ArithmeticError) as error:
+            result["reason"] = f"Boolean comparison unavailable: {error}"
+    else:
+        result["reason"] = "Assembly comparison uses occurrence geometry and placement"
+    return result
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     checker = commands.add_parser("check")
     checker.add_argument("notebook", type=Path)
-    checker.add_argument("output", type=Path)
+    comparer = commands.add_parser("compare")
+    comparer.add_argument("left", type=Path)
+    comparer.add_argument("right", type=Path)
+    for command in (checker, comparer):
+        command.add_argument("output", type=Path)
     args = parser.parse_args()
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=True)
     try:
-        result = check(args.notebook.resolve(), output)
+        if args.command == "check":
+            result = check(args.notebook.resolve(), output)
+        else:
+            result = compare(args.left.resolve(), args.right.resolve(), output)
         payload = json.dumps(result, allow_nan=False)
     except Exception as error:  # noqa: BLE001 - serialize even notebook-defined errors across the process boundary
         result = {
