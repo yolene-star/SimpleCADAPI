@@ -3,7 +3,7 @@ import { ArrowLeftRight, Box, Columns2, Eye, EyeOff, Focus, Layers, Link2, Maxim
 import * as THREE from "three";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/i18n";
-import { bodies, classify, groupedBounds, offsets, palette, sectionPlane, type Axis, type Body, type Snapshot } from "./model";
+import { bodies, classify, groupedBounds, explosionPath, palette, sectionPlane, type Axis, type Body, type Snapshot } from "./model";
 import { createPane, type Item } from "./renderer";
 
 type Props = {
@@ -120,26 +120,30 @@ export function InspectionView({ left, right, onClose, details, geometry, parts 
       for (const key of data.groupsA.keys()) if (/^(?:ground|base|底座|基座)$/i.test(key)) fixed.add(key);
     return fixed;
   }, [data, leftMeta, rightMeta]);
-  const displacements = useMemo(() => {
+  const paths = useMemo(() => {
     if (!data) return null;
     const fixed = new Set([...ground, ...pinned]);
     return {
-      left: offsets(data.groupsA, direction, fixed),
-      right: offsets(data.groupsB, direction, fixed),
+      left: explosionPath(data.groupsA, direction, fixed),
+      right: explosionPath(data.groupsB, direction, fixed),
     };
   }, [data, direction, ground, pinned]);
+
+  const displacements = useMemo(() => paths && ({
+    left: paths.left(factor / 100), right: paths.right(factor / 100),
+  }), [paths, factor]);
 
   const visibleBounds = useMemo(() => {
     const box = new THREE.Box3();
     if (scene && displacements) {
       for (const {body, side} of [...scene.leftItems, ...scene.rightItems]) {
         if (hidden.has(body.id) || side === "diff") continue;
-        const offset = displacements[side].get(body.component)!.clone().multiplyScalar(factor / 100);
+        const offset = displacements[side].get(body.component)!;
         box.union(body.bounds.clone().translate(offset));
       }
     }
     return box.isEmpty() ? data?.bounds ?? box : box;
-  }, [scene, data, hidden, displacements, factor]);
+  }, [scene, data, hidden, displacements]);
 
   useLayoutEffect(() => {
     const el = dialog.current!;
@@ -184,10 +188,10 @@ export function InspectionView({ left, right, onClose, details, geometry, parts 
         visible: diff ? useDiff : !useDiff && !hidden.has(body.id) && !(overlay && side === "left" && status === "unchanged"),
         color: !diff && body.id === selected ? selectedColor : tint ? new THREE.Color(tint) : body.color,
         alpha,
-        offset: diff ? undefined : displacements[side].get(body.component)!.clone().multiplyScalar(factor / 100),
+        offset: diff ? undefined : displacements[side].get(body.component)!,
       };
     }, plane);
-  }, [data, scene, visibleBounds, displacements, overlay, highlight, useDiff, selected, hidden, section, fraction, flipped, right, local, opacity, factor]);
+  }, [data, scene, visibleBounds, displacements, overlay, highlight, useDiff, selected, hidden, section, fraction, flipped, right, local, opacity]);
   const previousFactor = useRef(0);
   useLayoutEffect(() => {
     if (factor !== previousFactor.current) {
@@ -313,7 +317,7 @@ export function InspectionView({ left, right, onClose, details, geometry, parts 
               setHidden(new Set([...data.all.keys()].filter(k => k !== selected)));
               const target = data.all.get(selected)!;
               const shift = data.a.includes(target) ? displacements?.left : displacements?.right;
-              const bounds = target.bounds.clone().translate(shift!.get(target.component)!.clone().multiplyScalar(factor / 100));
+              const bounds = target.bounds.clone().translate(shift!.get(target.component)!);
               panes.current.forEach(p => p.fit(bounds));
             }}><Maximize/>{t("Isolate and fit")}</Button>
           </div>}
