@@ -24,6 +24,7 @@ export function Viewport({
   viewRef,
   selectionMode,
   selection,
+  annotating,
   sceneVersion,
   theme,
   onPick,
@@ -36,6 +37,7 @@ export function Viewport({
   viewRef: React.MutableRefObject<SceneView | null>;
   selectionMode: SelectionMode;
   selection: Highlight[];
+  annotating?: boolean;
   sceneVersion: number;
   theme: SceneTheme;
   onPick: (pick: PickResult) => void;
@@ -107,12 +109,12 @@ export function Viewport({
     if (!view) return;
     dropOverlays();
     for (const item of selection) {
-      overlayRef.current.push(...view.buildEntityOverlays(item.nodeId, item.entityId, PALETTES[theme].selection, 0.8));
+      overlayRef.current.push(...view.buildEntityOverlays(item.nodeId, item.entityId, annotating ? "#2698ff" : PALETTES[theme].selection, annotating ? 0.55 : 0.8));
     }
     view.engine.invalidate();
     document.documentElement.dataset.overlayCount = String(overlayRef.current.length);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selection, sceneVersion, theme, geometryVersion]);
+  }, [selection, sceneVersion, theme, geometryVersion, annotating]);
 
   // Another theme: recolor in place (camera, model and selection stay).
   useEffect(() => {

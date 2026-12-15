@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } fro
 import { ArrowLeft, Box, Check, Copy, FileCode, Folder, Maximize2, Minimize2, PanelLeft, RefreshCw } from "lucide-react";
 import { useI18n } from "@/i18n";
 import type { ModuleRow, NotebookRow } from "@/lib/api";
+import type { AnnotationTarget } from "./ModelAnnotation";
 import { CloudChat } from "./CloudChat";
 import "./workspace.css";
 
@@ -43,6 +44,7 @@ function watchWidth(update: () => void) {
 }
 
 export function WorkspaceShell(props: {
+  annotationTarget: React.RefObject<AnnotationTarget | null>;
   exitReview: () => void;
   children: ReactNode; revision: number; code: boolean; setCode: (code: boolean) => void;
   files: Files; cycleTheme: () => void; locked: boolean;
@@ -93,7 +95,7 @@ export function WorkspaceShell(props: {
   return <div className="studio" data-rail={rail} data-focus={focused} data-code={code}
     style={size && !compact ? {gridTemplateColumns: focused ? undefined : `var(--rail) min(${size}px,48vw) minmax(0,1fr)`} : undefined}>
     {compact && drawer && <button className="studio-scrim" aria-label={t("Close")} onClick={() => setDrawer(false)} />}
-    <CloudChat revision={props.revision} project={project} cycleTheme={props.cycleTheme}
+    <CloudChat annotationTarget={props.annotationTarget} revision={props.revision} project={project} cycleTheme={props.cycleTheme}
       rail={rail} toggleRail={() => compact ? setDrawer(!drawer) : setCollapsed(!collapsed)}
       select={selectWorkspace} paths={paths} openFile={openFile} currentFile={files.current}
       locked={files.locked} showWork={() => { setCode(false); setMobileWork(true); }} />

@@ -27,6 +27,7 @@ export type PickResult = {
   entity: Entity | null;
   /** Ctrl/Cmd was held: add to (or toggle in) the selection instead of replacing it. */
   additive?: boolean;
+  pointer?: { x: number; y: number };
 };
 export type { CameraState };
 
@@ -92,7 +93,7 @@ export class SceneView {
             return;
           }
           const result = this.pick(event);
-          if (result) this.onPick?.({ ...result, additive: event.ctrlKey || event.metaKey });
+          if (result) this.onPick?.({ ...result, pointer: { x: event.clientX, y: event.clientY }, additive: event.ctrlKey || event.metaKey });
           else if (!(event.ctrlKey || event.metaKey)) this.onClear?.();
         },
       });
@@ -205,9 +206,8 @@ export class SceneView {
       return typeof hit.object.userData.nodeId === 'string';
     });
     const meshHit = hits.find((hit) => hit.object instanceof THREE.Mesh);
-    if (this.selectionMode === 'component' || this.selectionMode === 'solid' || this.selectionMode === 'face') {
-      if (!meshHit) return null;
-    } else {
+    let hit = meshHit;
+    if (this.selectionMode === 'edge' || this.selectionMode === 'vertex') {
       const wanted = this.selectionMode === 'edge'
         ? (hit: THREE.Intersection) => hit.object instanceof THREE.LineSegments
         : (hit: THREE.Intersection) => hit.object instanceof THREE.Points;
@@ -228,10 +228,8 @@ export class SceneView {
         const occlusionAllowance = this.selectionMode === 'edge' ? this.raycaster.params.Line.threshold : this.raycaster.params.Points.threshold;
         if (candidate.distance > meshHit.distance + occlusionAllowance * 1.5) return null;
       }
+      hit = candidate;
     }
-    const hit = (this.selectionMode === 'edge' || this.selectionMode === 'vertex')
-      ? hits.find((item) => this.selectionMode === 'edge' ? item.object instanceof THREE.LineSegments : item.object instanceof THREE.Points) ?? meshHit
-      : meshHit;
     if (!hit) return null;
     const nodeId = hit.object.userData.nodeId as string;
     const node = this.engine.nodes.find((item) => item.node_id === nodeId);
@@ -354,12 +352,13 @@ export class SceneView {
     // classify by path SEGMENT, never by a positional prefix.
     const kindOf = (id: string | null | undefined) =>
       id?.split('/').find((part) => part === 'solid' || part === 'face' || part === 'edge' || part === 'vertex');
-    const isSolid = kindOf(entityId) === 'solid';
+    const isSolid = entityId === null || kindOf(entityId) === 'solid';
     const isVertex = kindOf(entityId) === 'vertex';
     object.traverse((child: THREE.Object3D) => {
       if (overlays.length || !this.isEffectivelyVisible(child) || !(child instanceof THREE.Mesh || child instanceof THREE.LineSegments || child instanceof THREE.Points)) return;
       const source = child as THREE.Mesh | THREE.LineSegments | THREE.Points;
       const range = entityGroup || edgeGroup;
+      if (isSolid && !(source instanceof THREE.Mesh)) return;
       if (!range && !isVertex && !isSolid) return;
       if (entityGroup && !(source instanceof THREE.Mesh)) return;
       if (edgeGroup && !entityGroup && !(source instanceof THREE.LineSegments)) return;
