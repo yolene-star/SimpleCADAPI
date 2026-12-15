@@ -35,7 +35,7 @@ body.review #pick,body.review #pickInfo{display:none}
 @media(prefers-reduced-motion:reduce){#busySample i{animation:none}}
 @container(width < 610px){#pick kbd{display:none}#pick button{padding:0 6px}}
 @container(width < 460px){#pick button{padding:0 4px}#pickInfo{top:90px}}
-#noteCard{position:absolute;z-index:6;border:1px solid var(--line);background:#fcfcfd;border-radius:24px;padding:7px 8px;box-shadow:0 2px 6px #16203910}
+#noteCard{position:absolute;z-index:6;border:1px solid var(--line);background:#fcfcfd;border-radius:24px;padding:7px 8px 7px 16px;box-shadow:0 2px 6px #16203910}
 #noteText{min-width:0;flex:1;resize:none;padding:0;border:none;outline:none;font:inherit;background:transparent;field-sizing:content;max-height:100px}
 #noteCard button{width:32px;height:32px;justify-content:center;border-radius:50%;color:#697283}
 #noteCard button[type=submit]{background:#242528;color:white}#noteCard button:disabled{opacity:.35}
@@ -58,7 +58,7 @@ body.review #pick,body.review #pickInfo{display:none}
 <div id="model" role="tabpanel" aria-labelledby="mt"><div class="bar row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></svg><b>星星台灯</b><small>4 个零件</small><div class="grow"></div><button id="annotate" aria-pressed="false" title="批注所选对象" aria-label="批注所选对象"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 3h14q2 0 2 2v11q0 2-2 2H8l-5 4V5q0-2 2-2M8 10h8m-4-4v8"/></svg></button><button id="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>版本历史</button><button id="review" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M8 4H5v17h14V4h-3M8 13l3 3 5-6"/></svg>模型验收</button></div>
 <div id="stage"><canvas tabindex="0" aria-label="星星台灯模型，拖动旋转，滚轮缩放"></canvas>
 <div id="pick"><button aria-pressed="true">实体<kbd>4</kbd></button><button>组件<kbd>5</kbd></button><button>面<kbd>3</kbd></button><button>边<kbd>2</kbd></button><button>顶点<kbd>1</kbd></button><button id="pickToggle">检查器</button></div>
-<span id="notePin"></span><form id="noteCard" hidden><div class="row"><button type="button" id="noteInfo" aria-label="查看批注对象"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 7h12m4 0h2M3 17h3m4 0h11"/><circle cx="17" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button><textarea id="noteText" rows="1" required placeholder="添加评论…"></textarea><button type="button" id="noteCancel" aria-label="取消">×</button><button id="noteApply" type="submit" aria-label="加入对话" disabled>✓</button></div><small id="partName" hidden></small></form>
+<span id="notePin"></span><form id="noteCard" hidden><div class="row"><textarea id="noteText" rows="1" required placeholder="添加评论…"></textarea><button type="button" id="noteCancel" aria-label="取消">×</button><button id="noteApply" type="submit" aria-label="加入对话" disabled>✓</button></div></form>
 <div id="pickInfo" hidden>选择模型上的对象以查看详情。</div>
 <button id="projection">透视</button>
 <div id="busySample" hidden role="status"><div><i></i>正在加载模型<small>00:00</small></div></div>
@@ -186,23 +186,22 @@ let notePoint, noteHit;
 function testPart(name){if(notePoint&&ctx.isPointInPath(...notePoint))noteHit=name}
 function stopNote(){$('annotate').setAttribute('aria-pressed','false');$('noteCard').hidden=true;$('noteText').value=''}
 $('annotate').onclick=()=>{if($('annotate').getAttribute('aria-pressed')==='true')stopNote();else $('annotate').setAttribute('aria-pressed','true')};
-$('noteInfo').onclick=()=>$('partName').hidden=!$('partName').hidden;
 $('noteText').oninput=()=>$('noteApply').disabled=!$('noteText').value.trim();
 $('noteCancel').onclick=stopNote;
 canvas.onclick=e=>{
  if($('annotate').getAttribute('aria-pressed')!=='true')return;
  noteHit='';notePoint=[e.offsetX*devicePixelRatio,e.offsetY*devicePixelRatio];draw();notePoint=null;
  if(!noteHit)return;
- $('partName').textContent=$('pick').querySelector('[aria-pressed=true]').firstChild.textContent+' · '+noteHit;
+ $('noteCard').dataset.target=$('pick').querySelector('[aria-pressed=true]').firstChild.textContent+' · '+noteHit;
  const card=$('noteCard'),pin=$('notePin'),x=e.offsetX,y=e.offsetY,w=canvas.clientWidth,left=x>w/2,space=(left?x:w-x)-20;
- pin.style.left=x+'px';pin.style.top=y+'px';card.hidden=false;$('partName').hidden=true;
+ pin.style.left=x+'px';pin.style.top=y+'px';card.hidden=false;
  card.style.width=Math.min(332,space<232?w-16:space)+'px';
  card.style.left=Math.max(8,Math.min(space<232?x-card.offsetWidth/2:left?x-card.offsetWidth-11:x+11,w-card.offsetWidth-8))+'px';
  card.style.top=Math.max(8,Math.min(y+(space<232?16:-24),canvas.clientHeight-card.offsetHeight-8))+'px';
  $('noteText').oninput();$('noteText').focus()
 };
 $('noteCard').onsubmit=e=>{e.preventDefault();const text=$('noteText').value.trim();if(!text)return;
- (comments[current]??=[]).push({name:$('partName').textContent,text});refreshNotes();stopNote();$('prompt').focus()};
+ (comments[current]??=[]).push({name:$('noteCard').dataset.target,text});refreshNotes();stopNote();$('prompt').focus()};
 $('noteText').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('noteCard').requestSubmit()}};
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('annotate').getAttribute('aria-pressed')==='true'){e.stopPropagation();stopNote()}},true);
 function draw(){

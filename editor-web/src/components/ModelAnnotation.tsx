@@ -1,5 +1,5 @@
 import { useLayoutEffect, useEffect, useMemo, useRef, useState, type RefObject } from "react";
-import { Check, MessageSquarePlus, SlidersHorizontal, X } from "lucide-react";
+import { Check, MessageSquarePlus, X } from "lucide-react";
 import { useI18n } from "@/i18n";
 import type { PickResult, SceneView } from "@/scene/scene-view";
 import { Button } from "./ui/button";
@@ -11,7 +11,6 @@ type Anchor = Pick<PickResult, "nodeId" | "entityId" | "mode"> & { name: string;
 export function useModelAnnotation(view: RefObject<SceneView | null>, file: string | null, version: number,
   mode: PickResult["mode"], kind: string, disabled: boolean) {
   const { t } = useI18n();
-  const [details, setDetails] = useState(false);
   const form = useRef<HTMLFormElement>(null);
   const target = useRef<AnnotationTarget | null>(null);
   const [thread, setThread] = useState("");
@@ -20,7 +19,6 @@ export function useModelAnnotation(view: RefObject<SceneView | null>, file: stri
   const [message, setMessage] = useState("");
   const active = !!thread && !disabled;
   function cancel() {
-    setDetails(false);
     setDraft("");
     setThread("");
     setAnchor(undefined);
@@ -110,8 +108,6 @@ export function useModelAnnotation(view: RefObject<SceneView | null>, file: stri
         setMessage(t("Annotation added to the Agent draft."));
       }}>
       <div className="studio-note-row">
-        <button type="button" title={kind + " · " + anchor.name} aria-label={t("Annotation target")} aria-expanded={details}
-          onClick={() => setDetails(!details)}><SlidersHorizontal /></button>
         <textarea autoFocus name="note" value={draft} onChange={e => setDraft(e.target.value)} rows={1} maxLength={2000} required aria-label={t("Selection annotation")}
           placeholder={t("Add a comment…")} onKeyDown={e => {
           e.stopPropagation();
@@ -123,7 +119,6 @@ export function useModelAnnotation(view: RefObject<SceneView | null>, file: stri
         <button type="button" aria-label={t("Cancel")} title={t("Cancel")} onClick={cancel}><X /></button>
         <button type="submit" disabled={!draft.trim()} aria-label={t("Add to conversation")} title={t("Add to conversation")}><Check /></button>
       </div>
-      {details && <p>{kind} · {anchor.name}<br/>{anchor.entityId || anchor.nodeId}</p>}
       {message && <p role="alert" className="text-fail">{message}</p>}
     </form>
   </div> : (active || message) && <div role="status" className="studio-annotation-hint studio-float">
