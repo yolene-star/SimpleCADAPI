@@ -12,13 +12,13 @@ export function Inspector({ selection, sketches = [] }: { selection: SelectionIt
   const count = selection.length + sketches.length;
   return (
     <div className="flex h-full flex-col">
-      <div className="flex h-9 shrink-0 items-center justify-between border-b-2 border-border pl-3 pr-10">
+      <div className="flex h-9 shrink-0 items-center justify-between border-b border-border pl-3 pr-10">
         <span className="label text-foreground">{t("selection")}</span>
         {count > 0 && <span className="label">{count}</span>}
       </div>
       <ScrollArea className="min-h-0 flex-1">
         {count === 0 ? (
-          <p className="p-3 text-[11px] text-muted-foreground">
+          <p className="p-3 text-xs text-muted-foreground">
             {MANUAL_MODE
               ? t("Click a solid, face, edge, vertex, sketch, 3D curve or surface in the viewport (pick the kind with the chips). Ctrl/Cmd+click adds to the selection; picked model items are written to the notebook as")
               : t("Click a solid, face, edge or vertex in the viewport (pick the kind with the chips). Ctrl/Cmd+click adds to the selection; picked model items are written to the notebook as")}{" "}
@@ -27,14 +27,14 @@ export function Inspector({ selection, sketches = [] }: { selection: SelectionIt
         ) : (
           <ul>
             {sketches.map((sketch) => (
-              <li key={`sketch:${sketch.name}`} className="border-b-2 border-border" data-testid="inspector-sketch">
+              <li key={`sketch:${sketch.name}`} className="border-b border-border" data-testid="inspector-sketch">
                 <div className="flex items-center gap-2 px-3 py-2">
                   <Badge variant="focus">{sketch.kind ?? "sketch"}</Badge>
                   <span className="min-w-0 flex-1 truncate text-name" title={sketch.name}>
                     {sketch.name}
                   </span>
                 </div>
-                <dl className="space-y-0.5 px-3 pb-2 text-[11px]">
+                <dl className="space-y-0.5 px-3 pb-2 text-xs">
                   {sketch.rows.map((row) => (
                     <Line key={row.label} label={row.label} value={row.value} />
                   ))}
@@ -42,14 +42,14 @@ export function Inspector({ selection, sketches = [] }: { selection: SelectionIt
               </li>
             ))}
             {selection.map((item) => (
-              <li key={item.key} className="border-b-2 border-border">
+              <li key={item.key} className="border-b border-border">
                 <div className="flex items-center gap-2 px-3 py-2">
                   <Badge variant="focus">{item.kind}</Badge>
                   <span className="min-w-0 flex-1 truncate text-name" title={item.variable}>
                     {item.variable}
                   </span>
                 </div>
-                <dl className="space-y-0.5 px-3 pb-2 text-[11px]">
+                <dl className="space-y-0.5 px-3 pb-2 text-xs">
                   <Line label={t("entity")} value={item.entityId ?? "—"} />
                   <Line label={t("node")} value={item.nodeId} />
                   {item.definitionId && <Line label={t("definition")} value={item.definitionId} />}

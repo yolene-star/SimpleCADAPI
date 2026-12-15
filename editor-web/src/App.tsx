@@ -1,10 +1,11 @@
+import { prefix } from "@/lib/project";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { CellEditor, type NotebookCell, type NotebookFeature, type ParamMeta } from "@/components/CellEditor";
 import type { ParamValue } from "@/components/ParamControl";
 import { HistoryDrag } from "@/lib/history";
-import { HistoryTools } from "@/components/history/HistoryTools";
-import { WorkspaceShell } from "@/components/WorkspaceShell";
+import { HistoryTools, Inspect, type LiveReview } from "@/components/history/HistoryTools";
+import { FilePicker, WorkspaceShell } from "@/components/WorkspaceShell";
 import { Dock } from "@/components/Dock";
 import { FeatureDialog, type DialogRequest } from "@/components/FeatureDialog";
 import { SelectionBar } from "@/components/SelectionBar";
@@ -46,7 +47,7 @@ import { SketchMode, type FaceCheck, type SketchAfter, type SketchSession } from
 import { LoadingMask } from "@/components/LoadingMask";
 import { ModuleView, type ModuleState } from "@/components/ModuleView";
 import { NotebookList } from "@/components/NotebookList";
-import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
+import { ModelControls } from "@/components/ModelControls";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { deleteNotebook, getWorkspace, newNotebook, openNotebook, postViewport, type ModuleRow, type NotebookRow } from "@/lib/api";
 import { SURFACE_NODE_PREFIX, isSurfaceNode, parsePreview, previewSummary, type PreviewPart } from "@/lib/preview";
@@ -74,8 +75,8 @@ import { t, useI18n } from "@/i18n";
 const MODE_SLIDE_MS = 380;
 
 const ALL_MODES: { mode: SelectionMode; label: string; key: string }[] = [
-  { mode: "component", label: "comp", key: "5" },
   { mode: "solid", label: "solid", key: "4" },
+  { mode: "component", label: "comp", key: "5" },
   { mode: "face", label: "face", key: "3" },
   { mode: "edge", label: "edge", key: "2" },
   { mode: "vertex", label: "vert", key: "1" },
@@ -84,8 +85,8 @@ const ALL_MODES: { mode: SelectionMode; label: string; key: string }[] = [
 /** What a click can pick; sketches and curves are manual mode's. */
 const MODES = ALL_MODES.filter((item) => MANUAL_MODE || item.mode !== "sketch");
 
-/** Editor application: left = notebook (cells, workspace), middle = the live
- * model, right = the selection. The model is the in-memory scadpkg the kernel
+/** The notebook and live model stay mounted when switching workspace tabs.
+ * The model is the in-memory scadpkg the kernel
  * publishes whenever the cells settle; picking in the viewport writes the
  * selection into the notebook (see `selection.set`). */
 /** The tabs of each mode; the workspace tab is in both (opening or making a notebook is not a code-only thing). */
@@ -99,6 +100,14 @@ export function App() {
   // restored while the kernel boots): then nothing is being waited for.
   const hasModel = useRef(false);
   const socketRef = useRef<EnvelopeSocket | null>(null);
+  const [codeOpen, setCodeOpen] = useState(false);
+  // Opening the tool palette never changes the editor layout or reloads the snapshot.
+  const [review, setReview] = useState<LiveReview>();
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const exitReview = useCallback(() => {
+    setToolsOpen(false);
+    setReview(undefined);
+  }, []);
   const [historyRevision, setHistoryRevision] = useState(0);
 
   const [cellPending, setCellPending] = useState(false);
@@ -175,6 +184,7 @@ export function App() {
   const [activeWorkplane, setActiveWorkplane] = useState<string | null>(null);
   const [selectionMode, setSelectionMode] = useState<SelectionMode>("solid");
   const [sceneVersion, setSceneVersion] = useState(0);
+  useEffect(() => { exitReview(); }, [currentPath, exitReview]);
   // The workspace is veiled while a model is being made: the kernel starting, a
   // notebook opening, a module reloading, every cell running.  It ends when the
   // model arrives (`package`) or the work fails.  Interactive rebuilds (a
@@ -322,7 +332,7 @@ export function App() {
   // -- socket + lifecycle --------------------------------------------------------
 
   useEffect(() => {
-    const socket = new EnvelopeSocket(`ws://${window.location.host}/ws`);
+    const socket = new EnvelopeSocket(`ws://${window.location.host}${prefix}/ws`);
     socketRef.current = socket;
 
     socket.on("hello", (envelope) => {
@@ -330,7 +340,7 @@ export function App() {
       setNotebook((envelope["notebook"] as string) ?? null);
       setCurrentPath((envelope["path"] as string) ?? null);
       // an empty workspace: the way forward is the workspace tab's "new"
-      if (!envelope["notebook"]) setLeftTab("workspace");
+      if (!envelope["notebook"]) { setLeftTab("workspace"); setCodeOpen(true); }
       setKernelAlive(Boolean(envelope["kernel"]));
       refreshFeatures();
       // No notebook: nothing to wait for. Else the model is on its way.
@@ -1676,30 +1686,13 @@ export function App() {
   );
   const modeChips = (
     <>
-                {MODES.map(({ mode, label, key }) => (
-                  <button
-                    key={mode}
-                    type="button"
-                    className={cn(
-                      "border-2 px-2 py-px text-[10px] font-semibold uppercase tracking-[0.1em] transition-colors",
-                      selectionMode === mode
-                        ? "border-primary bg-primary text-primary-foreground"
-                        : "border-transparent text-muted-foreground hover:border-input hover:text-foreground",
-                    )}
-                    onClick={() => setSelectionMode(mode)}
-                    title={`${t(label)} (${key})`}
-                  >
-                    {t(label)}
-                    <span className="ml-1 opacity-50">{key}</span>
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  className="border-2 border-transparent px-2 py-px text-[10px] font-semibold uppercase tracking-[0.1em] text-muted-foreground hover:border-input hover:text-foreground"
-                  onClick={() => viewRef.current?.frame()}
-                >
-                  {t("fit")}
-                </button>
+      {MODES.map(({ mode, label, key }) => (
+        <button key={mode} type="button" aria-pressed={selectionMode === mode}
+          onClick={() => setSelectionMode(mode)} title={`${t(label)} (${key})`}>
+          {t(label)}<kbd aria-hidden>{key}</kbd>
+        </button>
+      ))}
+      {mode === "manual" && <button type="button" onClick={() => viewRef.current?.frame()}>{t("fit")}</button>}
     </>
   );
   const inspectedCurves = useMemo(
@@ -1728,38 +1721,22 @@ export function App() {
   );
   const inspectorPanel = <Inspector selection={selection} sketches={[...inspectedSketches, ...inspectedCurves, ...inspectedSurfaces]} />;
 
+  const files = {
+    notebooks, modules, current: leftTab === "module" && moduleView ? moduleView.path : currentPath,
+    refresh: refreshWorkspace, locked: sketching || moving || !!loading || !!running || cellPending || modulePending || !!session || !!dialog || taskOpen,
+    openNotebook(path: string) { if (path !== currentPath) handleOpen(path); setLeftTab("notebook"); },
+    openModule(path: string) { socketRef.current?.send({ type: "module.open", path }); },
+  };
   return (
     <HistoryDrag.Provider value={reportDrag}>
-    <WorkspaceShell revision={historyRevision} notebooks={notebooks} modules={modules} current={currentPath}
-      refresh={refreshWorkspace} cycleTheme={theme.cycle} locked={sketching || moving || !!loading || !!running || cellPending || modulePending || !!session || !!dialog || taskOpen}
-      openNotebook={path => { if (path !== currentPath) handleOpen(path); setLeftTab("notebook"); }}
-      openModule={path => socketRef.current?.send({ type: "module.open", path })}
-      tools={
-        <HistoryTools
-          key={currentPath}
-          notebook={notebook}
-          revision={historyRevision}
-          pending={cellPending || modulePending || !!running || !!loading}
-          hasPreview={hasModel.current && !partial}
-          locked={sketching || taskOpen || !!session || !!dialog || moving}
-        />
-      }>
-    <div className="flex h-full min-w-0 flex-1 flex-col overflow-hidden">
-      <div inert={sketching} className={cn(sketching && "opacity-50")}>
-      <Header
-        notebook={notebook}
-        kind={kind}
-        kernelAlive={kernelAlive}
-        status={status}
-        themePreference={theme.preference}
-        onTheme={theme.cycle}
-      />
-      </div>
+    <WorkspaceShell exitReview={exitReview} revision={historyRevision} files={files} code={codeOpen} setCode={setCodeOpen}
+      locked={sketching || moving || !!session || !!dialog || taskOpen} cycleTheme={theme.cycle}>
       <div className="relative flex min-h-0 flex-1 flex-col">
-        <ResizablePanelGroup className="min-h-0 flex-1">
-          <ResizablePanel id="browser" defaultSize="37%" minSize="16%" className="min-w-0" style={{ overflow: "hidden" }}>
+          <div id="browser" role="tabpanel" aria-labelledby="code-tab" inert={!codeOpen}
+            className="studio-page">
             <div className={cn("flex h-full flex-col", sketching && "opacity-40")} inert={sketching}>
-              <div className="@container flex shrink-0 items-center gap-1 border-b-2 border-border px-2 py-1.5">
+              <div className="@container flex h-[46px] shrink-0 items-center gap-2 px-3">
+                <FilePicker {...files} source={leftTab === "module" && moduleView ? moduleView.code : cells.map(cell => cell.code).join("\n\n")} />
                 {MANUAL_MODE && <ModeSwitch mode={modeTarget ?? mode} onChange={changeMode} disabled={sketching || moving} />}
                 <span className="flex-1" />
                 {mode === "code" &&
@@ -1799,12 +1776,23 @@ export function App() {
                 )}
               </div>
             </div>
-          </ResizablePanel>
-          <ResizableHandle id="browser-handle" />
-          <ResizablePanel id="viewport" defaultSize="63%" minSize="30%" className="min-w-0 overflow-hidden">
-            <div className="flex h-full">
+          </div>
+          <div id="viewport" role="tabpanel" aria-labelledby="model-tab" inert={codeOpen} className="studio-page">
+            <Header notebook={notebook} kind={kind} kernelAlive={kernelAlive} status={status}
+              themePreference={theme.preference} onTheme={theme.cycle}>
+              <HistoryTools toolsOpen={toolsOpen} onHistory={exitReview} onReview={() => {
+                if (!notebook) return;
+                if (!review) setReview({ name: notebook, view: viewRef });
+                setToolsOpen(!toolsOpen);
+              }} key={currentPath} notebook={notebook} revision={historyRevision}
+                pending={cellPending || modulePending || !!running || !!loading}
+                hasPreview={hasModel.current && !partial}
+                locked={sketching || taskOpen || !!session || !!dialog || moving} />
+            </Header>
+            <div className="flex min-h-0 flex-1">
               <div data-testid="cad-work-area" className="flex h-full min-w-0 flex-1 flex-col">
               <div className="relative min-h-0 flex-1 overflow-hidden">
+                <div id="live-inspection" />
                 <Viewport
                   viewRef={viewRef}
                   selectionMode={selectionMode}
@@ -1948,6 +1936,8 @@ export function App() {
                     rightNotice={partial && !sketching ? <PartialNotice docked partial={partial} titles={cellTitles} /> : null}
                   />
                 )}
+                {!sketching && !taskOpen && !session && !dialog && !moving && !review && mode === "code" &&
+                  <ModelControls view={viewRef} onExplode={() => notebook && setReview({ name: notebook, view: viewRef, exploded: true })} enabled={!!notebook && hasModel.current && !partial && !running && !loading && !cellPending && !modulePending} />}
                 {sketchSession && viewRef.current && (
                   <SketchMode
                     session={sketchSession}
@@ -1967,8 +1957,7 @@ export function App() {
               </div>
               </div>
             </div>
-          </ResizablePanel>
-        </ResizablePanelGroup>
+          </div>
         <FeatureDialog
           request={dialog}
           state={gui.state}
@@ -1979,7 +1968,7 @@ export function App() {
           onClose={closeDialog}
           view={viewRef.current}
         />
-        <LoadingMask active={loading !== null} message={loading ?? ""} theme={theme.resolved} />
+        <LoadingMask active={loading !== null} message={loading ?? ""} />
       </div>
       <Dock
         entries={log.entries}
@@ -1990,7 +1979,7 @@ export function App() {
         onClear={log.clear}
         onSeen={log.markSeen}
       />
-    </div>
+      {review && <Inspect key={sceneVersion} request={review} toolsOpen={toolsOpen} onClose={exitReview} onHideTools={() => setToolsOpen(false)} />}
     </WorkspaceShell>
     </HistoryDrag.Provider>
   );
