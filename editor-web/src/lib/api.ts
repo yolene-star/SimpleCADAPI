@@ -1,3 +1,4 @@
+import { projectFetch } from "@/lib/project";
 /** REST surface of the runtime server (`sca edit <workspace>`).
  *
  * The WebSocket (`lib/envelope.ts`) carries live model events; these calls
@@ -35,12 +36,12 @@ async function json<T>(response: Response): Promise<T> {
 
 /** Notebooks in the workspace with entry/helper classification. */
 export function getWorkspace(): Promise<{ notebooks: NotebookRow[]; modules: ModuleRow[] }> {
-  return fetch("/api/workspace").then((response) => json<{ notebooks: NotebookRow[]; modules: ModuleRow[] }>(response));
+  return projectFetch("/api/workspace").then((response) => json<{ notebooks: NotebookRow[]; modules: ModuleRow[] }>(response));
 }
 
 /** Switch the active entry notebook (server restarts the kernel). */
 export function openNotebook(path: string): Promise<{ ok: boolean }> {
-  return fetch("/api/workspace/open", {
+  return projectFetch("/api/workspace/open", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ path }),
@@ -49,7 +50,7 @@ export function openNotebook(path: string): Promise<{ ok: boolean }> {
 
 /** Provision a new entry notebook from the server template and open it. Rejects with the server's reason (a bad or taken name). */
 export async function newNotebook(name: string, kind: "part" | "assembly"): Promise<{ created: string }> {
-  const response = await fetch("/api/workspace/new", {
+  const response = await projectFetch("/api/workspace/new", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ name, kind }),
@@ -61,7 +62,7 @@ export async function newNotebook(name: string, kind: "part" | "assembly"): Prom
 
 /** Delete a notebook of the workspace (the server moves it to .sca-editor/trash/); rejects with the reason it could not. */
 export async function deleteNotebook(path: string): Promise<{ trash: string }> {
-  const response = await fetch("/api/workspace/delete", {
+  const response = await projectFetch("/api/workspace/delete", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ path }),
@@ -74,7 +75,7 @@ export async function deleteNotebook(path: string): Promise<{ trash: string }> {
 /** The parts `keys` of the model on screen tessellated again at finer tolerances (level of detail): an encoded preview
  * with no nodes (`lib/preview.ts`, `parsePreviewParts`). */
 export async function refinePreview(keys: string[], linear: number, angular: number): Promise<ArrayBuffer> {
-  const response = await fetch("/api/preview/refine", {
+  const response = await projectFetch("/api/preview/refine", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ keys, linear, angular }),
@@ -85,21 +86,21 @@ export async function refinePreview(keys: string[], linear: number, angular: num
 
 /** What the viewport shows (PNG data URL), for coding agents to look at. */
 export async function postViewport(dataUrl: string, revision?: number): Promise<void> {
-  const blob = await (await fetch(dataUrl)).blob();
+  const blob = await (await projectFetch(dataUrl)).blob();
   const suffix = revision === undefined ? "" : "?revision=" + revision;
-  await fetch("/api/studio/viewport" + suffix, { method: "POST", headers: { "Content-Type": "image/png" }, body: blob });
+  await projectFetch("/api/studio/viewport" + suffix, { method: "POST", headers: { "Content-Type": "image/png" }, body: blob });
 }
 
 /** Latest in-memory scadpkg bytes (rule 4: never a disk read). */
 export async function fetchPackage(): Promise<Uint8Array> {
-  const response = await fetch("/api/package/latest");
+  const response = await projectFetch("/api/package/latest");
   if (!response.ok) throw new Error("no package published yet");
   return new Uint8Array(await response.arrayBuffer());
 }
 
 /** Publish the viewport selection so agents can read it. */
 export function select(selection: Record<string, unknown>): Promise<{ ok: boolean }> {
-  return fetch("/api/studio/select", {
+  return projectFetch("/api/studio/select", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(selection),
@@ -108,5 +109,5 @@ export function select(selection: Record<string, unknown>): Promise<{ ok: boolea
 
 /** Agent-facing read: what the human has selected right now. */
 export function getSelected(): Promise<SelectedInfo> {
-  return fetch("/api/studio/selected").then((response) => json<SelectedInfo>(response));
+  return projectFetch("/api/studio/selected").then((response) => json<SelectedInfo>(response));
 }

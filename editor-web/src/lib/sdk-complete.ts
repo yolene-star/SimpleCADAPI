@@ -1,3 +1,4 @@
+import { projectFetch } from "@/lib/project";
 import { acceptCompletion, snippet, type Completion, type CompletionContext, type CompletionResult } from "@codemirror/autocomplete";
 import { pythonLanguage } from "@codemirror/lang-python";
 import { Prec, type Extension } from "@codemirror/state";
@@ -34,7 +35,7 @@ interface SdkIndex {
 let index: SdkIndex | null = null;
 let loading: Promise<SdkIndex | null> | null = null;
 const load = (): Promise<SdkIndex | null> =>
-  (loading ??= fetch("/api/sdk", { cache: "no-cache" })
+  (loading ??= projectFetch("/api/sdk", { cache: "no-cache" })
     .then((response) => (response.ok ? (response.json() as Promise<SdkIndex>) : null))
     .then((data) => (index = data))
     .catch(() => null));

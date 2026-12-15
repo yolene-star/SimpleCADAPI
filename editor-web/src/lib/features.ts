@@ -1,3 +1,4 @@
+import { projectFetch } from "@/lib/project";
 /** GUI-made features: the contract of /api/features (see src/simplecadapi/editor/features.py and gui_features.py),
  * its REST helpers, and the pure functions behind the form (defaults, text <-> values, validation, selection filtering). */
 
@@ -115,20 +116,20 @@ export type CommandResult = { ok: true; name: string; cell: { id: string; status
 // -- REST -----------------------------------------------------------------------------------------------------------
 
 export async function fetchSpecs(): Promise<Catalog> {
-  const response = await fetch("/api/features/specs", { cache: "no-cache" }); // revalidated: an updated editor must not serve the old catalog
+  const response = await projectFetch("/api/features/specs", { cache: "no-cache" }); // revalidated: an updated editor must not serve the old catalog
   if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
   return (await response.json()) as Catalog;
 }
 
 export async function fetchFeatureState(): Promise<FeatureState> {
-  const response = await fetch("/api/features");
+  const response = await projectFetch("/api/features");
   if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
   return (await response.json()) as FeatureState;
 }
 
 /** Run one command. Rejects with the server's message for the person (a 400/409 body `{ok:false,error}`). */
 export async function featureCommand(command: FeatureCommand): Promise<CommandResult> {
-  const response = await fetch("/api/features", {
+  const response = await projectFetch("/api/features", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(command),
@@ -174,7 +175,7 @@ export function candidateLabel(candidate: RefCandidate): string {
 
 /** How the references of a feature resolve now (asks the kernel). */
 export async function fetchRefStatus(cell: string): Promise<RefStatus> {
-  const response = await fetch("/api/features", {
+  const response = await projectFetch("/api/features", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ op: "ref_status", cell }),

@@ -1,3 +1,4 @@
+import { projectFetch } from "@/lib/project";
 /** The assembly document and the part connectors the GUI edits: the contract of src/simplecadapi/editor/assembly_doc.py
  * (components, ground, constraints between connector frames), the pure operations behind the panel, the checks that
  * mirror the server's validation (so a bad document is explained before it is sent; the server stays the authority),
@@ -515,7 +516,7 @@ export function placementDirToWorld(c: Pick<Component, "x_axis" | "y_axis">, d: 
 export type PartRow = { path: string; name: string; kind: string };
 
 async function getJson<T>(url: string): Promise<T> {
-  const response = await fetch(url);
+  const response = await projectFetch(url);
   const body = (await response.json().catch(() => null)) as (T & { ok?: boolean; error?: string }) | null;
   if (!response.ok || !body || body.ok === false) throw new Error(body?.error ?? `${response.status} ${response.statusText}`);
   return body;

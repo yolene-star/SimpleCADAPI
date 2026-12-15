@@ -1,3 +1,4 @@
+import { projectFetch, projectKey } from "@/lib/project";
 /** Sketches as objects of the 3D scene: the sketch features of the notebook, their solved geometry, how they are drawn
  * and hit.  Pure (no three.js, no React): the scene object lives in scene/sketch-layer.ts, the hook in lib/useSketchShapes.ts.
  * The editor adds no geometry of its own here: the solved points and radii come from the SDK (POST /api/sketch/solve);
@@ -138,7 +139,7 @@ export class SolveCache {
 
 /** POST /api/sketch/solve: the SDK's solve of a document, without recording anything. */
 export async function fetchSolve(doc: SketchDoc): Promise<SolveResult> {
-  const response = await fetch("/api/sketch/solve", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sketch: doc }) });
+  const response = await projectFetch("/api/sketch/solve", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sketch: doc }) });
   const body = (await response.json().catch(() => null)) as (SolveResult & { error?: string }) | null;
   if (!response.ok || !body || body.ok === false) throw new Error(body?.error ?? `${response.status} ${response.statusText}`);
   return body;
@@ -266,7 +267,7 @@ export function nextSketchSelection(previous: readonly string[], name: string | 
 // -- hiding sketches, remembered per notebook ----------------------------------------------------------------------------------
 
 type Store = Pick<Storage, "getItem" | "setItem">;
-const hiddenKey = (notebook: string | null) => `sca.sketch.hidden:${notebook ?? ""}`;
+const hiddenKey = (notebook: string | null) => projectKey(`sca.sketch.hidden:${notebook ?? ""}`);
 
 function browserStore(): Store | null {
   try {
