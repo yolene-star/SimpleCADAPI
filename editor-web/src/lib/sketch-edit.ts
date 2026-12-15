@@ -1,3 +1,4 @@
+import { projectFetch } from "@/lib/project";
 /** Sketch edits that are SDK operations (`trim_rsketch`, `extend_rsketch`): the editor only says what was clicked and
  * adopts the document the server returns (POST /api/sketch/op).  No geometry of the edit lives here: which piece is
  * cut, where an end stops, is the SDK's decision.  This file builds the request from a click, picks the end of a line
@@ -201,7 +202,7 @@ export function pushHistory(history: readonly SketchDoc[], previous: SketchDoc, 
 
 /** POST /api/sketch/op. Rejects with the server's message (it names the ids involved). */
 export async function fetchSketchOp(request: EditRequest): Promise<EditResponse> {
-  const response = await fetch("/api/sketch/op", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(request) });
+  const response = await projectFetch("/api/sketch/op", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(request) });
   const body = (await response.json().catch(() => null)) as (Partial<Omit<EditResponse, "ok">> & { ok?: boolean; error?: string }) | null;
   if (!response.ok || !body || body.ok === false || !body.sketch) throw new Error(body?.error ?? `${response.status} ${response.statusText}`);
   return {

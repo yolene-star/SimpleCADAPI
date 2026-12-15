@@ -1,3 +1,4 @@
+import { projectFetch } from "@/lib/project";
 /** The 2D sketch editor's pure logic: the document model (mirrors src/simplecadapi/editor/sketch_doc.py), ids, which
  * constraints a selection admits, snapping, closed-loop detection and matching against the server's profiles, the
  * temporary fix a drag places, measured values and the solver client (one request in flight, the latest wins). */
@@ -967,7 +968,7 @@ export class LatestSolver {
 }
 
 export async function fetchSolve(doc: SketchDoc): Promise<SolveResult | null> {
-  const response = await fetch("/api/sketch/solve", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sketch: doc }) });
+  const response = await projectFetch("/api/sketch/solve", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sketch: doc }) });
   const body = (await response.json().catch(() => null)) as (SolveResult & { error?: string }) | null;
   if (!response.ok || !body || body.ok === false) throw new Error(body?.error ?? `${response.status} ${response.statusText}`);
   return body;

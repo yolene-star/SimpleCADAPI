@@ -139,6 +139,7 @@ class WorkspaceState:
         self.kernel: MarimoKernel | None = None
         self.notebook: Path | None = pick_notebook(self.workspace, notebook)
         self.port = 0
+        self.prefix = ""
         # Who this editor is: a url can be reused by another process, an id is not.  It is in the
         # health answer and the record, and ``sca cell`` pins to it.
         self.instance = uuid.uuid4().hex[:12]
@@ -222,7 +223,7 @@ class WorkspaceState:
     def resolve_notebook(self, rel_path: str) -> Path:
         """The file of the workspace notebook *rel_path*; ``ValueError`` if it is none."""
         target = (self.workspace / rel_path).resolve()
-        if not target.is_file() or self.workspace not in target.parents:
+        if not target.is_file() or self.workspace not in target.parents or self.snapshot_dir in target.parents:
             raise ValueError(f"notebook outside workspace: {rel_path}")
         if read_notebook_config(target) is None:
             raise ValueError(f"not a SimpleCAD notebook (no [tool.simplecadapi]): {rel_path}")
@@ -459,8 +460,7 @@ class WorkspaceState:
         session; two consecutive misses mean it is gone — restart.
         """
         failures = 0
-        while True:
-            time.sleep(5)
+        while not self._shutdown.wait(5):
             kernel = self.kernel
             # Between kernels (a notebook is being opened) there is nothing to watch.
             if kernel is None or kernel._stop.is_set():
@@ -923,7 +923,7 @@ class WorkspaceState:
 
     def open_module(self, rel_path: str) -> None:
         target = (self.workspace / rel_path).resolve()
-        if self.workspace not in target.parents or not target.is_file() or target.suffix != ".py":
+        if self.workspace not in target.parents or self.snapshot_dir in target.parents or not target.is_file() or target.suffix != ".py":
             raise ValueError(f"not a module of this workspace: {rel_path}")
         self.module_path = target
         self._watched = self._watched_files()[0]
@@ -956,7 +956,7 @@ class WorkspaceState:
 
     def _module_file(self, rel_path: str) -> Path:
         target = (self.workspace / rel_path).resolve()
-        if self.workspace not in target.parents or not target.is_file() or target.suffix != ".py":
+        if self.workspace not in target.parents or self.snapshot_dir in target.parents or not target.is_file() or target.suffix != ".py":
             raise ValueError(f"not a module of this workspace: {rel_path}")
         return target
 
@@ -1244,11 +1244,11 @@ class WorkspaceState:
 
     @property
     def preview_url(self) -> str:
-        return f"http://127.0.0.1:{self.port}/api/runtime/preview"
+        return f"{self.endpoint_url}/api/runtime/preview"
 
     @property
     def package_url(self) -> str:
-        return f"http://127.0.0.1:{self.port}/api/runtime/package"
+        return f"{self.endpoint_url}/api/runtime/package"
 
     def push_cells(self) -> None:
         """Broadcast the cells, their feature headers and the parameters."""
@@ -1734,7 +1734,7 @@ class WorkspaceState:
     def endpoint_url(self) -> str:
         # The record is read on this machine, so the url is always the loopback:
         # a 0.0.0.0 url is no address (and walks into proxies).
-        return f"http://127.0.0.1:{self.port}"
+        return f"http://127.0.0.1:{self.port}{self.prefix}"
 
     @property
     def endpoint_record(self) -> Path:
@@ -2205,7 +2205,7 @@ def create_app(state: WorkspaceState, *, cloud=None) -> Starlette:
         wanted = request.query_params.get("path")
         if wanted:
             target = (state.workspace / wanted).resolve()
-            if state.workspace.resolve() not in target.parents or target.suffix != ".py" or not target.is_file():
+            if state.workspace.resolve() not in target.parents or state.snapshot_dir in target.parents or target.suffix != ".py" or not target.is_file():
                 return JSONResponse({"ok": False, "error": "not a notebook of this workspace"}, status_code=400)
             try:
                 connectors = await asyncio.to_thread(connectors_of, target)
@@ -2449,7 +2449,19 @@ def create_app(state: WorkspaceState, *, cloud=None) -> Starlette:
     from .history_api import routes as history_routes
     from .physpace_api import routes as cloud_routes
 
+    from .projects import Projects
+
+    projects = None
+    if not state.prefix:
+        projects = Projects(state, cloud)
+        cloud = projects.client("", state.workspace)
+        routes.extend([
+            Route("/api/projects", projects.catalog, methods=["GET", "POST"]),
+            Route("/p/{project}/{rest:path}", projects, methods=["GET", "POST", "PATCH", "DELETE", "PUT"]),
+            WebSocketRoute("/p/{project}/{rest:path}", projects),
+        ])
     app = Starlette(routes=[*routes, *history_routes(state), *cloud_routes(cloud)])
+    app.state.projects = projects
     if DIST_DIR.is_dir():
         app.mount("/", _WebUI(directory=DIST_DIR, html=True), name="webui")
     return app
@@ -2564,6 +2576,7 @@ def serve_workspace(
 
     async def shutdown(sockets=None):
         state._shutdown.set()
+        app.state.projects.close()
         state.remove_endpoint()
         if state.kernel is not None:
             state.kernel.stop()
