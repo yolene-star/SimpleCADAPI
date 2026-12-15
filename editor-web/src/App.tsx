@@ -5,6 +5,7 @@ import { CellEditor, type NotebookCell, type NotebookFeature, type ParamMeta } f
 import type { ParamValue } from "@/components/ParamControl";
 import { HistoryDrag } from "@/lib/history";
 import { HistoryTools, Inspect, type LiveReview } from "@/components/history/HistoryTools";
+import { useModelAnnotation } from "@/components/ModelAnnotation";
 import { FilePicker, WorkspaceShell } from "@/components/WorkspaceShell";
 import { Dock } from "@/components/Dock";
 import { FeatureDialog, type DialogRequest } from "@/components/FeatureDialog";
@@ -1684,10 +1685,15 @@ export function App() {
               )}
             </Tabs>
   );
+  const annotationMode = selectionMode === "sketch" ? "solid" : selectionMode;
+  const annotation = useModelAnnotation(viewRef, currentPath ?? notebook, sceneVersion, annotationMode,
+    t(ALL_MODES.find(item => item.mode === annotationMode)!.label),
+    codeOpen || toolsOpen || !hasModel.current || !!partial || !!loading || !!running ||
+    sketching || taskOpen || !!session || !!dialog || moving);
   const modeChips = (
     <>
-      {MODES.map(({ mode, label, key }) => (
-        <button key={mode} type="button" aria-pressed={selectionMode === mode}
+      {MODES.filter(item => !annotation.active || item.mode !== "sketch").map(({ mode, label, key }) => (
+        <button key={mode} type="button" aria-pressed={(annotation.active ? annotationMode : selectionMode) === mode}
           onClick={() => setSelectionMode(mode)} title={`${t(label)} (${key})`}>
           {t(label)}<kbd aria-hidden>{key}</kbd>
         </button>
@@ -1729,7 +1735,7 @@ export function App() {
   };
   return (
     <HistoryDrag.Provider value={reportDrag}>
-    <WorkspaceShell exitReview={exitReview} revision={historyRevision} files={files} code={codeOpen} setCode={setCodeOpen}
+    <WorkspaceShell annotationTarget={annotation.target} exitReview={exitReview} revision={historyRevision} files={files} code={codeOpen} setCode={setCodeOpen}
       locked={sketching || moving || !!session || !!dialog || taskOpen} cycleTheme={theme.cycle}>
       <div className="relative flex min-h-0 flex-1 flex-col">
           <div id="browser" role="tabpanel" aria-labelledby="code-tab" inert={!codeOpen}
@@ -1780,6 +1786,7 @@ export function App() {
           <div id="viewport" role="tabpanel" aria-labelledby="model-tab" inert={codeOpen} className="studio-page">
             <Header notebook={notebook} kind={kind} kernelAlive={kernelAlive} status={status}
               themePreference={theme.preference} onTheme={theme.cycle}>
+              {annotation.button}
               <HistoryTools toolsOpen={toolsOpen} onHistory={exitReview} onReview={() => {
                 if (!notebook) return;
                 if (!review) setReview({ name: notebook, view: viewRef });
@@ -1793,14 +1800,16 @@ export function App() {
               <div data-testid="cad-work-area" className="flex h-full min-w-0 flex-1 flex-col">
               <div className="relative min-h-0 flex-1 overflow-hidden">
                 <div id="live-inspection" />
+                {annotation.popup}
                 <Viewport
                   viewRef={viewRef}
-                  selectionMode={selectionMode}
-                  selection={viewportHighlights}
+                  selectionMode={annotation.active ? annotationMode : selectionMode}
+                  annotating={annotation.active}
+                  selection={annotation.highlights ?? viewportHighlights}
                   sceneVersion={sceneVersion}
                   theme={theme.resolved}
-                  onPick={handlePick}
-                  onClear={handleClear}
+                  onPick={annotation.active ? annotation.pick : handlePick}
+                  onClear={annotation.active ? annotation.miss : handleClear}
                   onSketchPick={pickSketch}
                   sketching={sketching}
                 />

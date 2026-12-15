@@ -6,6 +6,7 @@
   --active: #e6e8eb;
   --quiet: #636975;
   --bubble: #f3f4f6;
+  --annotation-bg: #fcfcfd;
   display: grid;
   grid-template-columns: var(--rail) var(--chat) minmax(0,1fr);
   grid-template-rows: minmax(0,1fr);
@@ -19,6 +20,8 @@
   --active: #30333a;
   --quiet: #b1b6c0;
   --bubble: #20232a;
+  --annotation-bg: var(--bubble);
+  --annotation-input-bg: color-mix(in srgb,var(--bubble) 97%,var(--quiet) 3%);
 }
 .studio > * { min-width: 0; min-height: 0; }
 .studio > :is(aside,section,main) { display: flex; flex-direction: column; }
@@ -230,3 +233,38 @@
 .studio-process p { white-space:pre-wrap; padding-left:14px; overflow-wrap:anywhere; }
 .studio-process p:empty { display:none; }
 .studio-messages [role=status] { color:var(--name); }
+
+.studio-model-bar [data-testid=annotate][aria-pressed=true] { color:var(--name); background:color-mix(in srgb,var(--name) 9%,transparent); }
+.studio-note-pin {
+  position:absolute; width:26px; height:26px; border-radius:50% 50% 50% 5px;
+  transform:translate(-50%,-50%); background:#309cff; border:2px solid var(--background);
+}
+.studio-annotation {
+  position:absolute; background:var(--annotation-input-bg,var(--annotation-bg));
+  border:1px solid var(--border); border-radius:24px; padding:7px 8px;
+  box-shadow:0 2px 6px #16203910; max-height:calc(100% - 16px); overflow:auto;
+}
+.studio-note-row { display:flex; gap:5px; align-items:center; }
+.studio-note-row button {
+  display:grid; place-items:center; width:32px; height:32px; border-radius:50%;
+  color:var(--quiet); flex:none; cursor:pointer;
+}
+.studio-note-row button:hover, .studio-note-row button[aria-expanded=true] { background:var(--background); color:var(--foreground); }
+.studio-note-row svg { width:16px; height:16px; stroke-width:1.75; }
+.studio-note-row button[type=submit] { background:var(--foreground); color:var(--background); }
+.studio-note-row button[type=submit]:disabled { background:var(--quiet); opacity:.5; cursor:default; }
+.studio-annotation textarea {
+  display:block; flex:1; min-width:0; field-sizing:content; line-height:21px; max-height:105px;
+  padding:0; resize:none; background:transparent; font-size:14px; outline:none;
+}
+.studio-annotation textarea:focus-visible { outline:none; }
+.studio-annotation p { margin:6px 14px 4px; font-size:12px; overflow-wrap:anywhere; }
+.studio-annotation-hint { position:absolute; font-size:13px; z-index:25; bottom:74px; left:50%; transform:translateX(-50%); padding:8px 12px; width:max-content; max-width:90%; pointer-events:none; }
+.studio-notes { margin:4px 4px 8px; }
+.studio-note-chip { display:inline-flex; background:var(--annotation-bg); border:1px solid var(--border); border-radius:12px; align-items:center; padding:2px 4px; }
+.studio .studio-note-chip button { height:27px; min-width:22px; padding:0 5px; font-size:13px; font-weight:600; }
+.studio .studio-note-chip svg, .studio .studio-note-item svg { width:14px; height:14px; color:var(--quiet); }
+.studio-note-item { padding:5px 8px; background:var(--bubble); border-radius:12px; margin-top:5px; font-size:13px; }
+.studio-note-item span { color:var(--quiet); font-size:12px; }
+.studio-compose .studio-note-item textarea { width:100%; min-height:24px; resize:none; padding:0; }
+.studio-compose textarea { field-sizing:content; max-height:140px; }

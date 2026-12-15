@@ -1,11 +1,19 @@
 import { projectId, projectKey, switchProject, type Project } from "@/lib/project";
-import { useEffect, useRef, useState } from "react";
-import { ArrowUp, Box, ChevronDown, Copy, FileCode, Folder, FolderPlus, GitBranch, Monitor, Moon, PanelLeft, Pin, Plus, RefreshCw, Search, SquarePen } from "lucide-react";
+import { useImperativeHandle, useEffect, useRef, useState } from "react";
+import { ArrowUp, MessageSquareText, X, Box, ChevronDown, Copy, FileCode, Folder, FolderPlus, GitBranch, Monitor, Moon, PanelLeft, Pin, Plus, RefreshCw, Search, SquarePen } from "lucide-react";
 import { useI18n } from "@/i18n";
 import { Button } from "@/components/ui/button";
 import { getHistory, historyCommand, versionName, type History } from "@/lib/history";
 import { loadCatalog, modelFields, type Catalog, cloud, messageText, readMessages, streamReply, type Message, type Thread } from "@/lib/physpace";
+import type { Annotation, AnnotationTarget } from "./ModelAnnotation";
+
+type Draft = { text: string; notes: Annotation[] };
+function compose(text: string, notes: Annotation[]) {
+  return [text, ...notes.map(note => note.reference + "\n" + note.text.trim())].filter(Boolean).join("\n");
+}
+
 type Context = {
+  annotationTarget: React.RefObject<AnnotationTarget | null> | null;
   paths: string[]; openFile: (path: string) => void; currentFile: string | null; locked: boolean;
 };
 export function CloudChat({ revision, project: defaultProject, rail, toggleRail, select, cycleTheme, showWork, ...context }: Context & {
@@ -17,7 +25,7 @@ export function CloudChat({ revision, project: defaultProject, rail, toggleRail,
   const [projectName, setProjectName] = useState("");
   const [projectError, setProjectError] = useState("");
   const [switching, setSwitching] = useState(false);
-  const [drafts] = useState<Map<string, string>>(() => {
+  const [drafts] = useState<Map<string, Draft | string>>(() => {
     try { return new Map(JSON.parse(sessionStorage.getItem(projectKey("sca.drafts")) ?? "[]")); }
     catch { return new Map(); }
   });
@@ -219,7 +227,7 @@ export function CloudChat({ revision, project: defaultProject, rail, toggleRail,
         <code className="block break-all bg-muted p-2">sca edit . --physpace https://ORG_HOST</code>
         <p>{t("Enter the Org API key only at the terminal prompt.")}</p>
         <a href="https://test.aiad.physpace.tech/me/keys" target="_blank" rel="noreferrer" className="underline">{t("Manage API keys")}</a>
-      </div> : ready && thread ? <Conversation {...context} drafts={drafts} key={thread} thread={thread} history={history} direct={direct} setActivity={setActivity} />
+      </div> : ready && thread ? <Conversation {...context} annotationTarget={web ? null : context.annotationTarget} drafts={drafts} key={thread} thread={thread} history={history} direct={direct} setActivity={setActivity} />
         : <div className="flex flex-1 flex-col items-center justify-center gap-3 text-muted-foreground">
             <p>{t("Choose a conversation")}</p>
             <Button disabled={!ready || busy} onClick={() => { if (!rail) toggleRail(); setCreating(true); }}>{t("New conversation")}</Button>
@@ -233,14 +241,25 @@ export function CloudChat({ revision, project: defaultProject, rail, toggleRail,
 
 }
 
-function Conversation({ thread, history, direct, setActivity, drafts, paths, currentFile, openFile, locked }: Context & { drafts: Map<string, string>; thread: string; history?: History; direct: string; setActivity: (value: string) => void }) {
+function Conversation({ annotationTarget, thread, history, direct, setActivity, drafts, paths, currentFile, openFile, locked }: Context & { drafts: Map<string, Draft | string>; thread: string; history?: History; direct: string; setActivity: (value: string) => void }) {
   const { t } = useI18n();
   const [rows, setRows] = useState<Message[]>([]);
-  const [draft, updateDraft] = useState(() => drafts.get(thread) ?? "");
-  function setDraft(text: string) {
-    if (text) drafts.set(thread, text); else drafts.delete(thread);
+  const [savedDraft, updateDraft] = useState<Draft>(() => {
+    const value = drafts.get(thread) ?? "";
+    return typeof value === "string" ? {text: value, notes: []} : value;
+  });
+  const { text: draft, notes } = savedDraft;
+  const [expanded, setExpanded] = useState(false);
+  function setDraft(text: string, next = notes) {
+    const value = {text, notes: next};
+    if (text || next.length) drafts.set(thread, value); else drafts.delete(thread);
     try { sessionStorage.setItem(projectKey("sca.drafts"), JSON.stringify([...drafts])); } catch { /* tab memory only */ }
-    updateDraft(text);
+    updateDraft(value);
+    if (!next.length) setExpanded(false);
+  }
+  function changeNotes(next: Annotation[]) {
+    pending.current = "";
+    setDraft(draft, next);
   }
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState("");
@@ -285,6 +304,28 @@ function Conversation({ thread, history, direct, setActivity, drafts, paths, cur
   useEffect(() => () => stream.current?.abort(), []);
   const current = history?.versions.find(v => v.id === history.current);
   const question = rows.flatMap(m => m.parts).find(p => p.state === "waiting_user");
+  const outgoing = question ? draft : compose(draft, notes);
+  const tooLong = outgoing.length > (question ? 4000 : 16000);
+  const canSend = !!outgoing.trim() && !tooLong && (question || notes.every(note => note.text.trim()));
+  const composer = useRef<HTMLTextAreaElement>(null);
+  useImperativeHandle(annotationTarget, () => ({
+    thread,
+    append(note) {
+      if (busy || question) return t("Wait for the current Agent request to finish.");
+      const text = compose(draft, [...notes, note]);
+      if (text.length > 16000) return t("Shorten the draft before adding this annotation.");
+      changeNotes([...notes, note]);
+      requestAnimationFrame(() => {
+        const input = composer.current;
+        if (input) {
+          input.focus();
+          input.setSelectionRange(draft.length, draft.length);
+          input.scrollTop = input.scrollHeight;
+        }
+      });
+      return "";
+    },
+  }));
   const running = rows.some(m => m.status === "streaming" || m.status === "queued");
 
   useEffect(() => {
@@ -319,7 +360,7 @@ function Conversation({ thread, history, direct, setActivity, drafts, paths, cur
     stream.current = ctrl;
     const id = pending.current;
     const user: Message = {id, seq: rows.length + 1, role: "user", status: "completed",
-      parts: [{id, type: "text", state: "completed", content: {text: draft}}]};
+      parts: [{id, type: "text", state: "completed", content: {text: outgoing}}]};
     let text = "", reasoning = "", model = direct;
     function render(status: string) {
       const parts = [{id: "answer", type: "text", state: status, content: {text}}];
@@ -329,9 +370,9 @@ function Conversation({ thread, history, direct, setActivity, drafts, paths, cur
     setStreaming(true);
     setActivity("RUNNING");
     render("queued");
-    updateDraft("");
+    updateDraft({text: "", notes: []});
     try {
-      const saved = await streamReply({thread, text: draft, client_message_id: id}, ctrl.signal, chunk => {
+      const saved = await streamReply({thread, text: outgoing, client_message_id: id}, ctrl.signal, chunk => {
         text += chunk.text ?? "";
         reasoning += chunk.reasoning ?? "";
         model = chunk.model ?? model;
@@ -339,11 +380,11 @@ function Conversation({ thread, history, direct, setActivity, drafts, paths, cur
       });
       if (saved) setRows(old => [...old.filter(row => !saved.some(item => item.id === row.id)), ...saved]);
       setLive([]);
-      setDraft("");
+      setDraft("", []);
       pending.current = "";
     } catch (error) {
       render(ctrl.signal.aborted ? "stopped" : "failed");
-      updateDraft(draft);
+      updateDraft(savedDraft);
       if (!ctrl.signal.aborted) {
         retryMessage.current = id;
         throw error;
@@ -371,8 +412,8 @@ function Conversation({ thread, history, direct, setActivity, drafts, paths, cur
         }
         await cloud(action, action === "cancel" ? {thread} : action === "answer"
           ? {thread, text: draft, part_id: question?.id}
-          : {thread, text: draft, client_message_id: pending.current, ...modelFields(selected, effort)});
-        if (action !== "cancel" && drafts.get(thread) === draft) { setDraft(""); pending.current = ""; }
+          : {thread, text: outgoing, client_message_id: pending.current, ...modelFields(selected, effort)});
+        if (action !== "cancel" && drafts.get(thread) === savedDraft) { setDraft("", action === "answer" ? notes : []); pending.current = ""; }
         if (action !== "cancel") waitingUntil.current = Date.now() + 15000;
         setRefresh(r => r + 1);
       }
@@ -418,15 +459,33 @@ function Conversation({ thread, history, direct, setActivity, drafts, paths, cur
     <div className="studio-compose">
       {failure && <div className="text-fail" role="alert">
         {errors[failure] ?? (t("Cloud request failed") + " · " + failure)}
-        {retryMessage.current && retryMessage.current === pending.current && draft.trim()
+        {retryMessage.current && retryMessage.current === pending.current && canSend
           ? <button disabled={busy} className="ml-1 underline" onClick={() => void act("send")}>{t("Resend message")}</button>
           : <button className="ml-1 underline" onClick={() => { setFailure(""); setRefresh(r => r+1); }}>{t("Dismiss")}</button>}
       </div>}
       <p>{direct ? t("Sends this conversation to the provider. No file access. Charges may apply.") : t("Only your message goes to the cloud. Agent runs can use credits.")}</p>
-      <textarea disabled={busy} className="w-full resize-none p-1 text-sm" onKeyDown={e => {
+      {!!notes.length && !question && <div className="studio-notes">
+        <div className="studio-note-chip">
+          <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+            <MessageSquareText />{t("{{amount}} comments", {amount: notes.length})}
+          </button>
+          <button type="button" disabled={busy} aria-label={t("Remove all comments")} title={t("Remove all comments")}
+            onClick={() => changeNotes([])}><X /></button>
+        </div>
+        {expanded && notes.map((note, index) => <div className="studio-note-item" key={index}>
+          <div className="flex items-center justify-between gap-2">
+            <span className="truncate" title={note.reference}>{note.label}</span>
+            <button type="button" disabled={busy} aria-label={t("Remove comment")} onClick={() => changeNotes(notes.filter((_, i) => i !== index))}><X /></button>
+          </div>
+          <textarea aria-label={note.label} disabled={busy} rows={1} maxLength={2000} value={note.text}
+            onChange={e => changeNotes(notes.map((item, i) => i === index ? {...item, text: e.target.value} : item))} />
+        </div>)}
+      </div>}
+      {tooLong && <div className="text-fail" role="alert">{t("Message too long. Shorten your text or comments.")}</div>}
+      <textarea ref={composer} disabled={busy} className="w-full resize-none p-1 text-sm" onKeyDown={e => {
           if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
             e.preventDefault();
-            if (draft.trim() && !busy && (!running || question)) void act(question ? "answer" : "send");
+            if (canSend && !busy && (!running || question)) void act(question ? "answer" : "send");
           }
         }} aria-label={t("Message the Agent")} rows={2} maxLength={question ? 4000 : 16000}
         value={draft} placeholder={question ? t("Answer the Agent") : t("Describe your model. Enter to send, Shift+Enter for a new line.")}
@@ -455,7 +514,7 @@ function Conversation({ thread, history, direct, setActivity, drafts, paths, cur
       <div className="ml-auto flex justify-end gap-1">
         {streaming && <Button variant="ghost" size="sm" onClick={() => stream.current?.abort()}>{t("Stop run")}</Button>}
         {running && !direct && <Button variant="outline" size="sm" disabled={busy} onClick={() => void act("cancel")}>{t("Stop run")}</Button>}
-        <Button className="studio-send" size="sm" aria-label={question ? t("Reply to Agent") : t("Send message")} disabled={busy || (running && !question) || !draft.trim()} onClick={() => void act(question ? "answer" : "send")}><ArrowUp /></Button>
+        <Button className="studio-send" size="sm" aria-label={question ? t("Reply to Agent") : t("Send message")} disabled={busy || (running && !question) || !canSend} onClick={() => void act(question ? "answer" : "send")}><ArrowUp /></Button>
       </div>
       </div>
     </div>
