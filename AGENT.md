@@ -26,6 +26,8 @@ BAD: Quoting only human-team effort: "This would take 2 weeks." (Say: "2 weeks h
 
 # Third: Never use complex English Terms in chinese, you should say normal chinese.
 
+For workspace UI changes, follow [design.md](design.md) and verify against the [approved HTML prototype](docs/codex-cad-workspace.html).
+
 # Before editing or adding code, plan for module splitting rather than putting code in one file which is not human readable.
 
 # If you have any experience during working, you can write it down here, with detailed reasons.
