@@ -179,16 +179,30 @@ class Store:
             def rows(query):
                 return db.execute(query, (self.book,))
 
+            records = [
+                json.loads(serialized)
+                for (serialized,) in rows(
+                    "SELECT info FROM versions WHERE book=? ORDER BY rowid DESC"
+                )
+            ]
+            by_id = {info["id"]: info for info in records}
+            versions = []
+            for info in records:
+                version = self.public(info)
+                parent = by_id.get(info["parent"])
+                if parent is not None and "files" in info and "files" in parent:
+                    before, after = parent["files"], info["files"]
+                    version["changedFiles"] = sorted(
+                        path for path in before.keys() | after.keys()
+                        if before.get(path) != after.get(path)
+                    )
+                versions.append(version)
+
             return {
                 "notebook": self.book,
                 "current": tip,
                 "branch": branch,
-                "versions": [
-                    self.public(json.loads(v))
-                    for (v,) in rows(
-                        "SELECT info FROM versions WHERE book=? ORDER BY rowid DESC"
-                    )
-                ],
+                "versions": versions,
                 "branches": [
                     {"name": k, "head": v}
                     for k, v in rows("SELECT name,head FROM branches WHERE book=?")

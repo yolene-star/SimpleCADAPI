@@ -1,5 +1,7 @@
+import { projectFetch, projectUrl } from "@/lib/project";
 /** Design history has its own immutable ids. Editor preview revisions restart with the server. */
 import { createContext } from "react";
+import { t } from "@/i18n";
 
 // A drag may publish many previews but only its final result is a version.
 export const HistoryDrag = createContext<(active: boolean) => void>(() => {});
@@ -27,6 +29,8 @@ export type Version = {
   session?: string;
   message?: string;
   params: Record<string, number | boolean>;
+  units?: Record<string, string>;
+  changedFiles?: string[];
   check: Check | null;
   thumbnail: boolean;
 };
@@ -42,6 +46,44 @@ export type History = {
 
 export function versionName(v: Version) {
   return v.name || v.id.slice(0, 8);
+}
+
+function parameterValue(value: number | boolean, unit?: string) {
+  if (typeof value === "boolean") return value ? t("Enabled") : t("Disabled");
+  return unit ? `${value} ${unit}` : String(value);
+}
+
+function shortList(items: string[]) {
+  return items.length === 1 ? items[0] : t("{{first}} +{{count}} more", { first: items[0], count: items.length - 1 });
+}
+
+/** Build a subject from the direct parent, regardless of the active branch or list order. */
+export function versionSubject(version: Version, parent?: Version): string {
+  const note = version.summary.split(/\r?\n/).map(line => line.trim()).find(Boolean);
+  if (note) return note;
+  if (!version.parent) return t("Initial version");
+  if (!parent) return t("Saved model snapshot");
+
+  const changes: string[] = [];
+  for (const name of new Set([...Object.keys(version.params), ...Object.keys(parent.params)])) {
+    const before = parent.params[name];
+    const after = version.params[name];
+    const beforeUnit = parent.units?.[name];
+    const afterUnit = version.units?.[name];
+    if (before === after && beforeUnit === afterUnit) continue;
+    if (before === undefined) {
+      changes.push(t("Add {{name}} = {{value}}", { name, value: parameterValue(after, afterUnit) }));
+    } else if (after === undefined) {
+      changes.push(t("Remove {{name}}", { name }));
+    } else {
+      changes.push(`${name} ${parameterValue(before, beforeUnit === afterUnit ? undefined : beforeUnit)} → ${parameterValue(after, afterUnit)}`);
+    }
+  }
+  if (changes.length) return shortList(changes);
+  if (version.changedFiles?.length) {
+    return t("Update {{files}}", { files: shortList(version.changedFiles) });
+  }
+  return t("Saved model snapshot");
 }
 
 export type Comparison = {
@@ -106,7 +148,7 @@ export function toggleCompare(ids: string[], id: string): string[] {
 }
 
 async function checked(url: string, options?: RequestInit) {
-  const response = await fetch(url, { cache: "no-store", ...options });
+  const response = await projectFetch(url, { cache: "no-store", ...options });
   if (!response.ok) {
     const body = await response.json().catch(() => null);
     throw new Error(body?.error || `${response.status} ${response.statusText}`);
@@ -135,7 +177,7 @@ export async function historyCommand<T = WriteResult>(
 }
 
 export function versionUrl(id: string, asset: "preview" | "step" | "sources" | "thumbnail"): string {
-  return `/api/history/${encodeURIComponent(id)}/${asset}`;
+  return projectUrl(`/api/history/${encodeURIComponent(id)}/${asset}`);
 }
 
 export async function previewBytes(url: string, signal?: AbortSignal): Promise<ArrayBuffer> {
