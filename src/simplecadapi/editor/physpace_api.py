@@ -1,11 +1,22 @@
 """Expose only explicit chat operations to the editor served on loopback."""
 
 import asyncio
+import json
+import sqlite3
 
-from starlette.responses import JSONResponse
+from starlette.responses import JSONResponse, StreamingResponse
 from starlette.routing import Route
 
 from .physpace import CloudError
+from .direct_chat import DirectChat
+
+
+def stream_lines(client, body):
+    try:
+        for chunk in client.stream(body):
+            yield json.dumps(chunk, ensure_ascii=False) + "\n"
+    except (CloudError, ValueError, sqlite3.Error) as exc:
+        yield json.dumps({"error": str(exc) if isinstance(exc, CloudError) else "INVALID_REQUEST"}) + "\n"
 
 
 def routes(client):
@@ -31,6 +42,9 @@ def routes(client):
             body = await request.json()
             if not isinstance(body, dict):
                 return fail("INVALID_REQUEST", 400)
+            if request.path_params["action"] == "stream" and isinstance(client, DirectChat):
+                return StreamingResponse(stream_lines(client, body), media_type="application/x-ndjson",
+                                         headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
             result = await asyncio.to_thread(
                 client.execute, request.path_params["action"], body
             )
