@@ -74,3 +74,68 @@ def test_direct_does_not_infer_model_or_fetch_org_catalog(tmp_path):
         b'{"output":[{"type":"message","content":[{"type":"output_text","text":"ok"}]}]}'
     )
     assert api._reply([], "Hi") == ("ok", None)
+
+
+def test_live_summary_answer_and_atomic_retry(tmp_path):
+    api = DirectChat(tmp_path, "https://example.org/v1", "alias", "fixture")
+    api._http = Mock()
+    thread = api.execute("create", {"title": "CAD"})["id"]
+    msg = {"thread": thread, "text": "hello", "client_message_id": "a"}
+
+    def sse(*events):
+        return io.BytesIO(b"".join(b"data: " + json.dumps(e).encode() + b"\r\n\r\n" for e in events))
+
+    part = {"type": "response.output_text.delta", "delta": "大"}
+    api._http.open.return_value = sse(part)
+    chunks = api.stream(msg)
+    assert next(chunks) == {"text": "大"}
+    with pytest.raises(CloudError, match="INCOMPLETE_RESPONSE"):
+        next(chunks)
+    assert not api.execute("messages", {"thread": thread})["items"]
+
+    api._http.open.return_value = sse(
+        {"type": "response.reasoning_summary_text.delta", "delta": "核对尺寸"},
+        part, {"type": "response.output_text.delta", "delta": "小"},
+        {"type": "response.completed", "response": {"model": "actual", "output": [
+            {"type": "message", "content": [{"type": "output_text", "text": "大小"}]}]}})
+    chunks = api.stream(msg)
+    assert next(chunks) == {"reasoning": "核对尺寸"}
+    assert next(chunks) == {"text": "大"}
+    assert next(chunks) == {"text": "小"}
+    assert not api.execute("messages", {"thread": thread})["items"]
+    result = list(chunks)[-1]
+    assert result["done"] and result["items"][1]["model_name"] == "actual"
+    assert [part["content"]["text"] for part in result["items"][1]["parts"]] == ["大小", "核对尺寸"]
+    assert list(api.stream(msg)) == [{"done": True}]
+    assert json.loads(api._http.open.call_args.args[0].data)["stream"] is True
+    api._http.open.return_value = sse(
+        {"choices": [{"delta": {"reasoning_content": "分析"}}]},
+        {"choices": [{"delta": {"content": "ok"}, "finish_reason": "stop"}]})
+    events = list(api.stream(dict(msg, client_message_id="b")))
+    assert events[:2] == [{"reasoning": "分析"}, {"text": "ok"}]
+    assert "核对尺寸" not in str(json.loads(api._http.open.call_args.args[0].data))
+
+
+def test_official_chat_endpoint_and_network_errors(tmp_path):
+    import socket
+    import ssl
+    from urllib.error import URLError
+
+    api = DirectChat(tmp_path, "https://api.deepseek.com", "deepseek-flash", "fixture")
+    api._http = Mock()
+    for exception, code in [
+        (URLError(ssl.SSLCertVerificationError()), "TLS_CERTIFICATE_ERROR"),
+        (URLError(socket.gaierror()), "DNS_ERROR"),
+        (TimeoutError(), "CONNECTION_TIMEOUT"),
+        (ConnectionResetError(), "CONNECTION_FAILED"),
+    ]:
+        api._http.open.side_effect = exception
+        with pytest.raises(CloudError, match=code):
+            api._reply([], "hello")
+    api._http.open.side_effect = None
+    api._http.open.return_value = io.BytesIO(b"data: broken\n\n")
+    with pytest.raises(CloudError, match="INVALID_RESPONSE"):
+        api._reply([], "hello")
+    req = api._http.open.call_args.args[0]
+    assert req.full_url == "https://api.deepseek.com/responses"
+    assert json.loads(req.data)["input"][-1] == {"role": "user", "content": "hello"}
