@@ -1,8 +1,8 @@
-import { Languages, Monitor, Moon, Sun } from "lucide-react";
+import { Layers, Languages, Monitor, Moon, Sun } from "lucide-react";
 
 import type { ThemePreference } from "@/lib/theme";
 
-import { Badge } from "@/components/ui/badge";
+import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { LANGUAGES, setLanguage, useI18n } from "@/i18n";
 
@@ -14,40 +14,40 @@ export function Header({
   kernelAlive,
   status,
   themePreference,
-  onTheme,
+  onTheme, children,
 }: {
   notebook: string | null;
   kind: string | null;
   kernelAlive: boolean;
   status: string;
   themePreference: ThemePreference;
-  onTheme: () => void;
+  onTheme: () => void; children: ReactNode;
 }) {
   const { t, language } = useI18n();
   const failing = status.startsWith("error");
   const nextLanguage = LANGUAGES[(LANGUAGES.findIndex((item) => item.code === language) + 1) % LANGUAGES.length];
   return (
-    <header className="flex h-11 shrink-0 items-center gap-3 border-b-2 border-border bg-background px-3">
-      <span className="text-[13px] font-bold uppercase tracking-[0.14em]">SimpleCAD</span>
-      <span className="h-5 w-[2px] bg-border" />
+    <header className="studio-model-bar">
+      <Layers size={16} className="shrink-0" />
       {notebook ? (
-        <span className="flex items-center gap-2">
-          <span className="text-name">{notebook}</span>
-          {kind && kind !== "helper" && <Badge variant="outline">{kind}</Badge>}
+        <span className="min-w-0 truncate" title={kind ?? notebook}>
+          <strong>{notebook}</strong>
+
         </span>
       ) : (
         <span className="text-muted-foreground">{t("no notebook")}</span>
       )}
       <span
-        className={`inline-block h-2 w-2 ${kernelAlive ? "bg-pass" : "bg-fail"}`}
+        className={`inline-block h-2 w-2 shrink-0 rounded-full ${kernelAlive ? "bg-pass" : "bg-fail"}`}
         title={kernelAlive ? t("kernel running") : t("kernel stopped")}
       />
       <span
-        className={`min-w-0 flex-1 truncate text-[11px] ${failing ? "text-fail" : "text-muted-foreground"}`}
+        className={`min-w-0 flex-1 truncate text-xs ${failing ? "text-fail" : "text-muted-foreground"}`}
         title={status}
       >
         {status}
       </span>
+      {children}
       <Button
         size="sm"
         variant="ghost"
@@ -56,7 +56,7 @@ export function Header({
         aria-label={t("Theme: {{theme}}. Switch to {{next}}", { theme: t(themePreference), next: t(NEXT_THEME[themePreference]) })}
       >
         {themePreference === "system" ? <Monitor /> : themePreference === "light" ? <Sun /> : <Moon />}
-        {t(themePreference)}
+
       </Button>
       <Button
         size="sm"
@@ -66,7 +66,7 @@ export function Header({
         aria-label={t("Language (click: {{next}})", { next: nextLanguage.label })}
       >
         <Languages />
-        {LANGUAGES.find((item) => item.code === language)?.label ?? "EN"}
+
       </Button>
     </header>
   );

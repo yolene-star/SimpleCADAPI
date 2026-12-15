@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { modelFields, loadCatalog, messageText, readMessages, type Message } from "./physpace";
+import { streamReply, modelFields, loadCatalog, messageText, readMessages, type Message } from "./physpace";
 
 afterEach(() => { vi.unstubAllGlobals(); });
 
@@ -37,4 +37,20 @@ it("distinguishes an empty catalog from invalid data and network failure", async
   await expect(loadCatalog(signal)).resolves.toEqual(empty);
   await expect(loadCatalog(signal)).rejects.toThrow("INVALID_CATALOG");
   await expect(loadCatalog(signal)).rejects.toThrow("offline");
+});
+
+it("decodes split UTF-8 stream lines and rejects missing completion", async () => {
+  const bytes = new TextEncoder().encode('{"text":"台灯"}\n{"reasoning":"尺寸"}\n{"done":true}\n');
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(new Response(new ReadableStream({
+    start(controller) {
+      controller.enqueue(bytes.slice(0, 10));
+      controller.enqueue(bytes.slice(10));
+      controller.close();
+    },
+  }))).mockResolvedValueOnce(new Response('{"text":"partial"}\n')));
+  const receive = vi.fn();
+  const signal = new AbortController().signal;
+  await streamReply({}, signal, receive);
+  expect(receive.mock.calls).toEqual([[{text:"台灯"}], [{reasoning:"尺寸"}]]);
+  await expect(streamReply({}, signal, receive)).rejects.toThrow("INCOMPLETE_RESPONSE");
 });

@@ -1,3 +1,4 @@
+import { projectFetch } from "@/lib/project";
 export type ModelOption = { id: string; name: string; efforts: string[]; default_effort: string | null };
 export type Catalog = { models: ModelOption[]; default: string | null };
 
@@ -27,7 +28,7 @@ export type Message = {
 };
 
 export async function cloud<T>(action: string, body: object, signal?: AbortSignal): Promise<T> {
-  const res = await fetch("/api/physpace/" + action, {
+  const res = await projectFetch("/api/physpace/" + action, {
     method: "POST", signal, headers: { "Content-Type": "application/json", "X-SCA-Chat": "1" },
     body: JSON.stringify(body),
   });
@@ -55,5 +56,39 @@ export async function readMessages(thread: string, previous: Message[], signal: 
     rows.push(...page.items);
     if (!page.next_after_seq || page.next_after_seq <= after) return rows;
     after = page.next_after_seq;
+  }
+}
+
+type Delta = {text?: string; reasoning?: string; model?: string; error?: string; done?: boolean; items?: Message[]};
+
+export async function streamReply(body: object, signal: AbortSignal, receive: (part: Delta) => void) {
+  const res = await projectFetch("/api/physpace/stream", {
+    method: "POST", signal, headers: { "Content-Type": "application/json", "X-SCA-Chat": "1" },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    const error = await res.json().catch(() => ({}));
+    throw new Error(error.error || String(res.status));
+  }
+  if (!res.body) throw new Error("EMPTY_RESPONSE");
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = "";
+  try {
+    for (;;) {
+      const {done, value} = await reader.read();
+      if (done) throw new Error("INCOMPLETE_RESPONSE");
+      buffer += value;
+      const lines = buffer.split("\n");
+      buffer = lines.pop()!;
+      for (const line of lines) {
+        if (!line.trim()) continue;
+        const chunk: Delta = JSON.parse(line);
+        if (chunk.error) throw new Error(chunk.error);
+        if (chunk.done) return chunk.items;
+        receive(chunk);
+      }
+    }
+  } finally {
+    await reader.cancel().catch(() => {});
   }
 }
