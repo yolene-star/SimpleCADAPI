@@ -211,7 +211,7 @@ export function WorkplanePlacePanel({
     if (Number.isFinite(number)) onValues(field.set(values, number));
   };
   return (
-    <div className="pointer-events-auto absolute left-3 top-3 z-30 flex max-w-[min(440px,90%)] flex-col gap-2 border-2 border-primary bg-popover px-3 py-2 text-[11px] shadow-[4px_4px_0_var(--shadow-hard)]" data-testid={title === "Workplane" ? "workplane-placer" : `${title.toLowerCase()}-placer`}>
+    <div className="pointer-events-auto absolute left-3 top-3 z-30 flex max-w-[min(440px,90%)] flex-col gap-2 px-3 py-2 text-xs studio-float" data-testid={title === "Workplane" ? "workplane-placer" : `${title.toLowerCase()}-placer`}>
       <div className="scroll-row items-center gap-2">
         <span className="font-semibold">{t(title)}</span>
         <input

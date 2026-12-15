@@ -392,7 +392,7 @@ export function SketchOverlay({
     const top = Math.min(Math.max(y, 30), size.h - 30);
     return (
       <div
-        className="absolute z-20 flex items-center gap-1 border-2 border-primary bg-popover p-1 shadow-[4px_4px_0_var(--shadow-hard)]"
+        className="absolute z-20 flex items-center gap-1 p-1 studio-float"
         style={{ left: left - 50, top: top - 14 }}
         data-testid="sketch-value-box"
       >
@@ -442,7 +442,7 @@ export function SketchOverlay({
     const top = Math.min(Math.max((s ? s[1] : 80) - 34, 8), size.h - 40);
     const word = CORNER_WORD[cb.op];
     return (
-      <div className="absolute z-20 flex items-center gap-1 border-2 border-primary bg-popover p-1 shadow-[4px_4px_0_var(--shadow-hard)]" style={{ left, top }} data-testid="sketch-corner-box" data-op={cb.op}>
+      <div className="absolute z-20 flex items-center gap-1 p-1 studio-float" style={{ left, top }} data-testid="sketch-corner-box" data-op={cb.op}>
         <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">{t(word.label)}</span>
         <input
           autoFocus
@@ -487,7 +487,7 @@ export function SketchOverlay({
     const left = Math.min(Math.max((s?.[0] ?? size.w / 2) + 18, 8), size.w - 260);
     const top = Math.min(Math.max((s?.[1] ?? size.h / 2) + 18, 8), size.h - 70);
     return (
-      <div className="absolute z-20 flex flex-col gap-1 border-2 border-primary bg-popover p-1.5 shadow-[4px_4px_0_var(--shadow-hard)]" style={{ left, top }} data-testid="sketch-typed-entry">
+      <div className="absolute z-20 flex flex-col gap-1 p-1.5 studio-float" style={{ left, top }} data-testid="sketch-typed-entry">
         <div className="flex items-center gap-1.5">
           {fields.map((field, index) => (
             <label key={field.name} className="flex items-center gap-1">
@@ -702,7 +702,7 @@ export function SketchOverlay({
           <button
             type="button"
             data-testid="finish-spline"
-            className="absolute z-20 border-2 border-primary bg-primary px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] text-primary-foreground shadow-[3px_3px_0_var(--shadow-hard)]"
+            className="absolute z-20 rounded-lg bg-primary px-2 py-1 text-xs font-medium text-primary-foreground"
             style={{ left: Math.min(Math.max(s[0] + 14, 4), size.w - 150), top: Math.min(Math.max(s[1] - 34, 4), size.h - 30) }}
             onPointerDown={(e) => e.stopPropagation()}
             onClick={() => editor.finishSplineDraft()}
@@ -722,7 +722,7 @@ export function SketchOverlay({
             type="button"
             data-testid="convert-spline"
             title={t("Write this B-spline as anchors with a handle on each side, keeping its shape (SDK convert_spline_to_anchors_rsketch)")}
-            className="absolute z-20 border-2 border-primary bg-popover px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] shadow-[3px_3px_0_var(--shadow-hard)] hover:bg-accent"
+            className="absolute z-20 px-2 py-1 text-xs font-medium studio-float hover:bg-accent"
             style={{ left: Math.min(Math.max(s[0] + 14, 4), size.w - 170), top: Math.min(Math.max(s[1] - 34, 4), size.h - 30) }}
             onPointerDown={(ev) => ev.stopPropagation()}
             onClick={() => editor.convertSpline(editor.convertTarget!)}

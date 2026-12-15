@@ -24,7 +24,7 @@ function DialogContent({ className, children, style, ...props }: React.Component
         onInteractOutside={(event) => event.preventDefault()}
         onFocusOutside={(event) => event.preventDefault()}
         className={cn(
-          "fixed right-3 top-[5.25rem] z-40 flex max-h-[calc(100vh-9.5rem)] w-[360px] max-w-[calc(100vw-1.5rem)] flex-col border-2 border-primary bg-popover text-popover-foreground shadow-[6px_6px_0_var(--shadow-hard)] outline-none",
+          "fixed right-3 top-[5.25rem] z-40 flex max-h-[calc(100vh-9.5rem)] w-[360px] max-w-[calc(100vw-1.5rem)] flex-col text-popover-foreground studio-float outline-none",
           className,
         )}
         {...props}
@@ -44,15 +44,15 @@ function DialogContent({ className, children, style, ...props }: React.Component
 /** The grab area of a floating card: dragging it moves the card. */
 function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
   const handle = React.useContext(DragHandle);
-  return <div className={cn("flex flex-col gap-0.5 border-b-2 border-border px-3 py-2 pr-8", className)} {...handle} {...props} />;
+  return <div className={cn("flex flex-col gap-0.5 border-b border-border px-3 py-2 pr-8", className)} {...handle} {...props} />;
 }
 
 function DialogFooter({ className, ...props }: React.ComponentProps<"div">) {
-  return <div className={cn("flex items-center justify-end gap-2 border-t-2 border-border px-3 py-2", className)} {...props} />;
+  return <div className={cn("flex items-center justify-end gap-2 border-t border-border px-3 py-2", className)} {...props} />;
 }
 
 function DialogTitle({ className, ...props }: React.ComponentProps<typeof DialogPrimitive.Title>) {
-  return <DialogPrimitive.Title className={cn("text-[12px] font-bold uppercase tracking-[0.12em]", className)} {...props} />;
+  return <DialogPrimitive.Title className={cn("text-sm font-semibold", className)} {...props} />;
 }
 
 function DialogDescription({ className, ...props }: React.ComponentProps<typeof DialogPrimitive.Description>) {

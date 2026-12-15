@@ -48,7 +48,7 @@ export function TagSplits({ view, splits, sceneVersion, docked = false }: { view
 
   if (!open) return null;
   return (
-    <div className={`pointer-events-auto ${docked ? "relative min-h-0 max-h-[360px]" : "absolute left-3 top-3 z-20 max-h-[min(50%,360px)] max-w-[min(420px,80%)]"} flex flex-col gap-1.5 border-2 border-[var(--focus)] bg-popover px-3 py-2 text-[11px] shadow-[4px_4px_0_var(--shadow-hard)]`} data-testid="tag-splits">
+    <div className={`pointer-events-auto ${docked ? "relative min-h-0 max-h-[360px]" : "absolute left-3 top-3 z-20 max-h-[min(50%,360px)] max-w-[min(420px,80%)]"} flex flex-col gap-1.5 px-3 py-2 text-xs studio-float`} data-testid="tag-splits">
       <div className="flex items-center gap-2 font-semibold">
         <Scissors className="size-3.5 text-[var(--focus)]" />
         <span>{splits.length === 1 ? t("A tagged entity was split") : t("{{count}} tagged entities were split", { count: splits.length })}</span>

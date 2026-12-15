@@ -25,7 +25,7 @@ export function NewNotebookPrompt({ onCreate, onClose }: { onCreate: (name: stri
       <div
         role="dialog"
         aria-label={t("Create a notebook first")}
-        className="flex w-[min(380px,90%)] flex-col gap-3 border-2 border-[var(--focus)] bg-popover p-4 text-xs shadow-[4px_4px_0_var(--shadow-hard)]"
+        className="flex w-[min(380px,90%)] flex-col gap-3 p-4 text-xs studio-float"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-center gap-2 font-semibold">
@@ -50,7 +50,7 @@ export function NewNotebookPrompt({ onCreate, onClose }: { onCreate: (name: stri
             className="min-w-0 flex-1 border border-border bg-background px-2 py-1 font-mono"
             aria-label={t("Notebook name")}
           />
-          <button type="submit" disabled={busy || !name.trim()} className="border-2 border-foreground bg-foreground px-3 py-1 font-semibold text-background disabled:opacity-50">
+          <button type="submit" disabled={busy || !name.trim()} className="rounded-lg border border-foreground bg-foreground px-3 py-1 font-semibold text-background disabled:opacity-50">
             {t("create")}
           </button>
         </form>

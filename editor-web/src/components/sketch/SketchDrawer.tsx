@@ -15,7 +15,7 @@ export function StatusBadge({ editor, compact = false }: { editor: SketchEditor;
     <span
       data-testid="sketch-status"
       className={cn(
-        "whitespace-nowrap border-2 bg-popover px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.1em]",
+        "whitespace-nowrap rounded-lg border bg-popover px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.1em]",
         badge.tone === "pass" && "border-pass text-pass",
         badge.tone === "fail" && "border-fail text-fail",
         badge.tone === "focus" && "border-focus text-focus",
@@ -39,14 +39,14 @@ export function SketchDrawer({ editor, plane, wide }: { editor: SketchEditor; pl
   if (!open) {
     return (
       <div className="pointer-events-auto absolute right-2 top-2 z-20 flex items-center gap-1">
-        <button type="button" aria-label={t("Open the sketch drawer")} title={t("Show constraints and diagnostics")} onClick={() => setOpen(true)} className="flex size-7 items-center justify-center border-2 border-primary bg-popover hover:bg-accent">
+        <button type="button" aria-label={t("Open the sketch drawer")} title={t("Show constraints and diagnostics")} onClick={() => setOpen(true)} className="flex size-7 items-center justify-center rounded-lg border border-primary bg-popover hover:bg-accent">
           <ChevronsLeft className="size-3.5" />
         </button>
       </div>
     );
   }
   return (
-    <aside className="pointer-events-auto absolute bottom-10 right-2 top-14 z-20 flex w-56 flex-col overflow-hidden border-2 border-primary bg-popover shadow-[4px_4px_0_var(--shadow-hard)]" aria-label={t("Sketch drawer")}>
+    <aside className="pointer-events-auto absolute bottom-10 right-2 top-14 z-20 flex w-56 flex-col overflow-hidden studio-float" aria-label={t("Sketch drawer")}>
       <div className="flex items-center gap-2 px-2 py-1.5">
         <StatusBadge editor={editor} />
         <span className="flex-1 truncate text-[10px] uppercase tracking-[0.08em] text-muted-foreground" title={t("The sketch plane")}>{t("on {{plane}}", { plane })}</span>

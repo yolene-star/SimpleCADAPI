@@ -80,7 +80,7 @@ export function OperationPanel({
         ref={box}
         role="dialog"
         aria-label={title}
-        className="pointer-events-auto absolute overflow-hidden border-2 border-focus bg-popover text-[11px] shadow-[4px_4px_0_var(--shadow-hard)]"
+        className="pointer-events-auto absolute overflow-hidden text-xs studio-float"
         style={{ left, top, width: folded ? undefined : width }}
       >
         {folded ? (
@@ -133,10 +133,10 @@ export function OperationPanel({
               </p>
             )}
             <div className="flex items-center gap-1.5">
-              <button type="button" disabled={busy} className="flex flex-1 items-center justify-center gap-1 border-2 border-primary bg-primary px-2 py-0.5 font-semibold text-primary-foreground disabled:opacity-50" onClick={onConfirm}>
+              <button type="button" disabled={busy} className="flex flex-1 items-center justify-center gap-1 rounded-lg border border-primary bg-primary px-2 py-0.5 font-semibold text-primary-foreground disabled:opacity-50" onClick={onConfirm}>
                 <Check className="size-3.5" /> {t("OK")} <kbd className="opacity-70">↵</kbd>
               </button>
-              <button type="button" className="flex flex-1 items-center justify-center gap-1 border-2 border-border px-2 py-0.5 hover:bg-accent" onClick={onCancel}>
+              <button type="button" className="flex flex-1 items-center justify-center gap-1 rounded-lg border border-border px-2 py-0.5 hover:bg-accent" onClick={onCancel}>
                 <X className="size-3.5" /> {editing ? t("Revert") : t("Cancel")} <kbd className="opacity-70">Esc</kbd>
               </button>
             </div>

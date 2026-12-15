@@ -54,7 +54,7 @@ type SocketLike = { send: (message: Record<string, unknown>) => void } | null;
 const AUTOSAVE_MS = 700;
 const EXTENSIONS = [python(), EditorView.lineWrapping, sdkCompletion];
 /** a constant: a new object each render makes the editor wrapper rebuild its configuration, which drops a snippet in progress */
-const BASIC_SETUP = { lineNumbers: false, foldGutter: false, highlightActiveLine: false };
+const BASIC_SETUP = { lineNumbers: true, foldGutter: false, highlightActiveLine: false };
 
 function loadCollapsed(notebook: string | null): Set<string> {
   try {
@@ -405,8 +405,8 @@ function CellBlock({
   return (
     <section
       className={cn(
-        "border-2 bg-background transition-colors",
-        isSelection ? "border-focus/60" : failed ? "border-fail/70" : "border-border",
+        "rounded-md border bg-background transition-colors",
+        isSelection ? "border-focus/60" : failed ? "border-fail/70" : "border-border/50",
         stale && !failed && "border-dashed",
         armed && "border-fail",
       )}
@@ -475,7 +475,7 @@ function CellBlock({
       <div inert={folded} className={cn("grid transition-[grid-template-rows] duration-200 ease-out motion-reduce:transition-none", folded ? "grid-rows-[0fr]" : "grid-rows-[1fr]")}>
         <div className="min-h-0 overflow-hidden">
           {opened && (
-            <div className="border-t-2 border-border">
+            <div className="border-t border-border/50">
               <CodeMirror
                 value={draft ?? cell.code}
                 height="auto"
@@ -501,7 +501,7 @@ function CellBlock({
                 </div>
               )}
               {hasOutput && (
-                <div className="border-t-2 border-border px-2.5 py-2">
+                <div className="border-t border-border/50 px-2.5 py-2">
                   {params.length > 0 && (
                     <div>
                       <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,154px),1fr))] gap-x-5 gap-y-2.5">
@@ -541,7 +541,7 @@ function CellBlock({
                 </div>
               )}
               {(cell.console?.length ?? 0) > 0 && (
-                <div className="max-h-44 overflow-auto border-t-2 border-border px-2.5 py-1">
+                <div className="max-h-44 overflow-auto border-t border-border/50 px-2.5 py-1">
                   {cell.console?.map((line, lineIndex) => (
                     <pre
                       key={lineIndex}

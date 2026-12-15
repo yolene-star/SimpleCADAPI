@@ -3,15 +3,15 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Black and white, square, hard 2px rules (after the SimpleCAD landing page).
+/* Workspace design tokens (see design.md).
  * Color is reserved for meaning: focus (selection, what is being edited),
  * pass, fail, name (the names of steps and parameters). */
 /* Light is the default; `html.dark` (set before first paint from the saved choice or
  * the system, see index.html and lib/theme.ts) restores the dark palette. */
 :root {
-  --radius: 0px;
+  --radius: 8px;
   --background: #ffffff;
-  --foreground: #000000;
+  --foreground: #242528;
   --card: #f6f6f6;
   --card-foreground: #000000;
   --popover: #ffffff;
@@ -26,8 +26,8 @@
   --accent-foreground: #000000;
   --destructive: #d12b3c;
   --destructive-foreground: #ffffff;
-  --border: #cfcfcf;
-  --input: #9a9a9a;
+  --border: #e8e9eb;
+  --input: #c6cbd2;
   --ring: #d56a00;
   --focus: #d56a00;
   --pass: #12803f;
@@ -40,8 +40,7 @@
   --selection-bg: #000000;
   --selection-fg: #ffffff;
   --overlay: rgba(255, 255, 255, 0.78);
-  --shadow-hard: rgba(0, 0, 0, 0.14);
-  --rule: 2px;
+  --rule: 1px;
   --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
 }
 
@@ -76,7 +75,6 @@
   --selection-bg: #ffffff;
   --selection-fg: #000000;
   --overlay: rgba(27, 27, 27, 0.75);
-  --shadow-hard: rgba(255, 255, 255, 0.1);
 }
 
 @theme inline {
@@ -106,10 +104,10 @@
   --color-scrollbar: var(--scrollbar);
   --color-scrollbar-hover: var(--scrollbar-hover);
   --color-overlay: var(--overlay);
-  --radius-sm: 0px;
-  --radius-md: 0px;
-  --radius-lg: 0px;
-  --radius-xl: 0px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
   --font-mono: var(--mono);
 }
 
@@ -141,8 +139,8 @@
   }
   body {
     @apply bg-background text-foreground;
-    font-family: var(--mono);
-    font-size: 12px;
+    font-family: "Segoe UI", "Microsoft YaHei UI", sans-serif;
+    font-size: 14px;
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
   }
@@ -186,44 +184,16 @@
   color: var(--muted-foreground);
 }
 
-/* Loading mask: the spinner's chase, the progress strip, the blinking cursor. */
-@keyframes sca-chase {
-  0% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0.12;
-  }
+/* Shared surface for viewport controls, temporary panels and portalled menus. */
+@layer components {
+.studio-float {
+  border:1px solid var(--border);
+  border-radius:14px;
+  background:var(--popover);
+  color:var(--popover-foreground);
+  box-shadow:0 4px 16px #1620390d, 0 1px 3px #16203908;
 }
-@keyframes sca-bar {
-  0%,
-  100% {
-    opacity: 0.12;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-@keyframes sca-blink {
-  50% {
-    opacity: 0;
-  }
-}
-.sca-chase {
-  animation: sca-chase 0.8s steps(5, end) infinite;
-}
-.sca-bar {
-  animation: sca-bar 1.4s steps(4, end) infinite;
-}
-.sca-blink {
-  animation: sca-blink 1s steps(1, end) infinite;
-}
-@media (prefers-reduced-motion: reduce) {
-  .sca-chase,
-  .sca-bar,
-  .sca-blink {
-    animation: none;
-  }
+.dark .studio-float { box-shadow:0 5px 20px #0003; }
 }
 
 /* A cell the kernel is running or has queued: a thin bar marching under its header. */

@@ -7,14 +7,14 @@ import { tags } from "@lezer/highlight";
  * the page (index.css), so one theme serves light and dark and follows a switch live. */
 const theme = EditorView.theme(
   {
-    "&": { color: "var(--foreground)", backgroundColor: "transparent", fontSize: "12px" },
+    "&": { color: "var(--foreground)", backgroundColor: "transparent", fontSize: "13px" },
     ".cm-content": { caretColor: "var(--focus)", padding: "6px 0" },
     ".cm-cursor, .cm-dropCursor": { borderLeftColor: "var(--focus)", borderLeftWidth: "2px" },
     "&.cm-focused .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection": {
       backgroundColor: "var(--code-selection)",
     },
     ".cm-activeLine": { backgroundColor: "transparent" },
-    ".cm-gutters": { display: "none" },
+    ".cm-gutters": { backgroundColor: "transparent", color: "var(--muted-foreground)", border: "none" },
     ".cm-line": { padding: "0 10px" },
     // completion and lint popups sit on the page, not on the cell
     ".cm-tooltip": {
@@ -22,7 +22,7 @@ const theme = EditorView.theme(
       color: "var(--popover-foreground)",
       border: "2px solid var(--border)",
     },
-    ".cm-tooltip-autocomplete": { fontSize: "12px" },
+    ".cm-tooltip-autocomplete": { fontSize: "13px" },
     ".cm-tooltip-autocomplete > ul": { fontFamily: "var(--mono)", maxHeight: "16em" },
     ".cm-tooltip-autocomplete ul li": { padding: "2px 8px" },
     ".cm-tooltip-autocomplete ul li[aria-selected]": {

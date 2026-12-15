@@ -23,7 +23,7 @@ export function HintBanner({
 }) {
   return (
     <div className={cn("pointer-events-none absolute left-1/2 top-3 z-30 flex max-w-[96%] -translate-x-1/2 flex-col items-center gap-1", className)} data-testid={testId}>
-      <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-3 border-2 border-primary bg-popover px-3 py-1.5 shadow-[4px_4px_0_var(--shadow-hard)]">
+      <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-3 px-3 py-1.5 studio-float">
         {icon}
         <span className="flex flex-col leading-tight">
           <span className="whitespace-nowrap text-[12px] font-semibold">{title}</span>

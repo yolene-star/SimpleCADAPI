@@ -12,7 +12,7 @@ function SelectTrigger({ className, children, ...props }: React.ComponentProps<t
   return (
     <SelectPrimitive.Trigger
       className={cn(
-        "flex h-7 w-full items-center justify-between gap-2 border-2 border-input bg-background px-2 text-[12px] text-foreground focus-visible:border-focus focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 aria-[invalid=true]:border-fail data-[placeholder]:text-muted-foreground",
+        "flex h-7 w-full items-center justify-between gap-2 rounded-lg border border-input bg-background px-2 text-[12px] text-foreground focus-visible:border-focus focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 aria-[invalid=true]:border-fail data-[placeholder]:text-muted-foreground",
         className,
       )}
       {...props}
@@ -32,7 +32,7 @@ function SelectContent({ className, children, ...props }: React.ComponentProps<t
         position="popper"
         sideOffset={2}
         className={cn(
-          "z-50 max-h-64 min-w-[var(--radix-select-trigger-width)] overflow-hidden border-2 border-primary bg-popover text-popover-foreground shadow-[4px_4px_0_var(--shadow-hard)]",
+          "z-50 max-h-64 min-w-[var(--radix-select-trigger-width)] overflow-hidden text-popover-foreground studio-float",
           className,
         )}
         {...props}
