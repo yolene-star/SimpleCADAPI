@@ -15,7 +15,7 @@ export function SketchProject({ editor }: { editor: SketchEditor }) {
   }, [editor.projectFrom, query]);
   useEffect(() => input.current?.focus(), []);
   return (
-    <div className="pointer-events-auto absolute left-[108px] top-[205px] z-30 w-60 border-2 border-primary bg-popover shadow-[4px_4px_0_var(--shadow-hard)]" data-testid="sketch-project" role="dialog" aria-label={t("Project a sketch")}>
+    <div className="pointer-events-auto absolute left-[108px] top-[205px] z-30 w-60 studio-float" data-testid="sketch-project" role="dialog" aria-label={t("Project a sketch")}>
       <div className="flex items-center gap-1.5 border-b-2 border-border px-2 py-1">
         <Layers className="size-3.5 shrink-0" />
         <span className="flex-1 text-[10px] font-bold uppercase tracking-[0.12em]">{t("project sketch")}</span>

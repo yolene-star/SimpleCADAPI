@@ -16,7 +16,7 @@ export function SketchToolbar({ editor, onFit, onNormal }: { editor: SketchEdito
   const { tool, applicable } = editor;
   const toggle = "group flex h-7 items-center gap-1.5 border-b border-border px-1.5 text-left text-[10px] aria-pressed:bg-primary aria-pressed:text-primary-foreground hover:bg-accent aria-pressed:hover:bg-primary";
   return (
-    <div className="pointer-events-auto absolute bottom-10 left-2 top-14 z-20 flex w-[92px] flex-col overflow-y-auto [&>*]:shrink-0 border-2 border-primary bg-popover shadow-[4px_4px_0_var(--shadow-hard)]" role="toolbar" aria-label={t("Sketch tools")}>
+    <div className="pointer-events-auto absolute bottom-10 left-2 top-14 z-20 flex w-[92px] flex-col overflow-y-auto [&>*]:shrink-0 studio-float" role="toolbar" aria-label={t("Sketch tools")}>
       {TOOLS.map((item) => {
         // Trim and extend wait for a draft in progress to be finished or cancelled.
         const blocked = (item.id === "trim" || item.id === "extend" || item.id === "fillet" || item.id === "chamfer") && editor.draft !== null;
@@ -70,7 +70,7 @@ export function SketchToolbar({ editor, onFit, onNormal }: { editor: SketchEdito
           <Redo2 className="size-3.5" />
         </button>
       </div>
-      <div className="border-b-2 border-border px-2 py-1 text-[9px] font-bold uppercase tracking-[0.12em] text-muted-foreground">{t("constraints")}</div>
+      <div className="border-b border-border px-2 py-1 text-[9px] font-bold uppercase tracking-[0.12em] text-muted-foreground">{t("constraints")}</div>
       <div className="grid grid-cols-2 gap-px bg-border p-px" aria-label={t("Constraints")}>
         {TOOLBAR_ORDER.map((kind) => {
           const on = applicable.has(kind);

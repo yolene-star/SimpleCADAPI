@@ -131,7 +131,7 @@ export function CommandBar({ commands, fit, hint, shown: onScreen = true }: { co
       <div className="pointer-events-none absolute inset-x-0 bottom-3 z-20 flex justify-center" {...slide}>
         <button
           type="button"
-          className="pointer-events-auto flex items-center gap-1.5 border-2 border-primary bg-background px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.1em] shadow-[4px_4px_0_var(--shadow-hard)] hover:border-focus"
+          className="pointer-events-auto flex items-center gap-1.5 px-3 py-1 text-xs font-medium studio-float hover:border-focus"
           title={t("Show the command bar (/ or Ctrl/Cmd+K)")}
           aria-label={t("Show the command bar")}
           onClick={() => setCollapsed(false)}
@@ -151,7 +151,7 @@ export function CommandBar({ commands, fit, hint, shown: onScreen = true }: { co
             role="listbox"
             aria-label={t("Operations")}
             className={cn(
-              "absolute inset-x-0 overflow-y-auto border-2 border-primary bg-popover shadow-[4px_4px_0_var(--shadow-hard)]",
+              "absolute inset-x-0 overflow-y-auto studio-float",
               "bottom-full mb-1",
             )}
             style={{ maxHeight: `${VISIBLE_ROWS * 34}px` }}
@@ -179,11 +179,11 @@ export function CommandBar({ commands, fit, hint, shown: onScreen = true }: { co
           </ul>
         )}
         {hint && (
-          <p data-testid="command-hint" className={cn("absolute inset-x-0 border-2 border-focus bg-popover px-2 py-0.5 text-[11px]", shown.length > 0 ? "hidden" : "bottom-full mb-1")}>
+          <p data-testid="command-hint" className={cn("absolute inset-x-0 rounded-lg border border-focus bg-popover px-2 py-0.5 text-[11px]", shown.length > 0 ? "hidden" : "bottom-full mb-1")}>
             {hint}
           </p>
         )}
-        <div className="flex flex-col gap-1 border-2 border-primary bg-background p-1 shadow-[4px_4px_0_var(--shadow-hard)]">
+        <div className="flex flex-col gap-1 p-1 studio-float">
           <div className="scroll-row items-center gap-0.5">
             {groups.map((name) => (
               <button
@@ -191,7 +191,7 @@ export function CommandBar({ commands, fit, hint, shown: onScreen = true }: { co
                 type="button"
                 aria-pressed={group === name}
                 className={cn(
-                  "border-2 px-1.5 py-px text-[10px] font-semibold uppercase tracking-[0.08em] transition-colors",
+                  "rounded-lg border px-1.5 py-px text-[10px] font-semibold uppercase tracking-[0.08em] transition-colors",
                   group === name ? "border-primary bg-primary text-primary-foreground" : "border-transparent text-muted-foreground hover:border-input hover:text-foreground",
                 )}
                 onClick={() => {
@@ -217,7 +217,7 @@ export function CommandBar({ commands, fit, hint, shown: onScreen = true }: { co
               aria-label={t("Search operations")}
               placeholder={t("Search operations")}
               spellCheck={false}
-              className="h-6 w-full border-2 border-input bg-background pl-6 pr-[78px] text-[12px] placeholder:text-muted-foreground focus-visible:border-focus focus-visible:outline-none"
+              className="h-6 w-full rounded-lg border border-input bg-background pl-6 pr-[78px] text-[12px] placeholder:text-muted-foreground focus-visible:border-focus focus-visible:outline-none"
               onChange={(event) => {
                 setQuery(event.target.value);
                 setGroup(null);

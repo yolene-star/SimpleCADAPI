@@ -14,7 +14,7 @@ export function PartialNotice({ partial, titles, docked = false }: { partial: Pa
   return (
     <div
       role="status"
-      className={`pointer-events-auto ${docked ? "relative" : "absolute right-3 top-3 z-20 max-w-[min(380px,60%)]"} flex flex-col gap-0.5 border-2 border-fail bg-popover px-3 py-1.5 text-[11px] shadow-[4px_4px_0_var(--shadow-hard)]`}
+      className={`pointer-events-auto ${docked ? "relative" : "absolute right-3 top-3 z-20 max-w-[min(380px,60%)]"} flex flex-col gap-0.5 px-3 py-1.5 text-xs studio-float`}
       data-testid="partial-model"
       title={full || undefined}
     >
