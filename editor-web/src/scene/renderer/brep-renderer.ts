@@ -45,7 +45,7 @@ export const OVERLAY_LAYER = 2;
 /** The axis gizmo's square in the top right corner of the viewport, CSS pixels: its side and its distance from the
  * top and right edges.  The axes and their letters stay inside its inner circle; the band around it is for the
  * controls laid over it (components/ViewGizmo.tsx). */
-export const GIZMO_SIDE = 136;
+export const GIZMO_SIDE = 104;
 export const GIZMO_MARGIN = 12;
 
 /** An end of an axis of the gizmo: the view from that side of the target. */
@@ -232,7 +232,7 @@ export class BRepRenderer {
   /** The gizmo's corner of the view, in screen UV (top left 0, 0): x0, y0, x1, y1. */
   private readonly gizmoRect = uniform(new THREE.Vector4(0, 0, 0, 0));
   private readonly gizmoCamera = new THREE.OrthographicCamera(-2.2, 2.2, 2.2, -2.2, 0.1, 20);
-  /** The block at each end of the gizmo's axes (it grows under the pointer). */
+  /** The dot at each end of the gizmo's axes (it grows under the pointer). */
   private readonly gizmoEnds = new Map<GizmoHandle, THREE.Mesh>();
   private gizmoHover: GizmoHandle | null = null;
   /** Orthographic projection asked for by the user (the sketch canvas projects orthographically whatever this says). */
@@ -343,6 +343,22 @@ export class BRepRenderer {
   /** Demand-render flag: the loop always ticks (damping needs it) but the
    * expensive SSAO pipeline only runs when something actually changed. */
   private needsRender = true;
+
+  get groundVisible(): boolean { return this.ground.object.visible; }
+
+  setGroundVisible(visible: boolean): void {
+    this.ground.object.visible = visible;
+    this.invalidate();
+  }
+
+  zoomBy(factor: number): void {
+    const { target } = this.controls;
+    const offset = this.camera.position.clone().sub(target);
+    const distance = Math.min(this.controls.maxDistance, Math.max(this.controls.minDistance, offset.length() / factor));
+    this.camera.position.copy(target).add(offset.setLength(distance));
+    this.controls.update();
+    this.invalidate();
+  }
 
   /** Schedule one repaint (scene loads, picks, selection, external edits). */
   invalidate(): void {
@@ -462,7 +478,7 @@ export class BRepRenderer {
 
   // -- axis gizmo ---------------------------------------------------
 
-  /** The three axes as blocks and letters; drawn in a corner of the canvas. */
+  /** The three axes as dots and letters; drawn in a corner of the canvas. */
   private buildGizmo(): void {
     const dirs = [new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1)];
     const labels = ['X', 'Y', 'Z'];
@@ -475,9 +491,9 @@ export class BRepRenderer {
       const shaft = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 1), shaftMaterial);
       shaft.position.copy(dir).multiplyScalar(0.5);
       shaft.lookAt(dir);
-      const tip = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.2), tipMaterial);
+      const tip = new THREE.Mesh(new THREE.SphereGeometry(.11, 16, 12), tipMaterial);
       tip.position.copy(dir);
-      const tail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 0.12), tailMaterial);
+      const tail = new THREE.Mesh(new THREE.SphereGeometry(.075, 12, 8), tailMaterial);
       tail.position.copy(dir).multiplyScalar(-1);
       const canvas = document.createElement('canvas');
       canvas.width = canvas.height = 64;
@@ -486,8 +502,8 @@ export class BRepRenderer {
       const sprite = new THREE.Sprite(
         new THREE.SpriteMaterial({ map: texture, depthTest: false, toneMapped: false, transparent: true }),
       );
-      sprite.scale.set(0.42, 0.42, 1);
-      sprite.position.copy(dir).multiplyScalar(1.38);
+      sprite.scale.set(.72, .72, 1);
+      sprite.position.copy(dir).multiplyScalar(1.58);
       const axis = labels[index].toLowerCase();
       this.gizmoEnds.set(`+${axis}` as GizmoHandle, tip);
       this.gizmoEnds.set(`-${axis}` as GizmoHandle, tail);
@@ -512,7 +528,7 @@ export class BRepRenderer {
   private paintGizmoLabel(axis: { canvas: HTMLCanvasElement; texture: THREE.CanvasTexture; label: string }, color: string): void {
     const context = axis.canvas.getContext('2d')!;
     context.clearRect(0, 0, 64, 64);
-    context.font = '700 44px ui-monospace, SFMono-Regular, Menlo, monospace';
+    context.font = '600 46px "Segoe UI", sans-serif';
     context.textAlign = 'center';
     context.textBaseline = 'middle';
     context.fillStyle = color;
@@ -557,9 +573,9 @@ export class BRepRenderer {
     const eye = this.gizmoCamera.position.clone().normalize();
     let best: { handle: GizmoHandle; score: number } | null = null;
     for (const [handle, end] of this.gizmoEnds) {
-      // the block, and for a positive end its letter further out
+      // the dot, and for a positive end its letter further out
       const points = [end.position.clone()];
-      if (handle.startsWith('+')) points.push(end.position.clone().multiplyScalar(1.38));
+      if (handle.startsWith('+')) points.push(end.position.clone().multiplyScalar(1.58));
       for (const point of points) {
         const ndc = point.clone().project(this.gizmoCamera);
         const distance = Math.hypot(((ndc.x + 1) / 2) * GIZMO_SIDE - x, ((1 - ndc.y) / 2) * GIZMO_SIDE - y);
@@ -1274,6 +1290,30 @@ private buildPreviewPart(part: PreviewPart): BuiltPart {
   }
 
   // -- accessors -------------------------------------------------------------
+
+  /** Apply temporary world-space offsets to the same nodes used for picking. */
+  previewOffsets() {
+    const original = new Map([...this.nodeObjects].map(([id, object]) =>
+      [id, {object, matrix: object.matrix.clone()}] as const));
+    const inverse = this.modelRoot.quaternion.clone().invert();
+    return (offsets?: ReadonlyMap<string, THREE.Vector3>) => {
+      const shift = new THREE.Vector3();
+      for (const [id, {object, matrix}] of original) {
+        if (this.nodeObjects.get(id) !== object) continue;
+        object.matrix.copy(matrix);
+        const offset = offsets?.get(id);
+        if (offset) {
+          shift.copy(offset).applyQuaternion(inverse);
+          object.matrix.elements[12] += shift.x;
+          object.matrix.elements[13] += shift.y;
+          object.matrix.elements[14] += shift.z;
+        }
+      }
+      this.rebuildInstances();
+      this.modelRoot.updateMatrixWorld(true);
+      this.invalidate();
+    };
+  }
 
   get nodes(): SceneNode[] {
     return this.manifest?.nodes ?? [];

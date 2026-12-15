@@ -81,8 +81,8 @@ export function ViewGizmo({ view, sketching }: { view: SceneView; sketching: boo
       {!sketching && (
         <button
           type="button"
-          className="absolute border-2 border-primary bg-popover/95 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] shadow-[2px_2px_0_var(--shadow-hard)] hover:bg-accent"
-          style={{ right: GIZMO_MARGIN + GIZMO_SIDE + 4, top: GIZMO_MARGIN }}
+          className="absolute rounded-lg bg-popover/80 px-2 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
+          style={{ right: GIZMO_MARGIN + GIZMO_SIDE / 2, top: GIZMO_MARGIN + GIZMO_SIDE + 2, transform: "translateX(50%)" }}
           data-testid="projection-toggle"
           aria-pressed={orthographic}
           title={orthographic ? t("Parallel projection: click for perspective") : t("Perspective: click for parallel projection")}
