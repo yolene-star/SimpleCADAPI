@@ -241,7 +241,7 @@
 }
 .studio-annotation {
   position:absolute; background:var(--annotation-input-bg,var(--annotation-bg));
-  border:1px solid var(--border); border-radius:24px; padding:7px 8px;
+  border:1px solid var(--border); border-radius:24px; padding:7px 8px 7px 16px;
   box-shadow:0 2px 6px #16203910; max-height:calc(100% - 16px); overflow:auto;
 }
 .studio-note-row { display:flex; gap:5px; align-items:center; }
@@ -249,7 +249,7 @@
   display:grid; place-items:center; width:32px; height:32px; border-radius:50%;
   color:var(--quiet); flex:none; cursor:pointer;
 }
-.studio-note-row button:hover, .studio-note-row button[aria-expanded=true] { background:var(--background); color:var(--foreground); }
+.studio-note-row button:hover { background:var(--background); color:var(--foreground); }
 .studio-note-row svg { width:16px; height:16px; stroke-width:1.75; }
 .studio-note-row button[type=submit] { background:var(--foreground); color:var(--background); }
 .studio-note-row button[type=submit]:disabled { background:var(--quiet); opacity:.5; cursor:default; }
