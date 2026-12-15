@@ -68,3 +68,18 @@ def test_automatic_selection_ignored(tmp_path):
         )
         == a
     )
+
+
+
+def test_history_reports_changed_files_against_the_direct_parent(tmp_path):
+    store = Store(tmp_path, "lamp.py")
+    root = store.capture({"lamp.py": b"lamp", "base.py": b"base"}, {}, "sig", b"model")
+    main = store.capture({"lamp.py": b"lamp", "base.py": b"wider"}, {}, "sig", b"model")
+    store.checkout(root, "main")
+    fork = store.capture({"lamp.py": b"lamp", "shade.py": b"shade"}, {}, "sig", b"model")
+
+    versions = {version["id"]: version for version in store.list()["versions"]}
+    assert "changedFiles" not in versions[root]
+    assert versions[main]["changedFiles"] == ["base.py"]
+    assert versions[fork]["changedFiles"] == ["base.py", "shade.py"]
+    assert "files" not in versions[fork]

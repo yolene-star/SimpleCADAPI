@@ -3,11 +3,12 @@ import { ChevronDown, ChevronRight, GitBranch, GitCompare, GitFork, History as H
 
 import { useI18n } from "@/i18n";
 import { Button } from "@/components/ui/button";
+import { QuickPreview } from "./QuickPreview";
 import { CheckSummary } from "@/components/comparison/ComparisonDetails";
-import { branchRows, getHistory, historyCommand, timeline, toggleCompare, versionName, versionUrl, type History, type Version } from "@/lib/history";
+import { branchRows, getHistory, historyCommand, timeline, toggleCompare, versionName, versionSubject, versionUrl, type History, type Version } from "@/lib/history";
 import { cn } from "@/lib/utils";
 
-const field = "min-w-0 border-2 border-input bg-background px-2 py-1 outline-none focus:border-focus";
+const field = "min-w-0 rounded-md bg-muted px-2 py-1 outline-none focus-visible:ring-2 focus-visible:ring-focus";
 type Action =
   | { type: "save" | "rename"; name: string }
   | { type: "branch" | "note" | "restore"; version: Version }
@@ -24,7 +25,7 @@ export function HistoryPanel({ revision, pending, onClose, onInspect }: {
   onInspect: (data: History, a: Version, b?: Version, restore?: () => void) => void;
 }) {
   const { t } = useI18n();
-  const dialog = useRef<HTMLDialogElement>(null);
+  const dialog = useRef<HTMLDivElement>(null);
   const [data, setData] = useState<History>();
   const [failure, setFailure] = useState("");
   const [busy, setBusy] = useState("");
@@ -39,9 +40,7 @@ export function HistoryPanel({ revision, pending, onClose, onInspect }: {
   const [value, setValue] = useState("");
 
   useEffect(() => {
-    const el = dialog.current!;
-    el.showModal();
-    return () => el.close();
+    dialog.current?.focus();
   }, []);
   useEffect(() => {
     const controller = new AbortController();
@@ -51,14 +50,17 @@ export function HistoryPanel({ revision, pending, onClose, onInspect }: {
     return () => controller.abort();
   }, [revision, refresh]);
 
-  const current = data?.versions.find(v => v.id === data.current);
+  const versionsById = new Map(data?.versions.map(v => [v.id, v]));
+  const current = data?.current ? versionsById.get(data.current) : undefined;
   const picked = selected.flatMap(id => data?.versions.find(v => v.id === id) ?? []);
   const needle = query.trim().toLowerCase();
   const visible = data ? (tree
     ? branchRows(data.versions, needle || named ? new Set() : folded)
     : timeline(data.versions, data.current).map(version => ({ version, depth: 0, children: 0, fork: false })))
-    .filter(({ version: v }) => (!named || v.kind === "named") &&
-      [v.name, v.summary, v.id, v.branch, v.source].some(field => field?.toLowerCase().includes(needle))) : [];
+    .filter(({ version: v }) => !named || v.kind === "named")
+    .map(row => ({ ...row, subject: versionSubject(row.version, versionsById.get(row.version.parent ?? "")) }))
+    .filter(({ version: v, subject }) => !needle ||
+      [v.name, v.summary, v.id, v.branch, v.source, subject].some(field => field?.toLowerCase().includes(needle))) : [];
   const backups = data?.versions.filter(v => v.kind === "backup") ?? [];
 
   const titles = {
@@ -128,18 +130,43 @@ export function HistoryPanel({ revision, pending, onClose, onInspect }: {
   const action = form?.action;
   const needsName = action && ["branch", "save", "rename"].includes(action.type);
   const restoring = action && ["restore", "switch", "branch"].includes(action.type);
+  useEffect(() => {
+    if (expanded) dialog.current?.querySelector<HTMLElement>(`article[data-version="${CSS.escape(expanded)}"] button[data-version-title]`)
+      ?.scrollIntoView({ block: "nearest" });
+  }, [expanded]);
+  const previewVersion = visible.find(row => row.version.id === expanded)?.version;
   const close = () => {
     if (busy) return;
     if (form) { setForm(undefined); setFailure(""); }
     else onClose();
   };
+  useEffect(() => {
+    const el = dialog.current!;
+    function dismiss(event: PointerEvent) {
+      const target = event.target;
+      if (busy || form || !(target instanceof Element) || el.contains(target)
+        || target.closest('[data-testid="history-open"]') || document.querySelector(".studio-inspection")) return;
+      onClose();
+    }
+    function escape(event: KeyboardEvent) {
+      if (event.key !== "Escape" || event.defaultPrevented || document.querySelector(".studio-inspection")
+        || el.closest("[inert]")) return;
+      event.preventDefault();
+      close();
+      if (!form && !busy) document.querySelector<HTMLButtonElement>('[data-testid="history-open"]')?.focus();
+    }
+    document.addEventListener("pointerdown", dismiss);
+    document.addEventListener("keydown", escape, true);
+    return () => {
+      document.removeEventListener("pointerdown", dismiss);
+      document.removeEventListener("keydown", escape, true);
+    };
+  }, [busy, form, onClose]);
   return (
-    <dialog ref={dialog} data-testid="history-panel" aria-label={t("Design history")}
-      onCancel={event => { event.preventDefault(); close(); }}
-      onClick={event => { if (event.target === dialog.current && event.clientX > event.currentTarget.getBoundingClientRect().right) close(); }}
-      className="fixed inset-y-0 left-0 m-0 h-dvh max-h-none w-[400px] max-w-full overflow-hidden border-r-2 border-primary bg-background text-foreground backdrop:bg-black/20">
-      <div className="flex h-full flex-col" inert={!!form}>
-        <header className="flex h-11 shrink-0 items-center gap-2 border-b-2 px-3">
+    <div role="dialog" tabIndex={-1} ref={dialog} data-testid="history-panel" aria-label={t("Design history")}
+      className="studio-history" aria-busy={!!busy}>
+      <div className="studio-history-list" inert={!!form}>
+        <header className="flex h-11 shrink-0 items-center gap-2 px-3">
           <HistoryIcon size={16} /><h2 className="font-bold">{t("Design history")}</h2>
           <span className="ml-auto truncate text-name" title={data?.notebook}>{data?.notebook}</span>
           <Button variant="ghost" size="icon" disabled={!!busy} aria-label={t("Close history")} onClick={close}><X /></Button>
@@ -150,7 +177,7 @@ export function HistoryPanel({ revision, pending, onClose, onInspect }: {
           ? <Button variant="outline" className="m-3" onClick={() => { setFailure(""); setRefresh(n => n + 1); }}>{t("Retry")}</Button>
           : <p className="p-4">{t("Loading history…")}</p>)}
         {data && <>
-          <fieldset disabled={!!busy} className="flex flex-col gap-2 border-b-2 p-3">
+          <fieldset disabled={!!busy} className="flex flex-col gap-2 px-3 pb-3">
             <div className="flex items-center gap-1">
               <GitBranch size={14} />
               <select className={cn(field, "h-7 flex-1 py-0")} value={data.branch} disabled={!data.branches.length}
@@ -168,22 +195,22 @@ export function HistoryPanel({ revision, pending, onClose, onInspect }: {
               <Button size="sm" variant={tree ? "secondary" : "ghost"} aria-pressed={tree} onClick={() => setTree(true)}>{t("Version tree")}</Button>
               <label className="ml-auto flex cursor-pointer items-center gap-1"><input type="checkbox" checked={named} onChange={e => setNamed(e.target.checked)} />{t("Named only")}</label>
             </div>
-            <label className="flex items-center gap-2 border-b px-1 text-muted-foreground focus-within:border-focus">
+            <label className="flex items-center gap-2 rounded-md bg-muted px-2 text-muted-foreground focus-within:ring-2 focus-within:ring-focus">
               <Search size={14} /><input type="search" className="h-7 min-w-0 flex-1 bg-transparent text-foreground outline-none"
-                placeholder={t("Search names, branches or notes")} aria-label={t("Search history")}
+                placeholder={t("Search names, branches or summaries")} aria-label={t("Search history")}
                 value={query} onChange={e => setQuery(e.target.value)} />
             </label>
           </fieldset>
-          <div className="min-h-0 flex-1 overflow-y-auto">
+          <div className="min-h-0 flex-1 overflow-y-auto px-2">
             {!visible.length && <p className="p-5 text-muted-foreground">{current ? t("No matching versions") : t("Run a complete model to start its history.")}</p>}
-            {visible.map(({ version: v, depth, children, fork }) => {
+            {visible.map(({ version: v, depth, children, fork, subject }) => {
               const active = v.id === data.current;
               const side = selected.indexOf(v.id);
-              const preview = () => onInspect(data, v, undefined, () => ask({ type: "restore", version: v }));
               const label = versionName(v);
+              const preview = () => onInspect(data, v, undefined, () => ask({ type: "restore", version: v }));
               return (
                 <article key={v.id} style={{ marginLeft: Math.min(5, depth) * 13 }} data-version={v.id}
-                  className={cn("relative border-b border-l-2 px-2 py-2", active ? "border-l-name bg-card" : "border-l-border")}>
+                  className={cn("relative rounded-md px-2 py-2", expanded === v.id || active ? "bg-muted" : "hover:bg-muted/50")}>
                   <div className="flex items-center gap-1.5">
                     {tree && children > 0 ? (
                       <button className="shrink-0 text-muted-foreground hover:text-name" aria-expanded={!folded.has(v.id)}
@@ -194,15 +221,18 @@ export function HistoryPanel({ revision, pending, onClose, onInspect }: {
                       <span className={cn("mx-1 size-2 shrink-0 rounded-full", active ? "bg-name" : "bg-input")} />
                     )}
                     <button className="min-w-0 flex-1 text-left hover:text-name" aria-expanded={expanded === v.id}
-                      title={v.id} onClick={() => setExpanded(expanded === v.id ? undefined : v.id)}>
+                      data-version-title title={v.id} onClick={() => setExpanded(expanded === v.id ? undefined : v.id)}>
                       <span className="flex items-center gap-1 font-semibold">
                         {v.kind === "named" && <Star size={12} className="shrink-0 fill-current text-focus" />}
-                        <span className="truncate">{label}</span>
-                        {active && <span className="shrink-0 text-[10px] text-name">{t("Current")}</span>}
+                        <span className="shrink-0 font-mono text-xs">{v.id.slice(0, 8)}</span>
+                        <span className="shrink-0 text-muted-foreground" aria-hidden="true">·</span>
+                        <span className="min-w-0 truncate" title={subject}>{subject}</span>
+                        {active && <span className="shrink-0 text-xs text-name">{t("Current")}</span>}
                         <ChevronDown className={cn("shrink-0 text-muted-foreground", expanded === v.id && "rotate-180")} size={12} />
                       </span>
-                      <span className="block truncate text-[10px] text-muted-foreground">{v.branch} · {timestamp(v.created)}</span>
-                      {v.summary && <span className="block truncate text-[11px]">{v.summary}</span>}
+                      <span className="block truncate text-xs text-muted-foreground">
+                        {v.name && <strong>{v.name} · </strong>}{v.branch} · {timestamp(v.created)}
+                      </span>
                     </button>
                     <Button variant="ghost" size="icon" className="h-9 w-12 shrink-0 p-0" disabled={!!busy}
                       aria-label={t("Preview {{version}}", { version: label })} title={t("Read-only preview")} onClick={preview}>
@@ -215,10 +245,10 @@ export function HistoryPanel({ revision, pending, onClose, onInspect }: {
                     </Button>
                   </div>
                   {expanded === v.id && (
-                    <fieldset disabled={!!busy} className="ml-5 mt-2 space-y-2 text-[11px]">
+                    <fieldset disabled={!!busy} className="ml-5 mt-2 space-y-2 text-xs">
                       <p className="break-all text-muted-foreground">{v.id} · {v.source}</p>
                       {v.session && <p className="break-all">{t("Linked conversation")} · {v.session} {v.message && " / " + v.message}</p>}
-                      {v.summary && <p className="whitespace-pre-wrap wrap-anywhere">{v.summary}</p>}
+                      <p className="whitespace-pre-wrap wrap-anywhere">{v.summary || subject}</p>
                       <CheckSummary check={v.check} />
                       <details>
                         <summary className="cursor-pointer">{t("Parameters")} ({Object.keys(v.params).length})</summary>
@@ -249,8 +279,8 @@ export function HistoryPanel({ revision, pending, onClose, onInspect }: {
               {data.events.map((evt, i) => <p key={i} className="mt-2 wrap-anywhere text-fail">{timestamp(evt.created)} · {evt.error}</p>)}
             </details>}
           </div>
-          <footer className="flex items-center gap-1 border-t-2 p-3">
-            <span className="min-w-0 flex-1 truncate text-[11px]" title={picked.map(versionName).join(" → ")}>
+          <footer className="flex items-center gap-1 bg-muted/40 p-3">
+            <span className="min-w-0 flex-1 truncate text-xs" title={picked.map(versionName).join(" → ")}>
               {picked.length ? picked.map(versionName).join(" → ") : t("Choose two versions to compare")}
             </span>
             {selected.length > 0 && <Button variant="ghost" size="icon" aria-label={t("Clear comparison")} onClick={() => setSelected([])}><X /></Button>}
@@ -260,9 +290,13 @@ export function HistoryPanel({ revision, pending, onClose, onInspect }: {
           </footer>
         </>}
       </div>
+      {data && previewVersion && <QuickPreview version={previewVersion} busy={!!busy || !!form}
+        onClose={() => setExpanded(undefined)}
+        onInspect={() => onInspect(data, previewVersion, undefined, () => ask({ type: "restore", version: previewVersion }))}
+        onRestore={() => ask({ type: "restore", version: previewVersion })} />}
       {form && action && (
         <div className="absolute inset-0 z-10 flex items-center bg-overlay p-4" onKeyDown={event => event.stopPropagation()}>
-          <form className="max-h-full w-full space-y-3 overflow-auto border-2 border-primary bg-background p-4"
+          <form className="mx-auto max-h-full w-full max-w-[420px] space-y-3 overflow-auto rounded-xl bg-background p-4 shadow-lg"
             onSubmit={event => { event.preventDefault(); void execute(); }}>
             <h3 className="font-bold">{titles[action.type]}</h3>
             {"version" in action && <p className="break-all text-name">{versionName(action.version)}</p>}
@@ -288,6 +322,6 @@ export function HistoryPanel({ revision, pending, onClose, onInspect }: {
           </form>
         </div>
       )}
-    </dialog>
+    </div>
   );
 }

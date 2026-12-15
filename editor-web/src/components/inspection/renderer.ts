@@ -9,14 +9,15 @@ export type Style = { visible: boolean; alpha: number; color: THREE.Color; offse
 
 /** Separate, on-demand WebGL pass for the read-only views. The editor uses WebGPU
  * node materials. Inspection needs a stencil buffer without changing the editor. */
-export function createPane(canvas: HTMLCanvasElement, items: Item[], changed: (pose: Pose) => void, pick: (id: string) => void) {
+export function createPane(canvas: HTMLCanvasElement, items: Item[], changed: (pose: Pose) => void, pick: (id: string) => void, source?: THREE.PerspectiveCamera) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, stencil: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.localClippingEnabled = true;
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(36, 1, .0001, 100);
+  const camera = new THREE.PerspectiveCamera(source?.fov ?? 36, 1, .0001, 100);
   camera.up.set(0, 0, 1);
   camera.position.set(1, -1, .8);
+  if (source) camera.up.copy(source.up);
   const controls = new OrbitControls(camera, canvas);
   controls.zoomToCursor = true;
   const key = new THREE.DirectionalLight(0xffffff, 2.1);
@@ -28,66 +29,71 @@ export function createPane(canvas: HTMLCanvasElement, items: Item[], changed: (p
   const planes = [plane];
   const cut = new THREE.Vector4();
   const z = new THREE.Vector3(0, 0, 1);
-  const instances = new Map<Body["part"], {face: THREE.BufferGeometry; edge: THREE.BufferGeometry}>();
-  const entries = items.map((item, index) => {
-    const { body } = item;
-    const { part } = body;
-    if (!instances.has(part)) {
-      const face = new THREE.BufferGeometry();
-      face.setAttribute("position", new THREE.BufferAttribute(part.positions, 3));
-      face.setAttribute("normal", new THREE.BufferAttribute(part.normals, 3));
-      face.setIndex(new THREE.BufferAttribute(part.indices, 1));
-      const edge = new THREE.BufferGeometry();
-      edge.setAttribute("position", new THREE.BufferAttribute(part.edgePositions, 3));
-      edge.setIndex(new THREE.BufferAttribute(part.edgeIndices, 1));
-      instances.set(part, { face, edge });
-    }
-    const {face, edge} = instances.get(part)!;
-    const surface = new THREE.MeshStandardMaterial({
-      roughness: .64, metalness: .07, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1,
-    });
-    // Analytic section outline, in pixel units regardless of zoom.
-    surface.onBeforeCompile = shader => {
-      shader.uniforms.uSection = {value: cut};
-      shader.vertexShader = "varying vec3 inspectPosition;\n" + shader.vertexShader.replace(
-        "#include <begin_vertex>", "#include <begin_vertex>\ninspectPosition=(modelMatrix*vec4(position,1.)).xyz;");
-      shader.fragmentShader = "uniform vec4 uSection; varying vec3 inspectPosition;\n" + shader.fragmentShader.replace(
-        "#include <opaque_fragment>", "float cutDist = abs(dot(uSection,vec4(inspectPosition,1.)));\n" +
-        "if(cutDist < 1.65*fwidth(cutDist)) outgoingLight=vec3(.7,.115,.01);\n#include <opaque_fragment>");
-    };
-    const mesh = new THREE.Mesh(face, surface);
-    mesh.userData.id = body.id;
-    const edges = new THREE.LineSegments(edge, new THREE.LineBasicMaterial({color: 0x313e50}));
-    const group = new THREE.Group();
-    group.matrixAutoUpdate = false;
-    group.add(mesh, edges);
-    scene.add(group);
+  const model = new THREE.Group();
+  scene.add(model);
+  function build(items: Item[]) {
+    const instances = new Map<Body["part"], {face: THREE.BufferGeometry; edge: THREE.BufferGeometry}>();
+    return items.map((item, index) => {
+      const { body } = item;
+      const { part } = body;
+      if (!instances.has(part)) {
+        const face = new THREE.BufferGeometry();
+        face.setAttribute("position", new THREE.BufferAttribute(part.positions, 3));
+        face.setAttribute("normal", new THREE.BufferAttribute(part.normals, 3));
+        face.setIndex(new THREE.BufferAttribute(part.indices, 1));
+        const edge = new THREE.BufferGeometry();
+        edge.setAttribute("position", new THREE.BufferAttribute(part.edgePositions, 3));
+        edge.setIndex(new THREE.BufferAttribute(part.edgeIndices, 1));
+        instances.set(part, { face, edge });
+      }
+      const {face, edge} = instances.get(part)!;
+      const surface = new THREE.MeshStandardMaterial({
+        roughness: .64, metalness: .07, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1,
+      });
+      // Analytic section outline, in pixel units regardless of zoom.
+      surface.onBeforeCompile = shader => {
+        shader.uniforms.uSection = {value: cut};
+        shader.vertexShader = "varying vec3 inspectPosition;\n" + shader.vertexShader.replace(
+          "#include <begin_vertex>", "#include <begin_vertex>\ninspectPosition=(modelMatrix*vec4(position,1.)).xyz;");
+        shader.fragmentShader = "uniform vec4 uSection; varying vec3 inspectPosition;\n" + shader.fragmentShader.replace(
+          "#include <opaque_fragment>", "float cutDist = abs(dot(uSection,vec4(inspectPosition,1.)));\n" +
+          "if(cutDist < 1.65*fwidth(cutDist)) outgoingLight=vec3(.7,.115,.01);\n#include <opaque_fragment>");
+      };
+      const mesh = new THREE.Mesh(face, surface);
+      mesh.userData.id = body.id;
+      const edges = new THREE.LineSegments(edge, new THREE.LineBasicMaterial({color: 0x313e50}));
+      const group = new THREE.Group();
+      group.matrixAutoUpdate = false;
+      group.add(mesh, edges);
+      model.add(group);
 
-    // Each closed body writes and consumes its own winding count, so a hole in one
-    // part cannot erase another part's section. Only the kept half enters the stencil.
-    const stencil = new THREE.Object3D();
-    group.add(stencil);
-    for (const back of [true, false]) {
-      const op = back ? THREE.IncrementWrapStencilOp : THREE.DecrementWrapStencilOp;
-      const mask = new THREE.Mesh(face, new THREE.MeshBasicMaterial({
-        side: back ? THREE.BackSide : THREE.FrontSide, depthWrite: false, depthTest: false, colorWrite: false,
-        stencilWrite: true, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: op, clippingPlanes: planes,
+      // Each closed body writes and consumes its own winding count, so a hole in one
+      // part cannot erase another part's section. Only the kept half enters the stencil.
+      const stencil = new THREE.Object3D();
+      group.add(stencil);
+      for (const back of [true, false]) {
+        const op = back ? THREE.IncrementWrapStencilOp : THREE.DecrementWrapStencilOp;
+        const mask = new THREE.Mesh(face, new THREE.MeshBasicMaterial({
+          side: back ? THREE.BackSide : THREE.FrontSide, depthWrite: false, depthTest: false, colorWrite: false,
+          stencilWrite: true, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: op, clippingPlanes: planes,
+        }));
+        mask.renderOrder = index * 3 + (back ? 0 : 1);
+        stencil.add(mask);
+      }
+      const cap = new THREE.Mesh(new THREE.PlaneGeometry(), new THREE.MeshBasicMaterial({
+        color: 0xffb864, side: THREE.DoubleSide, stencilWrite: true, stencilRef: 0, stencilFunc: THREE.NotEqualStencilFunc,
+        stencilFail: THREE.ZeroStencilOp, stencilZFail: THREE.ZeroStencilOp, stencilZPass: THREE.ZeroStencilOp,
       }));
-      mask.renderOrder = index * 3 + (back ? 0 : 1);
-      stencil.add(mask);
-    }
-    const cap = new THREE.Mesh(new THREE.PlaneGeometry(), new THREE.MeshBasicMaterial({
-      color: 0xffb864, side: THREE.DoubleSide, stencilWrite: true, stencilRef: 0, stencilFunc: THREE.NotEqualStencilFunc,
-      stencilFail: THREE.ZeroStencilOp, stencilZFail: THREE.ZeroStencilOp, stencilZPass: THREE.ZeroStencilOp,
-    }));
-    cap.renderOrder = index * 3 + 2;
-    cap.frustumCulled = false;
-    cap.onAfterRender = () => renderer.clearStencil();
-    scene.add(cap);
-    mesh.renderOrder = items.length * 3;
-    edges.renderOrder = mesh.renderOrder + 1;
-    return { item, group, surface, mesh, edges, stencil, cap };
-  });
+      cap.renderOrder = index * 3 + 2;
+      cap.frustumCulled = false;
+      cap.onAfterRender = () => renderer.clearStencil();
+      model.add(cap);
+      mesh.renderOrder = items.length * 3;
+      edges.renderOrder = mesh.renderOrder + 1;
+      return { item, group, surface, mesh, edges, stencil, cap };
+    });
+  }
+  let entries = build(items);
 
   let raf = 0;
   let updating = false;
@@ -147,6 +153,13 @@ export function createPane(canvas: HTMLCanvasElement, items: Item[], changed: (p
   canvas.addEventListener("pointerup", up);
   return {
     pose, apply,
+    // Keep the WebGL context, lights and controls when browsing history.
+    replace(next: Item[]) {
+      disposeObject(model);
+      model.clear();
+      entries = build(next);
+      invalidate();
+    },
     fit(bounds: THREE.Box3) {
       resize();
       const target = bounds.getCenter(new THREE.Vector3());
