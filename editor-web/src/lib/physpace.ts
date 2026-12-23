@@ -59,7 +59,7 @@ export async function readMessages(thread: string, previous: Message[], signal: 
   }
 }
 
-type Delta = {text?: string; reasoning?: string; model?: string; error?: string; done?: boolean; items?: Message[]};
+type Delta = {tool?: string; text?: string; reasoning?: string; model?: string; error?: string; done?: boolean; items?: Message[]};
 
 export async function streamReply(body: object, signal: AbortSignal, receive: (part: Delta) => void) {
   const res = await projectFetch("/api/physpace/stream", {

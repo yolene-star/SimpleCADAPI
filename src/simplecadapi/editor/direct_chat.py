@@ -148,6 +148,8 @@ def _deltas(response):
 
 class DirectChat:
     def __init__(self, root, base, model, key):
+        self.root = root
+        self.on_model = None
         self.base = endpoint(base)
         self.model = model
         self._key = key
@@ -157,13 +159,30 @@ class DirectChat:
         folder.mkdir(parents=True, exist_ok=True)
         scope = hashlib.sha256(json.dumps([self.base, model]).encode()).hexdigest()
         self.db = folder / (scope + ".sqlite3")
-        with sqlite3.connect(self.db) as db:
+        with closing(sqlite3.connect(self.db)) as db, db:
             db.execute(
                 "CREATE TABLE IF NOT EXISTS threads(id TEXT PRIMARY KEY,title TEXT,rows TEXT)"
             )
 
     def for_workspace(self, root):
         return DirectChat(root, self.base, self.model, self._key)
+
+    def _agent_request(self, payload):
+        req = Request(self.base + "/chat/completions", data=json.dumps(payload).encode(), headers={
+            "Content-Type": "application/json", "Authorization": "Bearer " + self._key})
+        try:
+            with self._http.open(req, timeout=120) as response:
+                from .local_agent import completion
+                return completion(response)
+        except HTTPError as exc:
+            with exc:
+                raise CloudError(f"HTTP {exc.code}") from None
+        except OSError as exc:
+            raise CloudError(_connection_code(exc)) from None
+        except HTTPException:
+            raise CloudError("INCOMPLETE_RESPONSE") from None
+        except (ValueError, TypeError, KeyError, IndexError, AttributeError):
+            raise CloudError("INVALID_RESPONSE") from None
 
     def _generate(self, rows, text):
         messages = [
@@ -223,10 +242,19 @@ class DirectChat:
             if any(m["id"] == mid for m in rows):
                 yield {"done": True}
                 return
-            answer, reasoning, model = [], [], None
-            for chunk in self._generate(rows, text):
+            answer, reasoning, model, tool_parts = [], [], None, []
+            if body.get("agent_mode") is True:
+                from .local_agent import generate
+                chunks = generate(self, rows, text)
+            else:
+                chunks = self._generate(rows, text)
+            for chunk in chunks:
                 if not all(isinstance(value, str) for value in chunk.values()):
                     raise CloudError("INVALID_RESPONSE")
+                if "tool" in chunk:
+                    event = json.loads(chunk["tool"])
+                    if event["state"] != "running":
+                        tool_parts.append({"type": "tool", "state": event["state"], "content": event})
                 if "model" in chunk:
                     if chunk["model"] == model:
                         continue
@@ -241,6 +269,8 @@ class DirectChat:
                 raise CloudError("INCOMPLETE_RESPONSE")
             for role, content in (("user", text), ("assistant", reply)):
                 parts = [{"type": "text", "state": "completed", "content": {"text": content}}]
+                if role == "assistant":
+                    parts.extend(tool_parts)
                 if role == "assistant" and reasoning:
                     parts.append({"type": "reasoning", "state": "completed",
                                   "content": {"text": "".join(reasoning)}})
@@ -258,7 +288,7 @@ class DirectChat:
             for _ in self.stream(body):
                 pass
             return {"queued": False}
-        with sqlite3.connect(self.db) as db:
+        with closing(sqlite3.connect(self.db)) as db, db:
             if action == "threads":
                 return {
                     "direct": self.model,

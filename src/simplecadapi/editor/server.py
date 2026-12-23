@@ -2460,6 +2460,9 @@ def create_app(state: WorkspaceState, *, cloud=None) -> Starlette:
             Route("/p/{project}/{rest:path}", projects, methods=["GET", "POST", "PATCH", "DELETE", "PUT"]),
             WebSocketRoute("/p/{project}/{rest:path}", projects),
         ])
+    from .direct_chat import DirectChat
+    if isinstance(cloud, DirectChat):
+        cloud.on_model = state.open_notebook
     app = Starlette(routes=[*routes, *history_routes(state), *cloud_routes(cloud)])
     app.state.projects = projects
     if DIST_DIR.is_dir():

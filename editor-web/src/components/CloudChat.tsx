@@ -7,6 +7,32 @@ import { getHistory, historyCommand, versionName, type History } from "@/lib/his
 import { loadCatalog, modelFields, type Catalog, cloud, messageText, readMessages, streamReply, type Message, type Thread } from "@/lib/physpace";
 import type { Annotation, AnnotationTarget } from "./ModelAnnotation";
 
+function MarkdownText({text}: {text: string}) {
+  const lines = text.split(/\r?\n/);
+  const blocks: React.ReactNode[] = [];
+  let code: string[] | null = null;
+  const inline = (value: string) => value.split(/(`[^`]+`|\*\*[^*]+\*\*|\[[^\]]+\]\(https?:\/\/[^)]+\))/g).map((part, index) => {
+    if (!part) return null;
+    if (part.startsWith("`") && part.endsWith("`")) return <code key={index}>{part.slice(1, -1)}</code>;
+    if (part.startsWith("**") && part.endsWith("**")) return <strong key={index}>{part.slice(2, -2)}</strong>;
+    const link = part.match(/^\[([^\]]+)\]\((https?:\/\/[^)]+)\)$/);
+    if (link) return <a key={index} href={link[2]} target="_blank" rel="noreferrer" className="underline">{link[1]}</a>;
+    return part;
+  });
+  const flushCode = () => { if (code) { blocks.push(<pre key={blocks.length}><code>{code.join("\n")}</code></pre>); code = null; } };
+  lines.forEach((line, index) => {
+    if (line.trim().startsWith("```")) { if (code) flushCode(); else code = []; return; }
+    if (code) { code.push(line); return; }
+    const heading = line.match(/^#{1,3}\s+(.+)/);
+    if (heading) { blocks.push(<h4 key={index}>{inline(heading[1])}</h4>); return; }
+    const bullet = line.match(/^\s*[-*]\s+(.+)/);
+    if (bullet) { blocks.push(<li key={index}>{inline(bullet[1])}</li>); return; }
+    if (line.trim()) blocks.push(<p key={index}>{inline(line)}</p>);
+  });
+  flushCode();
+  return <div className="studio-markdown">{blocks}</div>;
+}
+
 type Draft = { text: string; notes: Annotation[] };
 function compose(text: string, notes: Annotation[]) {
   return [text, ...notes.map(note => note.reference + "\n" + note.text.trim())].filter(Boolean).join("\n");
@@ -292,6 +318,7 @@ function Conversation({ annotationTarget, thread, history, direct, setActivity, 
     TLS_CONNECTION_ERROR: t("Could not establish a secure connection to the model server."),
     DNS_ERROR: t("Cannot resolve the model server address. Check your network."),
     CONNECTION_TIMEOUT: t("The model server timed out."),
+    AGENT_STEP_LIMIT: t("The Agent reached the step limit. Review its changes before continuing."),
     CONNECTION_FAILED: t("Cannot connect to the model server. Check your network."),
     CONNECTION_OR_RESPONSE_ERROR: t("Model request failed. Check network sign-in and the provider endpoint."),
     INVALID_RESPONSE: t("The model returned an unreadable response."),
@@ -362,9 +389,11 @@ function Conversation({ annotationTarget, thread, history, direct, setActivity, 
     const user: Message = {id, seq: rows.length + 1, role: "user", status: "completed",
       parts: [{id, type: "text", state: "completed", content: {text: outgoing}}]};
     let text = "", reasoning = "", model = direct;
+    const toolEvents: {id: string; type: string; state: string; content: {name: string; text?: string}}[] = [];
     function render(status: string) {
-      const parts = [{id: "answer", type: "text", state: status, content: {text}}];
+      const parts: Message["parts"] = [{id: "answer", type: "text", state: status, content: {text}}];
       if (reasoning) parts.push({id: "reasoning", type: "reasoning", state: status, content: {text: reasoning}});
+      parts.push(...toolEvents);
       setLive([user, {id: id + "-reply", seq: user.seq + 1, role: "assistant", model_name: model, status, parts}]);
     }
     setStreaming(true);
@@ -372,7 +401,13 @@ function Conversation({ annotationTarget, thread, history, direct, setActivity, 
     render("queued");
     updateDraft({text: "", notes: []});
     try {
-      const saved = await streamReply({thread, text: outgoing, client_message_id: id}, ctrl.signal, chunk => {
+      const saved = await streamReply({thread, text: outgoing, client_message_id: id, agent_mode: true}, ctrl.signal, chunk => {
+        if (chunk.tool) {
+          const event = JSON.parse(chunk.tool);
+          const last = toolEvents.at(-1);
+          if (last && last.content.name === event.name && last.state === "running") {last.state = event.state; last.content = event;}
+          else toolEvents.push({id: "tool-" + toolEvents.length, type: "tool", state: event.state, content: event});
+        }
         text += chunk.text ?? "";
         reasoning += chunk.reasoning ?? "";
         model = chunk.model ?? model;
@@ -435,18 +470,25 @@ function Conversation({ annotationTarget, thread, history, direct, setActivity, 
               m.status === "stopped" ? t("Stopped") : m.status === "failed" ? t("Response interrupted") : m.status
           }</span>}
         </div>}
-        {m.role === "assistant" && m.parts.map((part, index) => {
-          const tool = part.type === "tool";
-          if (!tool && !["reasoning", "thinking", "reasoning_summary"].includes(part.type)) return null;
+        {m.role === "assistant" && (() => {
+          const process = m.parts.filter(part => part.type === "tool" || ["reasoning", "thinking", "reasoning_summary"].includes(part.type));
+          if (!process.length) return null;
           const active = m.status === "streaming" || m.status === "queued";
-          return <details className="studio-process" key={part.id ?? index} open={active}>
-            <summary>{tool ? part.content.name || t("Agent tool") : t("Thinking process")}
-              {tool && <span className="ml-2">{part.state === "completed" ? t("Completed") :
-                part.state === "running" ? t("Executing…") : part.state === "failed" ? t("Failed") : part.state}</span>}</summary>
-            <p>{part.content.text || (tool ? part.content.input?.question : null)}</p>
+          const label = active ? (process.some(part => part.type === "tool") ? t("Executing…") : t("Thinking…")) : t("Thinking process");
+          return <details className="studio-process studio-process-group" key="agent-process">
+            <summary>{label}</summary>
+            <div className="studio-process-items">{process.map((part, index) => {
+              const tool = part.type === "tool";
+              return <details key={part.id ?? index}>
+                <summary>{tool ? part.content.name || t("Agent tool") : t("Thinking process")}
+                  {tool && <span className="ml-2">{part.state === "completed" ? t("Completed") :
+                    part.state === "running" ? t("Executing…") : part.state === "failed" ? t("Failed") : part.state}</span>}</summary>
+                <MarkdownText text={part.content.text || (tool ? part.content.input?.question ?? "" : "")} />
+              </details>;
+            })}</div>
           </details>;
-        })}
-        <p className="whitespace-pre-wrap break-words">{messageText(m)}</p>
+        })()}
+        <MarkdownText text={messageText(m)} />
         {m.role === "assistant" && paths.filter(path => messageText(m).includes(path)).map(path =>
           <button key={path} className="studio-file-link" disabled={locked} onClick={() => openFile(path)}>
             <FileCode /><span className="truncate">{path}</span>
@@ -463,7 +505,7 @@ function Conversation({ annotationTarget, thread, history, direct, setActivity, 
           ? <button disabled={busy} className="ml-1 underline" onClick={() => void act("send")}>{t("Resend message")}</button>
           : <button className="ml-1 underline" onClick={() => { setFailure(""); setRefresh(r => r+1); }}>{t("Dismiss")}</button>}
       </div>}
-      <p>{direct ? t("Sends this conversation to the provider. No file access. Charges may apply.") : t("Only your message goes to the cloud. Agent runs can use credits.")}</p>
+      {!direct && <p>{t("Only your message goes to the cloud. Agent runs can use credits.")}</p>}
       {!!notes.length && !question && <div className="studio-notes">
         <div className="studio-note-chip">
           <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
