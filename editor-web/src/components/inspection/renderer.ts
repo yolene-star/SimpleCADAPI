@@ -1,11 +1,18 @@
+import { applyAppearance, surfaceUV, type Appearance } from "@/scene/appearance";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import type { Pose } from "@/scene/camera-rig";
-import { disposeObject } from "@/scene/cad-three";
+import { disposeObject, edgeSegments } from "@/scene/cad-three";
+import { LineMaterial } from "three/addons/lines/LineMaterial.js";
+import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
+import { LineSegments2 } from "three/addons/lines/LineSegments2.js";
+import { displayStyles, type DisplayStyle } from "@/scene/display-style";
+import { PALETTES } from "@/scene/theme";
+import { inspectionGrid } from "./grid";
 import type { Body } from "./model";
 
 export type Item = {body: Body; side: "left" | "right" | "diff"; status: string};
-export type Style = { visible: boolean; alpha: number; color: THREE.Color; offset?: THREE.Vector3 };
+export type Style = { selected: boolean; tinted: boolean; visible: boolean; alpha: number; color: THREE.Color; offset?: THREE.Vector3; transform?: THREE.Matrix4; appearance?: Appearance };
 
 /** Separate, on-demand WebGL pass for the read-only views. The editor uses WebGPU
  * node materials. Inspection needs a stencil buffer without changing the editor. */
@@ -30,9 +37,12 @@ export function createPane(canvas: HTMLCanvasElement, items: Item[], changed: (p
   const cut = new THREE.Vector4();
   const z = new THREE.Vector3(0, 0, 1);
   const model = new THREE.Group();
-  scene.add(model);
+  const grid = inspectionGrid();
+  grid.visible = false;
+  scene.add(model, grid);
+  const palette = () => PALETTES[document.documentElement.classList.contains("dark") ? "dark" : "light"];
   function build(items: Item[]) {
-    const instances = new Map<Body["part"], {face: THREE.BufferGeometry; edge: THREE.BufferGeometry}>();
+    const instances = new Map<Body["part"], {face: THREE.BufferGeometry; edge: LineSegmentsGeometry}>();
     return items.map((item, index) => {
       const { body } = item;
       const { part } = body;
@@ -41,9 +51,10 @@ export function createPane(canvas: HTMLCanvasElement, items: Item[], changed: (p
         face.setAttribute("position", new THREE.BufferAttribute(part.positions, 3));
         face.setAttribute("normal", new THREE.BufferAttribute(part.normals, 3));
         face.setIndex(new THREE.BufferAttribute(part.indices, 1));
-        const edge = new THREE.BufferGeometry();
-        edge.setAttribute("position", new THREE.BufferAttribute(part.edgePositions, 3));
-        edge.setIndex(new THREE.BufferAttribute(part.edgeIndices, 1));
+        surfaceUV(face);
+        const edge = new LineSegmentsGeometry();
+        const points = edgeSegments(part);
+        if (points.length) edge.setPositions(points);
         instances.set(part, { face, edge });
       }
       const {face, edge} = instances.get(part)!;
@@ -61,7 +72,9 @@ export function createPane(canvas: HTMLCanvasElement, items: Item[], changed: (p
       };
       const mesh = new THREE.Mesh(face, surface);
       mesh.userData.id = body.id;
-      const edges = new THREE.LineSegments(edge, new THREE.LineBasicMaterial({color: 0x313e50}));
+      const edges = new LineSegments2(edge, new LineMaterial({
+        polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, depthWrite: false,
+      }));
       const group = new THREE.Group();
       group.matrixAutoUpdate = false;
       group.add(mesh, edges);
@@ -108,6 +121,7 @@ export function createPane(canvas: HTMLCanvasElement, items: Item[], changed: (p
       camera.near = Math.max(1e-7, Math.min(distance, radius) * .001);
       camera.far = distance + 30 * radius;
       camera.updateProjectionMatrix();
+      if (grid.visible) grid.update(controls.target, distance, palette());
       renderer.render(scene, camera);
     });
   }
@@ -134,6 +148,14 @@ export function createPane(canvas: HTMLCanvasElement, items: Item[], changed: (p
     camera.aspect = width / height;
     invalidate();
   }
+  const themeObserver = new MutationObserver(() => {
+    for (const {edges} of entries) {
+      const role = edges.userData.themeColor as "selection" | "edge" | undefined;
+      if (role) edges.material.color.set(palette()[role]);
+    }
+    invalidate();
+  });
+  themeObserver.observe(document.documentElement, {attributes: true, attributeFilter: ["class"]});
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
   resize();
@@ -153,6 +175,7 @@ export function createPane(canvas: HTMLCanvasElement, items: Item[], changed: (p
   canvas.addEventListener("pointerup", up);
   return {
     pose, apply,
+    setGrid(visible: boolean) { grid.visible = visible; invalidate(); },
     // Keep the WebGL context, lights and controls when browsing history.
     replace(next: Item[]) {
       disposeObject(model);
@@ -169,32 +192,44 @@ export function createPane(canvas: HTMLCanvasElement, items: Item[], changed: (p
       controls.maxDistance = distance * 30;
       apply({target, up: z, position: target.clone().addScaledVector(new THREE.Vector3(1, -1.4, .9).normalize(), distance * 1.08)});
     },
-    update(style: (item: Item) => Style, section: THREE.Plane | null) {
+    update(style: (item: Item) => Style, section: THREE.Plane | null, display: DisplayStyle) {
+      const mode = displayStyles[display];
+      const theme = palette();
       clipping = !!section;
       if (section) {
         plane.copy(section);
         cut.set(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant);
       } else cut.set(0,0,0,1);
       for (const {item, group, surface, edges, stencil, cap} of entries) {
-        const {visible, color, alpha, offset} = style(item);
+        const {visible, color, alpha, offset, transform, appearance, selected, tinted} = style(item);
         const body = item.body;
         group.visible = visible;
-        cap.visible = stencil.visible = visible && clipping && !body.surface;
+        cap.visible = stencil.visible = mode.faces && visible && clipping && !body.surface;
         if (!visible) continue;
         group.matrix.copy(body.placement);
-        if (offset) group.matrix.setPosition(new THREE.Vector3().setFromMatrixPosition(body.placement).add(offset));
+        if (transform) group.matrix.premultiply(transform);
+        if (offset) group.matrix.setPosition(new THREE.Vector3().setFromMatrixPosition(group.matrix).add(offset));
         group.matrixWorldNeedsUpdate = true;
+        applyAppearance(surface, appearance);
         surface.color.copy(color);
+        surface.visible = mode.faces;
+        edges.visible = !!edges.geometry.attributes.instanceStart && (mode.width > 0 || selected);
+        edges.material.linewidth = selected ? 2.4 : mode.width;
+        const role = selected ? "selection" : !mode.faces && tinted ? undefined : "edge";
+        edges.userData.themeColor = role;
+        if (role) edges.material.color.set(theme[role]);
+        else edges.material.color.copy(color);
         for (const mat of [surface, edges.material]) {
           const transparent = alpha < 1;
           if (mat.transparent !== transparent || !!mat.clippingPlanes !== clipping) mat.needsUpdate = true;
           mat.clippingPlanes = clipping ? planes : null;
           mat.transparent = transparent;
-          mat.depthWrite = !transparent;
+          mat.depthWrite = mat === surface && !transparent;
           mat.opacity = alpha;
         }
         if (cap.visible) {
           const center = body.bounds.getCenter(new THREE.Vector3());
+          if (transform) center.applyMatrix4(transform);
           if (offset) center.add(offset);
           plane.projectPoint(center, cap.position);
           cap.quaternion.setFromUnitVectors(z, plane.normal);
@@ -204,6 +239,7 @@ export function createPane(canvas: HTMLCanvasElement, items: Item[], changed: (p
       invalidate();
     },
     dispose() {
+      themeObserver.disconnect();
       observer.disconnect();
       canvas.removeEventListener("pointerdown", down);
       canvas.removeEventListener("pointerup", up);

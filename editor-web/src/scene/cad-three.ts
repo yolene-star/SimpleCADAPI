@@ -1,3 +1,4 @@
+import { applyAppearance, type Appearance } from "./appearance";
 // Shared CAD<->glTF three.js helpers, extracted from main.ts so the package
 // viewer and the reverse-engineering mode load scenes through one code path.
 
@@ -26,7 +27,7 @@ export function cadPointToGltf(point: Vec3): THREE.Vector3 {
   return new THREE.Vector3(point[0] / 1000, point[2] / 1000, -point[1] / 1000);
 }
 
-export const CAD_EDGE_LINE_WIDTH = 2.4;
+export const CAD_EDGE_LINE_WIDTH = 1.2;
 /** Explicit dark edge color — must read as a firm outline on the lit body
  * while staying distinguishable from the pure-black viewport background. */
 export const CAD_EDGE_COLOR = '#3a414d';
@@ -53,9 +54,19 @@ export function materialFor(node: SceneNode): MeshStandardNodeMaterial {
   // a surface (an open face or shell of the notebook) is seen from both sides
   const side = node.node_id?.startsWith(SURFACE_NODE_PREFIX) ? THREE.DoubleSide : THREE.FrontSide;
   const material = new MeshStandardNodeMaterial({ color: new THREE.Color(color[0], color[1], color[2]), metalness: 0.08, roughness: 0.52, side, transparent: color[3] < 1, opacity: color[3], depthWrite: color[3] >= 1, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+  applyAppearance(material, node.properties?.render_appearance as Appearance | undefined);
   // faces are what ambient occlusion darkens: they set the scene pass's AO mask (see BRepRenderer.setupPostprocessing)
   material.mrtNode = mrt({ aoMask: float(1) });
   return material;
+}
+
+/** Expand CAD topology edges for the wide-line renderers without triangle diagonals. */
+export function edgeSegments(part: {edgePositions: Float32Array; edgeIndices: Uint32Array}) {
+  const points = new Float32Array(part.edgeIndices.length * 3);
+  part.edgeIndices.forEach((vertex, i) => {
+    for (let axis = 0; axis < 3; axis++) points[i * 3 + axis] = part.edgePositions[vertex * 3 + axis];
+  });
+  return points;
 }
 
 export function edgeMaterial(resolution: Resolution): LineMaterial {

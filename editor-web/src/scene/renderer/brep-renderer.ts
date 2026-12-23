@@ -1,3 +1,4 @@
+import { surfaceUV } from "../appearance";
 // Standalone BRep scene renderer component.
 //
 // Owns everything visual about rendering a scene-2.0 package (GLB faces +
@@ -24,7 +25,8 @@ import { ao } from 'three/addons/tsl/display/GTAONode.js';
 import { LineMaterial, LineSegments2, LineSegmentsGeometry } from '../fat-lines';
 import { pointSprites, setPointSpriteColor } from '../point-sprites';
 import { strFromU8 } from 'fflate';
-import { DEFAULT_BASE_COLOR, CAD_EDGE_LINE_WIDTH, cadPointToGltf, disposeObject, materialFor, placementMatrix } from '../cad-three';
+import { DEFAULT_BASE_COLOR, CAD_EDGE_LINE_WIDTH, edgeSegments, cadPointToGltf, disposeObject, materialFor, placementMatrix } from '../cad-three';
+import { displayStyles, getDisplayStyle, subscribeDisplayStyle } from '../display-style';
 import { PALETTES, type SceneTheme, type ScenePalette } from '../theme';
 import type { PackageFiles } from '../product-package';
 import { parsePreviewParts, type PreviewData, type PreviewPart } from '../../lib/preview';
@@ -204,7 +206,8 @@ export class BRepRenderer {
   private palette: ScenePalette;
   /** The gizmo's per-axis parts, kept to recolor on a theme change. */
   private gizmoAxes: { materials: THREE.MeshBasicMaterial[]; tail: THREE.MeshBasicMaterial; canvas: HTMLCanvasElement; texture: THREE.CanvasTexture; label: string }[] = [];
-  private edgesVisible = true;
+  private edgesVisible = displayStyles[getDisplayStyle()].width > 0;
+  private readonly stopStyle: () => void;
   private seamsVisible: boolean;
   private observer: ResizeObserver;
   private pendingFrame = true;
@@ -326,6 +329,7 @@ export class BRepRenderer {
     this.buildGizmo();
     this.observer = new ResizeObserver(() => this.resize());
     this.observer.observe(host);
+    this.stopStyle = subscribeDisplayStyle(() => this.applyDisplayStyle());
     this.resize();
     this.ready = this.renderer.init().then(() => {
       if (this.disposed) return;
@@ -682,6 +686,7 @@ export class BRepRenderer {
       }
     };
     await build(this.modelRoot, null);
+    this.applyDisplayStyle();
     this.setVertexCloudsVisible(false);
     // Re-frame only on the FIRST load; watched reloads (Studio live view,
     // agent artifact iterations) must keep the user's camera pose and zoom.
@@ -710,6 +715,7 @@ export class BRepRenderer {
     group.add(mesh);
     group.add(this.edgeLineVisual(payload.edge_positions, 'live-edges'));
     this.modelRoot.add(group);
+    this.applyDisplayStyle();
     if (!hadScene) this.pendingFrame = true;
     this.resize();
   }
@@ -872,9 +878,10 @@ export class BRepRenderer {
         object.traverse((child) => {
           if (child.name === 'cad-faces' && child instanceof THREE.Mesh) {
             const material = child.material as MeshStandardNodeMaterial;
-            material.visible = !shared;
+            child.userData.instanced = shared;
+            material.visible = !shared && displayStyles[getDisplayStyle()].faces;
             if (shared && object.visible) {
-              const look = `${material.color.getHexString()}:${material.opacity}`;
+              const look = `${material.color.getHexString()}:${material.opacity}:${JSON.stringify(material.userData.appearance ?? null)}`;
               if (!byLook.has(look)) byLook.set(look, { material, objects: [] });
               byLook.get(look)!.objects.push(object);
             }
@@ -887,7 +894,7 @@ export class BRepRenderer {
       if (!shared || !built) continue;
       for (const { material, objects: looking } of byLook.values()) {
         const mesh = new THREE.InstancedMesh(built.faces, (material as MeshStandardNodeMaterial).clone(), looking.length);
-        (mesh.material as THREE.Material).visible = true;
+        (mesh.material as THREE.Material).visible = displayStyles[getDisplayStyle()].faces;
         looking.forEach((object, index) => mesh.setMatrixAt(index, object.matrix));
         mesh.instanceMatrix.needsUpdate = true;
         mesh.computeBoundingSphere();
@@ -928,20 +935,13 @@ private buildPreviewPart(part: PreviewPart): BuiltPart {
     const faces = new THREE.BufferGeometry();
     faces.setAttribute('position', new THREE.BufferAttribute(part.positions, 3));
     faces.setAttribute('normal', new THREE.BufferAttribute(part.normals, 3));
+    surfaceUV(faces);
     faces.setIndex(new THREE.BufferAttribute(part.indices, 1));
     faces.computeBoundingSphere();
     const pick = new THREE.BufferGeometry();
     pick.setAttribute('position', new THREE.BufferAttribute(part.edgePositions, 3));
     pick.setIndex(new THREE.BufferAttribute(part.edgeIndices, 1));
-    const segments: number[] = [];
-    for (let offset = 0; offset + 1 < part.edgeIndices.length; offset += 2) {
-      const a = part.edgeIndices[offset] * 3;
-      const b = part.edgeIndices[offset + 1] * 3;
-      segments.push(
-        part.edgePositions[a], part.edgePositions[a + 1], part.edgePositions[a + 2],
-        part.edgePositions[b], part.edgePositions[b + 1], part.edgePositions[b + 2],
-      );
-    }
+    const segments = edgeSegments(part);
     const edges = new LineSegmentsGeometry();
     if (segments.length) edges.setPositions(segments);
     let vertices: THREE.BufferGeometry | null = null;
@@ -1001,7 +1001,7 @@ private buildPreviewPart(part: PreviewPart): BuiltPart {
         definition_kind: 'single_solid', component_id: null, instance_id: null, transform: item.transform, geometry_asset_id: null,
         entity_asset_id: null, material_id: null,
         // the preview's display colour and opacity (a body colour, else the material's)
-        properties: { ...(item.color ? { color: item.color } : {}), ...(item.opacity !== undefined ? { opacity: item.opacity } : {}) },
+        properties: { ...(item.appearance ? { render_appearance: item.appearance } : {}), ...(item.color ? { color: item.color } : {}), ...(item.opacity !== undefined ? { opacity: item.opacity } : {}) },
       } as SceneNode;
       nodes.push(node);
       this.previewSidecars.set(item.nodeId, geometry.sidecar);
@@ -1014,6 +1014,7 @@ private buildPreviewPart(part: PreviewPart): BuiltPart {
       object.userData.partKey = item.partKey;
       const group = new THREE.Group();
       group.name = item.displayName;
+      surfaceUV(geometry.faces);
       const faces = new THREE.Mesh(geometry.faces, material(node));
       faces.name = 'cad-faces';
       faces.layers.set(FACE_LAYER);
@@ -1059,6 +1060,7 @@ private buildPreviewPart(part: PreviewPart): BuiltPart {
     // a part kept from the last preview keeps its level of detail (and its arrays at that level)
     for (const [key, part] of preview.parts) if (!this.previewParts.has(key)) this.previewParts.set(key, part);
     this.rebuildInstances();
+    this.applyDisplayStyle();
     this.scheduleLod();
     this.manifest = { schema_version: '2.0', nodes } as unknown as SceneManifest;
     this.setVertexCloudsVisible(false);
@@ -1085,7 +1087,7 @@ private buildPreviewPart(part: PreviewPart): BuiltPart {
       }
       const renderGeometry = geometry.clone(true);
       renderGeometry.traverse((child) => {
-        if (child instanceof THREE.Mesh) child.material = materialFor(node);
+        if (child instanceof THREE.Mesh) {surfaceUV(child.geometry); child.material = materialFor(node);}
       });
       group.add(renderGeometry);
     }
@@ -1216,10 +1218,25 @@ private buildPreviewPart(part: PreviewPart): BuiltPart {
 
   // -- display options -------------------------------------------------------
 
+  private applyDisplayStyle(): void {
+    const style = displayStyles[getDisplayStyle()];
+    this.setEdgesVisible(style.width > 0);
+    this.modelRoot.traverse(object => {
+      if (!(object instanceof THREE.Mesh)) return;
+      if (object.material instanceof LineMaterial && object.material.userData.role === 'edge') {
+        object.material.linewidth = style.width;
+      } else if (object.material instanceof MeshStandardNodeMaterial) {
+        // Keep the original geometry available for picking, including batched nodes.
+        object.material.visible = style.faces && !object.userData.instanced;
+      }
+    });
+    this.invalidate();
+  }
+
   setEdgesVisible(visible: boolean): void {
     this.edgesVisible = visible;
     this.modelRoot.traverse((object) => {
-      if (object.name === 'cad-edge-visual') object.visible = visible && !object.userData.instanced;
+      if (object.name === 'cad-edge-visual' || object.name === 'live-edges') object.visible = visible && !object.userData.instanced;
       if (object.name === 'cad-edge-seam') object.visible = visible && this.seamsVisible;
     });
   }
@@ -1424,6 +1441,7 @@ private buildPreviewPart(part: PreviewPart): BuiltPart {
     this.observer.disconnect();
     this.renderer.setAnimationLoop(null);
     this.clearScene();
+    this.stopStyle();
     this.ground.dispose();
     this.gizmoScene.traverse((object) => {
       const mesh = object as THREE.Mesh;
