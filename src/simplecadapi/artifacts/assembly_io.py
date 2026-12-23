@@ -770,6 +770,9 @@ def materialize_definition(
                 material=_material_from_definition(node),
                 connectors=tuple(_runtime_connector(item) for item in node.connectors),
             )
+            for field in ("render_appearance", "inspection_motion"):
+                if field in node.metadata:
+                    value.set_metadata(field, node.metadata[field])
             attach_definition(value, node)
             cache[key] = value
             return value
@@ -810,6 +813,9 @@ def materialize_definition(
                 if authored.constraints
                 else authored
             )
+        for field in ("render_appearance", "inspection_motion"):
+            if field in node.metadata:
+                restored.set_metadata(field, node.metadata[field])
         attach_definition(restored, node)
         cache[key] = restored
         return restored

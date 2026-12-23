@@ -16,6 +16,8 @@ need to record, and they never read the caller's active session.
 
 from __future__ import annotations
 
+from ..scene.presentation import presentation_metadata
+
 from pathlib import Path
 from typing import Any, Mapping, Sequence, cast
 
@@ -209,7 +211,7 @@ def _part_definition(
         material_ref=material_ref,
         file_inputs=tuple(file_inputs),
         interface_hashes=interface_hashes,
-        metadata={"name": part.name},
+        metadata={"name": part.name, **presentation_metadata(part)},
         blobs=blobs,
         appearance=tuple(
             row
@@ -531,7 +533,7 @@ def _assembly_definition(
             feature_payload,
             FEATURE_GRAPH_MEDIA_TYPE,
         ),
-        metadata={"name": assembly.name},
+        metadata={"name": assembly.name, **presentation_metadata(assembly)},
         blobs={feature_path: feature_payload},
         resolved_definitions=definitions,
     )

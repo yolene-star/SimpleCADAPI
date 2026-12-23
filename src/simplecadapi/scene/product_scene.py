@@ -574,12 +574,15 @@ def _appearance_properties(definition: PartDefinition) -> dict[str, Any]:
 
     for row in definition.appearance:
         out: dict[str, Any] = {}
+        if "render_appearance" in definition.metadata:
+            out["render_appearance"] = definition.metadata["render_appearance"]
         if row.color is not None:
             out["color"] = list(row.color)
         if row.opacity is not None:
             out["opacity"] = row.opacity
         return out
-    return {}
+    return ({"render_appearance": definition.metadata["render_appearance"]}
+            if "render_appearance" in definition.metadata else {})
 
 
 def _build_nodes(

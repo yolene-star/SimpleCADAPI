@@ -531,7 +531,11 @@ def notebook_id() -> str:
     return running_notebook_id()
 
 
+from .scene.presentation import set_inspection_motion, set_render_appearance
+
 __all__ = [
+    "set_inspection_motion",
+    "set_render_appearance",
     "exporter",
     # Core classes
     "CoordinateSystem",

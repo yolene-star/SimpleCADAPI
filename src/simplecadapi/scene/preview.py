@@ -37,6 +37,7 @@ import numpy as np
 from .._internal.mesh import DEFAULT_ANGULAR_TOLERANCE, DEFAULT_LINEAR_TOLERANCE, cached_mesh
 from simplecadapi._cpp import Assembly, Part, Solid
 from ..product.bodies import body_display_color
+from .presentation import presentation_metadata
 from ..product.placement import Placement, identity_placement
 from .compiler import (
     _curve_geometry,
@@ -90,6 +91,7 @@ class PreviewNode:
     """The display colour (RGB in [0, 1]): the body's colour, else the material's; ``None`` is the viewer's default."""
     opacity: float | None = None
     """The body's display opacity in [0, 1]; ``None`` is opaque."""
+    appearance: dict | None = None
 
 
 @dataclass
@@ -103,6 +105,7 @@ class PreviewScene:
     bodies: dict[str, str] = field(default_factory=dict)
     """The name of each part key that draws one open solid of the notebook (:func:`compile_open_bodies`); the parts of a
     product are not listed."""
+    motion: dict | None = None
 
 
 # -- the per-part cache --------------------------------------------------------------
@@ -293,6 +296,7 @@ def compile_preview(
                 placement=placement,
                 color=body_display_color(part, only),
                 opacity=only.opacity,
+                appearance=presentation_metadata(part).get("render_appearance"),
             )
         )
 
@@ -312,7 +316,8 @@ def compile_preview(
     visit(product, (root_id,), identity_placement(), root_id)
     if not nodes:
         raise PreviewError("the product has nothing to draw")
-    return PreviewScene(parts=parts, nodes=nodes, solids=solids, definitions=definitions)
+    return PreviewScene(parts=parts, nodes=nodes, solids=solids, definitions=definitions,
+                        motion=presentation_metadata(product).get("inspection_motion"))
 
 
 def compile_open_bodies(
@@ -455,6 +460,7 @@ def encode_preview(scene: PreviewScene, omit: Collection[str] = ()) -> bytes:
         )
     header = {
         "schema": PREVIEW_SCHEMA,
+        **({"motion": scene.motion} if scene.motion is not None else {}),
         "parts": parts,
         "nodes": [
             {
@@ -471,6 +477,8 @@ def encode_preview(scene: PreviewScene, omit: Collection[str] = ()) -> bytes:
                 # the display colour and opacity, only when known (a viewer draws its default otherwise)
                 **({"color": [float(c) for c in node.color]} if node.color is not None else {}),
                 **({"opacity": float(node.opacity)} if node.opacity is not None else {}),
+                **({"appearance": node.appearance} if node.appearance is not None else {}),
+                **({"motion": scene.motion} if scene.motion is not None and node is scene.nodes[0] else {}),
             }
             for node in scene.nodes
         ],

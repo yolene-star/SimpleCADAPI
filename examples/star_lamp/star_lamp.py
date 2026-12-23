@@ -59,12 +59,7 @@ def _(STEM_H, base, button, shade, stem):
 @app.cell(hide_code=True)
 def _():
     # ---- selection ----
-    # solid (of base, node node/star-lamp/base)
-    selected_solid = scad.ql.solids().where(scad.ql.and_(
-        scad.ql.prop("geom.volume", ">=", 133260.3737),
-        scad.ql.prop("geom.volume", "<=", 135952.5025),
-    )).exactly(1)
-    selected_item = [selected_solid]
+    selected_item = []
     return
 
 
