@@ -1,3 +1,5 @@
+import type { Appearance } from "@/scene/appearance";
+import type { Motion } from "@/components/inspection/motion";
 /** The preview a kernel makes of its model (`simplecadapi.scene.preview`):
  * the arrays a viewer draws, the index range of every face and edge, each part
  * once and where each of its instances stands.
@@ -43,10 +45,11 @@ export type PreviewNode = {
   color?: [number, number, number];
   /** The body's display opacity in [0, 1]; absent: opaque. */
   opacity?: number;
+  appearance?: Appearance;
 };
 
 /** `parts` holds exactly the parts the nodes draw; `missing` names the ones the frame left out that the cache lacks. */
-export type PreviewData = { parts: Map<string, PreviewPart>; nodes: PreviewNode[]; missing: string[] };
+export type PreviewData = { parts: Map<string, PreviewPart>; nodes: PreviewNode[]; missing: string[]; motion?: Motion };
 
 type ArrayRef = { offset: number; count: number };
 type HeaderPart = {
@@ -65,8 +68,9 @@ type HeaderPart = {
 };
 type Header = {
   schema: string;
+  motion?: Motion;
   parts: HeaderPart[];
-  nodes: { node_id: string; part: string; definition_id: string; display_name: string; transform: PreviewTransform; color?: [number, number, number]; opacity?: number }[];
+  nodes: { node_id: string; part: string; definition_id: string; display_name: string; transform: PreviewTransform; color?: [number, number, number]; opacity?: number; appearance?: Appearance; motion?: Motion }[];
 };
 
 const MAGIC = "SCAPREV1";
@@ -117,6 +121,7 @@ export function parsePreview(buffer: ArrayBuffer, cache: ReadonlyMap<string, Pre
     definitionId: node.definition_id,
     displayName: node.display_name,
     transform: node.transform,
+    ...(node.appearance ? { appearance: node.appearance } : {}),
     ...(node.color ? { color: node.color } : {}),
     ...(node.opacity !== undefined ? { opacity: node.opacity } : {}),
   }));
@@ -128,7 +133,7 @@ export function parsePreview(buffer: ArrayBuffer, cache: ReadonlyMap<string, Pre
     if (part) parts.set(node.partKey, part);
     else if (!missing.includes(node.partKey)) missing.push(node.partKey);
   }
-  return { parts, nodes, missing };
+  return { parts, nodes, missing, motion: header.motion ?? header.nodes[0]?.motion };
 }
 
 

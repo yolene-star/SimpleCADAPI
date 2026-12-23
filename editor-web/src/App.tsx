@@ -1,3 +1,4 @@
+import { ModelParameters } from "@/components/ModelParameters";
 import { prefix } from "@/lib/project";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -105,6 +106,7 @@ export function App() {
   // Opening the tool palette never changes the editor layout or reloads the snapshot.
   const [review, setReview] = useState<LiveReview>();
   const [toolsOpen, setToolsOpen] = useState(false);
+  const [parametersOpen, setParametersOpen] = useState(false);
   const exitReview = useCallback(() => {
     setToolsOpen(false);
     setReview(undefined);
@@ -1645,7 +1647,7 @@ export function App() {
                 <CellEditor
                   cells={cells}
                   features={features}
-                  params={params}
+                  params={[]}
                   socket={socketRef.current}
                   notebook={notebook}
                   onInterrupt={handleStop}
@@ -1787,6 +1789,8 @@ export function App() {
             <Header notebook={notebook} kind={kind} kernelAlive={kernelAlive} status={status}
               themePreference={theme.preference} onTheme={theme.cycle}>
               {annotation.button}
+              <Button variant="ghost" size="sm" disabled={!notebook} aria-expanded={parametersOpen} aria-label={t("Model parameters")}
+                onClick={() => {setParametersOpen(!parametersOpen);}}>{t("Parameters")}</Button>
               <HistoryTools toolsOpen={toolsOpen} onHistory={exitReview} onReview={() => {
                 if (!notebook) return;
                 if (!review) setReview({ name: notebook, view: viewRef });
@@ -1800,6 +1804,8 @@ export function App() {
               <div data-testid="cad-work-area" className="flex h-full min-w-0 flex-1 flex-col">
               <div className="relative min-h-0 flex-1 overflow-hidden">
                 <div id="live-inspection" />
+                {parametersOpen && <ModelParameters key={currentPath} params={params} module={moduleView} modules={modules} socket={socketRef.current}
+                  close={() => setParametersOpen(false)} locked={!!running || !!loading || cellPending || modulePending || !!session || !!partial}/>}
                 {annotation.popup}
                 <Viewport
                   viewRef={viewRef}
@@ -1988,7 +1994,7 @@ export function App() {
         onClear={log.clear}
         onSeen={log.markSeen}
       />
-      {review && <Inspect key={sceneVersion} request={review} toolsOpen={toolsOpen} onClose={exitReview} onHideTools={() => setToolsOpen(false)} />}
+      {review && <Inspect revision={sceneVersion} request={review} toolsOpen={toolsOpen} onClose={exitReview} onHideTools={() => setToolsOpen(false)} />}
     </WorkspaceShell>
     </HistoryDrag.Provider>
   );

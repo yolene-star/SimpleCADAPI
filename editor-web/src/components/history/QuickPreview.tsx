@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Box3 } from "three";
+import { getDisplayStyle, subscribeDisplayStyle } from "@/scene/display-style";
 import { LoaderCircle, Maximize2, RotateCcw, X } from "lucide-react";
 import { useI18n } from "@/i18n";
 import { Button } from "@/components/ui/button";
@@ -26,6 +27,7 @@ type Props = {
 export function QuickPreview({ version, busy, onRestore, onInspect, onClose }: Props) {
   const { t } = useI18n();
   const enabled = useSyncExternalStore(watchWidth, () => wide().matches);
+  const display = useSyncExternalStore(subscribeDisplayStyle, getDisplayStyle);
   const canvas = useRef<HTMLCanvasElement>(null);
   const pane = useRef<ReturnType<typeof createPane> | null>(null);
   const bounds = useRef(new Box3());
@@ -55,7 +57,10 @@ export function QuickPreview({ version, busy, onRestore, onInspect, onClose }: P
       cache.put(id, bytes);
       const view = pane.current ??= createPane(canvas.current, [], () => {}, () => {});
       view.replace(parts.map(body => ({ body, side: "left", status: "unchanged" })));
-      view.update(({body}) => ({ visible: true, color: body.color, alpha: body.alpha }), null);
+      view.update(({body}) => ({
+        visible: true, selected: false, tinted: false, color: body.color,
+        alpha: body.alpha, appearance: body.appearance,
+      }), null, display);
       bounds.current.makeEmpty();
       for (const part of parts) bounds.current.union(part.bounds);
       view.fit(bounds.current);
@@ -64,7 +69,7 @@ export function QuickPreview({ version, busy, onRestore, onInspect, onClose }: P
     }
     void show().catch(e => { if (!signal.aborted) setError(String(e)); });
     return () => { controller.abort(); cancelAnimationFrame(frame); };
-  }, [id, cache, enabled, retry]);
+  }, [id, cache, enabled, retry, display]);
 
   if (!enabled) return null;
   return <section className="flex min-w-0 flex-1 flex-col border-l border-border/50 text-xs" inert={busy} data-testid="quick-preview"

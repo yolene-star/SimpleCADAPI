@@ -1,3 +1,4 @@
+import type { Appearance } from "@/scene/appearance";
 import * as THREE from "three";
 import { parsePreview, isSurfaceNode, type PreviewPart } from "@/lib/preview";
 import { placementMatrix } from "@/scene/cad-three";
@@ -156,6 +157,28 @@ export function sectionPlane(bounds: THREE.Box3, axis: Axis, fraction: number, f
   return new THREE.Plane().setFromNormalAndCoplanarPoint(normal, point);
 }
 
+/** Rotate an axis preset, then locate the plane along its projected bounds or
+ * at an explicit CAD-space point. All distances here are renderer metres. */
+export function orientedSectionPlane(bounds: THREE.Box3, axis: Axis, fraction: number, flipped: boolean,
+  angles: number[], pointMM?: number[] | null) {
+  const normal = new THREE.Vector3();
+  normal[axis] = 1;
+  normal.applyEuler(new THREE.Euler(...angles.map(THREE.MathUtils.degToRad) as [number, number, number]));
+  let point: THREE.Vector3;
+  if (pointMM) point = new THREE.Vector3(...pointMM as [number, number, number]).multiplyScalar(.001);
+  else {
+    let low = Infinity, high = -Infinity;
+    for (const x of [bounds.min.x, bounds.max.x]) for (const y of [bounds.min.y, bounds.max.y]) for (const z of [bounds.min.z, bounds.max.z]) {
+      const projection = normal.dot(new THREE.Vector3(x, y, z));
+      low = Math.min(low, projection); high = Math.max(high, projection);
+    }
+    point = bounds.getCenter(new THREE.Vector3());
+    point.addScaledVector(normal, THREE.MathUtils.lerp(low, high, fraction) - normal.dot(point));
+  }
+  if (flipped) normal.negate();
+  return new THREE.Plane().setFromNormalAndCoplanarPoint(normal, point);
+}
+
 type Descriptor = { key: string; pose: string };
 export function classify(before?: Descriptor, after?: Descriptor) {
   if (!before) return "added";
@@ -172,6 +195,7 @@ export type Body = Descriptor & {
   placement: THREE.Matrix4;
   bounds: THREE.Box3;
   color: THREE.Color;
+  appearance?: Appearance;
   alpha: number;
   surface: boolean;
 };
@@ -191,6 +215,7 @@ export function bodies(bytes: ArrayBuffer): Body[] {
       key: part.key, pose: JSON.stringify(node.transform), part, placement,
       bounds: boxes.get(part.key)!.clone().applyMatrix4(placement),
       color: node.color ? new THREE.Color(...node.color) : new THREE.Color(0xd0d7df),
+      appearance: node.appearance,
       alpha: node.opacity ?? 1, surface: isSurfaceNode(node.nodeId),
     };
   });

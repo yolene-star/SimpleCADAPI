@@ -1,12 +1,18 @@
+import { parsePreview } from "@/lib/preview";
+import { distinguishColors } from "./distinguish";
+import { MotionControls } from "./MotionControls";
+import { motionMatrix, motionIssue } from "./motion";
+import { Numeric, VectorFields } from "./controls";
 import { projectFetch } from "@/lib/project";
-import { ModelControls } from "../ModelControls";
+import { getDisplayStyle, subscribeDisplayStyle } from "@/scene/display-style";
+import { ModelControls, StylePicker } from "../ModelControls";
 import type { SceneView } from "@/scene/scene-view";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useSyncExternalStore, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowLeftRight, Box, Columns2, Eye, EyeOff, Focus, Layers, Link2, Maximize, Pin, RotateCcw, SlidersHorizontal, X } from "lucide-react";
 import * as THREE from "three";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/i18n";
-import { bodies, classify, groupedBounds, explosionPath, palette, sectionPlane, type Axis, type Body, type Snapshot } from "./model";
+import { bodies, classify, groupedBounds, explosionPath, palette, orientedSectionPlane, type Axis, type Body, type Snapshot } from "./model";
 import { createPane, type Item } from "./renderer";
 
 type Props = {
@@ -83,6 +89,7 @@ export function InspectionView({ view, toolsOpen, onHideTools, initiallyExploded
   const first = useRef<HTMLCanvasElement>(null);
   const second = useRef<HTMLCanvasElement>(null);
   const panes = useRef<Pane[]>([]);
+  const display = useSyncExternalStore(subscribeDisplayStyle, getDisplayStyle);
   const [localTools, setTools] = useState(window.innerWidth > 820);
   const tools = toolsOpen ?? localTools;
   const [synced, setSynced] = useState(true);
@@ -94,6 +101,12 @@ export function InspectionView({ view, toolsOpen, onHideTools, initiallyExploded
   const [hidden, setHidden] = useState(new Set<string>());
   const [pinned, setPinned] = useState(new Set<string>());
   const [opacity, setOpacity] = useState(100);
+  const [distinguish, setDistinguish] = useState(false);
+  const [angles, setAngles] = useState<[number, number, number]>([0, 0, 0]);
+  const [sectionPoint, setSectionPoint] = useState<[number, number, number] | null>(null);
+  const [spreadScale, setSpreadScale] = useState<[number, number, number]>([1, 1, 1]);
+  const [componentOffsets, setComponentOffsets] = useState<Record<string, [number, number, number]>>({});
+  const [jointValues, setJointValues] = useState<Record<string, number>>({});
   const [local, setLocal] = useState<Record<string, number>>({});
   const [direction, setDirection] = useState<Axis | "auto">("auto");
   const [factor, setFactor] = useState(initiallyExploded ? 100 : 0);
@@ -121,6 +134,18 @@ export function InspectionView({ view, toolsOpen, onHideTools, initiallyExploded
     return { leftItems, rightItems, statuses: new Set([...leftItems, ...rightItems].map(i => i.status)) };
   }, [data, parts]);
 
+  const motion = useMemo(() => {
+    try { return parsePreview(left.bytes).motion; } catch { return undefined; }
+  }, [left.bytes]);
+  const motionError = useMemo(() => motion && data ? motionIssue(motion, data.a.map(b => b.id)) : "", [motion, data]);
+  const colors = useMemo(() => data ? distinguishColors([...data.all.values()]) : new Map<string, THREE.Color>(), [data]);
+  const transforms = useMemo(() => {
+    const out = new Map<string, THREE.Matrix4>();
+    if (motion && !motionError && data && !right) for (const b of data.a) out.set(b.id, motionMatrix(b.id, motion, jointValues));
+    return out;
+  }, [motion, motionError, data, right, jointValues]);
+  const motionActive = !!motion && !motionError && Object.keys(jointValues).length > 0;
+
   const ground = useMemo(() => {
     const fixed = new Set([...(leftMeta ?? []), ...(rightMeta ?? [])]);
     if (data && fixed.size === 0)
@@ -136,9 +161,15 @@ export function InspectionView({ view, toolsOpen, onHideTools, initiallyExploded
     };
   }, [data, direction, ground, pinned]);
 
-  const displacements = useMemo(() => paths && ({
-    left: paths.left(factor / 100), right: paths.right(factor / 100),
-  }), [paths, factor]);
+  const displacements = useMemo(() => {
+    if (!paths) return null;
+    const result = {left: paths.left(factor / 100), right: paths.right(factor / 100)};
+    for (const side of [result.left, result.right]) for (const [id, offset] of side) {
+      offset.multiply(new THREE.Vector3(...spreadScale));
+      if (!ground.has(id) && !pinned.has(id) && componentOffsets[id]) offset.add(new THREE.Vector3(...componentOffsets[id]).multiplyScalar(.001));
+    }
+    return result;
+  }, [paths, factor, spreadScale, componentOffsets, ground, pinned]);
 
   const visibleBounds = useMemo(() => {
     const box = new THREE.Box3();
@@ -146,11 +177,14 @@ export function InspectionView({ view, toolsOpen, onHideTools, initiallyExploded
       for (const {body, side} of [...scene.leftItems, ...scene.rightItems]) {
         if (hidden.has(body.id) || side === "diff") continue;
         const offset = displacements[side].get(body.component)!;
-        box.union(body.bounds.clone().translate(offset));
+        const bounds = body.bounds.clone();
+        const transform = transforms.get(body.id);
+        if (transform) bounds.applyMatrix4(transform);
+        box.union(bounds.translate(offset));
       }
     }
     return box.isEmpty() ? data?.bounds ?? box : box;
-  }, [scene, data, hidden, displacements]);
+  }, [scene, data, hidden, displacements, transforms]);
 
   // Frame the actual translated assembly, including an off-centre fixed base.
   const framing = useMemo(() => {
@@ -162,7 +196,7 @@ export function InspectionView({ view, toolsOpen, onHideTools, initiallyExploded
     return box;
   }, [data, displacements]);
   // Keep the interactive editor visible until an effect needs the stencil renderer.
-  const effects = !view || !!(section || selected || hidden.size || opacity !== 100
+  const effects = !view || !!(distinguish || motionActive || Object.keys(componentOffsets).length || section || selected || hidden.size || opacity !== 100
     || Object.values(local).some(value => value !== 100));
   useEffect(() => {
     if (view && !tools && !effects && !factor) onClose();
@@ -213,6 +247,7 @@ export function InspectionView({ view, toolsOpen, onHideTools, initiallyExploded
       create(first.current, primary, 1);
       if (second.current) create(second.current, scene.rightItems, 0);
       panes.current.forEach(p => p.fit(data.bounds));
+      if (engine) panes.current[0].setGrid(engine.groundVisible);
       if (engine) panes.current[0].apply({
         position: engine.camera.position, target: engine.controls.target, up: engine.camera.up,
       });
@@ -230,7 +265,7 @@ export function InspectionView({ view, toolsOpen, onHideTools, initiallyExploded
   const useDiff = !!(overlay && highlight && data?.diff.length);
   useLayoutEffect(() => {
     if (!data || !displacements) return;
-    const plane = section ? sectionPlane(visibleBounds, section, fraction / 100, flipped) : null;
+    const plane = section ? orientedSectionPlane(visibleBounds, section, fraction / 100, flipped, angles, sectionPoint) : null;
     const selectedColor = new THREE.Color(0x2388eb);
     for (const pane of panes.current) pane.update(({body, side, status}) => {
       const diff = side === "diff";
@@ -242,12 +277,16 @@ export function InspectionView({ view, toolsOpen, onHideTools, initiallyExploded
       if (diff && status === "removed") alpha *= .68;
       return {
         visible: diff ? useDiff : !useDiff && !hidden.has(body.id) && !(overlay && side === "left" && status === "unchanged"),
-        color: !diff && body.id === selected ? selectedColor : tint ? new THREE.Color(tint) : body.color,
+        color: !diff && body.id === selected ? selectedColor : tint ? new THREE.Color(tint) : distinguish ? colors.get(body.id)! : body.appearance?.color ? new THREE.Color(...body.appearance.color) : body.color,
+        selected: !diff && body.id === selected,
+        tinted: !!tint || distinguish,
+        appearance: body.appearance,
+        transform: transforms.get(body.id),
         alpha,
         offset: diff ? undefined : displacements[side].get(body.component)!,
       };
-    }, plane);
-  }, [data, scene, visibleBounds, displacements, overlay, highlight, useDiff, selected, hidden, section, fraction, flipped, right, local, opacity]);
+    }, plane, display);
+  }, [data, scene, visibleBounds, displacements, overlay, highlight, useDiff, selected, hidden, section, fraction, flipped, right, local, opacity, angles, sectionPoint, distinguish, colors, transforms, display]);
   useLayoutEffect(() => {
     const before = previousFrame.current;
     const after = useDiff ? data?.bounds : framing;
@@ -286,7 +325,9 @@ export function InspectionView({ view, toolsOpen, onHideTools, initiallyExploded
   }
   const expanded = data && Math.max(data.groupsA.size, data.groupsB.size) > 1;
   const warnOpen = data && [...data.all.values()].some(b => b.surface);
-  const location = section && data ? THREE.MathUtils.lerp(visibleBounds.min[section], visibleBounds.max[section], fraction / 100) * 1000 : 0;
+  const currentSection = section && data ? orientedSectionPlane(visibleBounds, section, fraction / 100, flipped, angles, sectionPoint) : null;
+  const currentPoint = sectionPoint ?? (currentSection ? currentSection.projectPoint(visibleBounds.getCenter(new THREE.Vector3()), new THREE.Vector3()) : visibleBounds.getCenter(new THREE.Vector3())).toArray().map(v => v * 1000);
+  const location = currentSection ? -currentSection.constant * 1000 : 0;
 
   const viewport = (ref: React.RefObject<HTMLCanvasElement | null>, name: string, second: boolean) =>
     <div className={"relative min-h-0 min-w-0 flex-1 overflow-hidden " + (swap !== second ? "order-1" : "order-0")}>
@@ -295,6 +336,7 @@ export function InspectionView({ view, toolsOpen, onHideTools, initiallyExploded
     </div>;
   const buttons = <>
     {action(t("Fit view"), <RotateCcw/>, () => effects ? panes.current.forEach(p => p.fit(visibleBounds)) : view?.current?.frame())}
+    <StylePicker below/>
     {action(t("Inspection tools"), <SlidersHorizontal/>, () => setTools(!tools), tools)}
     {action(t("Exit inspection"), <X/>, onClose)}
   </>;
@@ -328,6 +370,7 @@ export function InspectionView({ view, toolsOpen, onHideTools, initiallyExploded
       {(!data || error) && <p role="alert" className="absolute inset-x-4 top-16 z-20 bg-background p-4 text-fail">{error || t("This preview is incomplete. Rebuild the model to inspect it.")} <Button variant="ghost" onClick={onClose}>{t("Close")}</Button></p>}
       {view && <ModelControls view={view} enabled={!!expanded || factor > 0} exploded={factor > 0} onExplode={animate}
         controls={effects ? {
+          grid: visible => panes.current.forEach(pane => pane.setGrid(visible)),
           fit: () => panes.current.forEach(pane => pane.fit(visibleBounds)),
           zoomBy: amount => panes.current.forEach(pane => {
             const pose = pane.pose();
@@ -335,23 +378,28 @@ export function InspectionView({ view, toolsOpen, onHideTools, initiallyExploded
             pane.apply(pose);
           }),
         } : undefined} />}
-      {tools && data && <aside aria-label={t("Inspection tools")} className="absolute top-0 right-0 z-10 flex w-64 max-w-[90%] flex-col overflow-y-auto bg-background">
-        <div className="flex items-center justify-between pl-3 pr-1 pt-1">
+      {tools && data && <aside aria-label={t("Inspection tools")} className="absolute top-0 right-0 z-10 flex w-64 max-w-[90%] flex-col overflow-hidden bg-background">
+        <div className="flex shrink-0 items-center justify-between border-b pl-3 pr-1 pb-1">
           <strong>{t("Inspection tools")}</strong>
-          <Button variant="ghost" size="icon" aria-label={t("Close")} onClick={view ? onHideTools : () => setTools(false)}><X /></Button>
+          <Button variant="ghost" size="icon" aria-label={t("Close")} title={t("Close")} onClick={view ? onHideTools : () => setTools(false)}><X /></Button>
         </div>
+        <div className="min-h-0 overflow-y-auto overscroll-contain">
         <div className="grid gap-3 border-b p-3">
           <div className="flex items-center justify-between font-semibold">{t("Section plane")}
             <Button variant={section ? "secondary" : "ghost"} size="sm" onClick={() => setSection(section ? null : "z")}>{section ? t("Turn off") : t("Turn on")}</Button>
           </div>
           {section && <>
             <div className="flex gap-1">
-              {axes.map(a => <Button key={a} variant={section === a ? "secondary" : "ghost"} size="sm" onClick={() => setSection(a)}>{a}</Button>)}
+              {axes.map(a => <Button key={a} variant={section === a ? "secondary" : "ghost"} size="sm" onClick={() => {setSection(a); setAngles([0, 0, 0]); setSectionPoint(null);}}>{a}</Button>)}
               <Button className="ml-auto" variant={flipped ? "secondary" : "ghost"} size="sm" onClick={() => setFlipped(!flipped)}>{t("Flip side")}</Button>
             </div>
-            {range(t("Position"), fraction, setFraction, 0, location.toFixed(2) + " mm")}
+            {range(t("Position"), fraction, n => {setFraction(n); setSectionPoint(null);}, 0, location.toFixed(2) + " mm")}
+            <VectorFields label={t("Section rotation (°)")} value={angles} change={setAngles} min={-180} max={180}/>
+            <VectorFields label={t("Section point (mm)")} value={currentPoint} change={setSectionPoint}/>
+            <Button size="sm" variant="ghost" onClick={() => {setAngles([0,0,0]); setFraction(50); setSectionPoint(null); setFlipped(false);}}>{t("Reset section")}</Button>
             {warnOpen && <span className="text-focus">{t("Open surfaces show contours only.")}</span>}
           </>}
+          <Button size="sm" variant={distinguish ? "secondary" : "ghost"} aria-pressed={distinguish} onClick={() => setDistinguish(!distinguish)}>{t("Distinguish parts by color")}</Button>
           {range(t("Overall opacity"), opacity, n => { setOpacity(n); setLocal({}); }, 5)}
         </div>
         {expanded && !useDiff && <div className="grid gap-3 border-b p-3">
@@ -363,7 +411,11 @@ export function InspectionView({ view, toolsOpen, onHideTools, initiallyExploded
               <Button key={a} variant={a === direction ? "secondary" : "ghost"} className="flex-1" size="sm" onClick={() => setDirection(a)}>{a === "auto" ? t("Auto") : a}</Button>)}
           </div>
           {range(t("Separation"), factor, n => {cancelAnimationFrame(animation.current); setFactor(n);})}
+          <Numeric label={t("Separation (%)")} value={factor} min={0} max={100} step={1} change={n => {cancelAnimationFrame(animation.current); setFactor(n);}}/>
+          <VectorFields label={t("Explosion axis scale")} value={spreadScale} change={setSpreadScale} min={0} max={5}/>
+          <Button size="sm" variant="ghost" onClick={() => {cancelAnimationFrame(animation.current); setFactor(0); setSpreadScale([1,1,1]); setComponentOffsets({});}}>{t("Reset explosion")}</Button>
         </div>}
+        {!right && <MotionControls motion={motion} values={jointValues} change={setJointValues} error={motionError}/>}
         {!useDiff && <>
           <div className="flex items-center justify-between gap-2 px-3 py-2">
             <strong>{t("Parts")} · {data.all.size}</strong>
@@ -386,6 +438,9 @@ export function InspectionView({ view, toolsOpen, onHideTools, initiallyExploded
           </div>
           {selected && data.all.has(selected) && <div className="grid gap-3 border-t p-3">
             <span className="truncate text-name" title={selected}>{selected}</span>
+            {distinguish && <span className="flex items-center gap-2"><span className="size-3 rounded-full" style={{background: "#" + colors.get(selected)?.getHexString()}}/>{data.all.get(selected)!.name}</span>}
+            {!ground.has(data.all.get(selected)!.component) && !pinned.has(data.all.get(selected)!.component) && <VectorFields label={t("Component offset (mm)")} value={componentOffsets[data.all.get(selected)!.component] ?? [0,0,0]}
+              change={value => setComponentOffsets({...componentOffsets, [data.all.get(selected)!.component]: value})}/>}
             {range(t("Part opacity"), local[selected] ?? opacity, n => setLocal({...local, [selected]: n}), 5)}
             <Button variant="secondary" size="sm" onClick={() => {
               setHidden(new Set([...data.all.keys()].filter(k => k !== selected)));
@@ -396,6 +451,7 @@ export function InspectionView({ view, toolsOpen, onHideTools, initiallyExploded
             }}><Maximize/>{t("Isolate and fit")}</Button>
           </div>}
         </>}
+        </div>
       </aside>}
     </div>
     {details}

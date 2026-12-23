@@ -23,8 +23,8 @@ async function snapshot(signal: AbortSignal, v?: Version, name = ""): Promise<Sn
 }
 
 /** Keep both inspection and diff read-only. A slow boolean calculation never delays displaying the two models. */
-export function Inspect({ request, onClose, toolsOpen, onHideTools }: {
-  request: Request; onClose: () => void; toolsOpen?: boolean; onHideTools?: () => void;
+export function Inspect({ request, onClose, toolsOpen, onHideTools, revision }: {
+  revision?: number; request: Request; onClose: () => void; toolsOpen?: boolean; onHideTools?: () => void;
 }) {
   const { t } = useI18n();
   const live = "name" in request;
@@ -75,7 +75,7 @@ export function Inspect({ request, onClose, toolsOpen, onHideTools }: {
     }
     void load().catch(err => { if (!signal.aborted) setError(err.message); });
     return () => controller.abort();
-  }, [request]);
+  }, [request, revision]);
 
   function render(content: React.ReactNode) {
     return createPortal(<div className="studio-inspection" ref={layer} tabIndex={-1} role="dialog"

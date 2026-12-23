@@ -6,9 +6,8 @@ import { X } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { ParamControl, type ParamMeta, type ParamValue } from "@/components/ParamControl";
+import { type ParamMeta } from "@/components/ParamControl";
 import { cadTheme } from "@/lib/cm-theme";
-import { createSettler, SETTLE_MS } from "@/lib/settle";
 import { sdkCompletion } from "@/lib/sdk-complete";
 import { t } from "@/i18n";
 
@@ -51,16 +50,6 @@ export function ModuleView({
   const saveTimer = useRef<number | null>(null);
   const socketRef = useRef(socket);
   socketRef.current = socket;
-  const pathRef = useRef(module.path);
-  pathRef.current = module.path;
-  const settler = useRef(
-    createSettler<ParamValue>(SETTLE_MS, (values) =>
-      socketRef.current?.send({ type: "module.param", path: pathRef.current, values }),
-    ),
-  );
-  // values of the module that was left are not the next one's
-  useEffect(() => () => settler.current.cancel(), [module.path]);
-
   // A different module, an external edit or a parameter edit replaces the
   // text; our own autosave echo must not clobber what is being typed.
   useEffect(() => {
@@ -84,20 +73,6 @@ export function ModuleView({
   const editRef = useRef(edit);
   editRef.current = edit;
   const handleChange = useCallback((value: string) => editRef.current(value), []);
-
-  // A drag is sent when it pauses or ends, not step by step: every value the
-  // server gets is a rebuild.
-  const forward = (id: string, value: ParamValue, now = false) => {
-    settler.current.push(id, value);
-    if (now) settler.current.flush();
-  };
-
-  const groups = new Map<string, ParamMeta[]>();
-  for (const param of module.params) {
-    const list = groups.get(param.group) ?? [];
-    list.push(param);
-    groups.set(param.group, list);
-  }
 
   return (
     <div className="flex h-full flex-col">
@@ -123,19 +98,6 @@ export function ModuleView({
       </div>
       <ScrollArea className="min-h-0 flex-1">
         <div className="space-y-3 px-2 py-2">
-          {[...groups].map(([group, params]) => (
-            <section key={group} className="border-2 border-border">
-              <header className="flex h-7 items-center border-b-2 border-border px-2">
-                <span className="label text-foreground">{group}</span>
-                <span className="label ml-2">{params.length} fields</span>
-              </header>
-              <div className="grid grid-cols-2 gap-x-5 gap-y-2.5 px-2.5 py-2">
-                {params.map((param) => (
-                  <ParamControl key={param.id} param={param} forwardParam={forward} />
-                ))}
-              </div>
-            </section>
-          ))}
           <section className="border-2 border-border">
             <header className="flex h-7 items-center border-b-2 border-border px-2">
               <span className="label text-foreground">source</span>

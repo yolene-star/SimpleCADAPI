@@ -81,6 +81,7 @@ export function ParamControl({
         <span className="flex shrink-0 items-baseline gap-1">
           {param.control === "number" || (editable && param.control === "slider") ? (
             <NumberField
+              label={label}
               value={value}
               min={param.min}
               max={param.max}
@@ -126,12 +127,14 @@ export function ParamControl({
  * sends every keystroke gets the server's echo of the first digit back while
  * the second is being typed.) */
 function NumberField({
+  label,
   value,
   min,
   max,
   step,
   onCommit,
 }: {
+  label: string;
   value: number;
   min: number | null;
   max: number | null;
@@ -146,6 +149,8 @@ function NumberField({
     if (!editing.current) setText(String(value));
   }, [value]);
 
+  useEffect(() => () => { if (timer.current !== null) window.clearTimeout(timer.current); }, []);
+
   const commit = (raw: string) => {
     if (timer.current !== null) window.clearTimeout(timer.current);
     timer.current = null;
@@ -156,6 +161,7 @@ function NumberField({
   return (
     <input
       type="number"
+      aria-label={label}
       className="w-16 border-b-2 border-input bg-transparent text-right focus:border-focus focus:outline-none"
       value={text}
       min={min ?? undefined}

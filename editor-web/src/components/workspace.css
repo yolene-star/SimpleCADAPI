@@ -88,7 +88,18 @@
 .studio [data-testid=cad-work-area] { container-type:inline-size; }
 .studio-model-controls { position:absolute; z-index:6; bottom:22px; left:50%; transform:translateX(-50%); display:flex; gap:2px; padding:4px; }
 .studio-model-controls button { min-width:34px; height:34px; white-space:nowrap; font-size:13px; }
-.studio-model-controls button:last-child { padding-inline:10px; }
+.studio-model-controls > button:last-child { padding-inline:10px; }
+.studio-style-picker { position:relative; display:flex; }
+.studio-style-picker > button[aria-expanded=true] { color:var(--name); background:var(--active); }
+.studio-style-options { position:absolute; z-index:30; bottom:calc(100% + 10px); right:-18px; width:148px; padding:5px; display:grid; gap:2px; }
+.studio-style-options[data-below=true] { top:calc(100% + 6px); bottom:auto; }
+.studio .studio-style-options button { display:flex; align-items:center; justify-content:space-between; padding:7px 10px; font-size:13px; border-radius:8px; white-space:nowrap; }
+.studio-style-options button[aria-pressed=true] { color:var(--name); background:var(--active); }
+.studio-style-options button:hover { background:var(--bubble); }
+@container (width < 340px) {
+  .studio-model-controls button { min-width:29px; gap:3px; }
+  .studio-model-controls > button:last-child { padding-inline:5px; }
+}
 .studio-cad .cm-editor .cm-scroller { font:13px/1.8 var(--mono); }
 .studio-cad .cm-editor .cm-gutters { background:transparent; border:0; color:var(--quiet); }
 .studio-cad .label { font-size:12px; line-height:1.5; letter-spacing:normal; text-transform:none; }
@@ -203,8 +214,7 @@
   border-radius:14px; box-shadow:0 6px 24px #16203917; border:1px solid var(--border);
   background:var(--popover); overscroll-behavior:contain;
 }
-.studio-inspection aside > div { flex-shrink:0; }
-.studio-inspection aside > div:last-child { padding-bottom:8px; }
+.studio-inspection aside, .studio-parameters { padding-block:8px 12px; }
 .studio-inspection input { accent-color:var(--name); }
 .studio-nav-toggle { position:absolute; top:10px; left:8px; padding:8px; color:var(--quiet); border-radius:8px; z-index:1; }
 .studio-nav-toggle:hover { background:var(--active); }
@@ -226,12 +236,22 @@
 }
 @media (width <= 760px) {
   .studio-inspection aside { max-height:min(32%,240px); }
-  .studio-inspection aside > div:first-child { position:sticky; top:0; z-index:1; background:var(--popover); }
 }
 
 .studio-process { margin:6px 0 12px; color:var(--quiet); font-size:13px; line-height:1.65; }
 .studio-process p { white-space:pre-wrap; padding-left:14px; overflow-wrap:anywhere; }
 .studio-process p:empty { display:none; }
+.studio-process-group > summary { color:var(--quiet); }
+.studio-process-items { margin:6px 0 0 10px; padding-left:10px; border-left:1px solid var(--border); }
+.studio-process-items > details { margin:4px 0; }
+.studio-process-items > details > summary { cursor:pointer; font-size:12px; }
+.studio-markdown { overflow-wrap:anywhere; }
+.studio-markdown p { margin:4px 0; white-space:pre-wrap; }
+.studio-markdown h4 { margin:8px 0 3px; color:var(--foreground); font-weight:600; }
+.studio-markdown li { margin-left:20px; list-style:disc; }
+.studio-markdown pre { margin:6px 0; padding:8px 10px; overflow:auto; border-radius:8px; background:var(--bubble); font:12px/1.5 var(--mono); }
+.studio-markdown code { padding:1px 4px; border-radius:4px; background:var(--bubble); font:12px var(--mono); }
+.studio-markdown pre code { padding:0; background:transparent; }
 .studio-messages [role=status] { color:var(--name); }
 
 .studio-model-bar [data-testid=annotate][aria-pressed=true] { color:var(--name); background:color-mix(in srgb,var(--name) 9%,transparent); }
@@ -268,3 +288,17 @@
 .studio-note-item span { color:var(--quiet); font-size:12px; }
 .studio-compose .studio-note-item textarea { width:100%; min-height:24px; resize:none; padding:0; }
 .studio-compose textarea { field-sizing:content; max-height:140px; }
+
+/* Model values belong to the preview, independently of the source editor. */
+.studio-parameters { position:absolute; right:12px; top:164px; z-index:24;
+  width:min(280px,calc(100% - 24px)); max-height:calc(100% - 240px); overflow:hidden;
+  display:flex; flex-direction:column; border:1px solid var(--border); border-radius:14px;
+  background:var(--popover); box-shadow:0 6px 24px #16203917; }
+.studio-parameters header { flex:none; padding:0 6px 4px 12px; border-bottom:1px solid var(--border); }
+.studio-parameters header button { display:grid; place-items:center; width:32px; height:32px; }
+.studio-parameters button { border-radius:8px; }
+.studio-parameters button:focus-visible { outline:2px solid var(--name); }
+@container (width < 610px) {
+  .studio-cad:has(.studio-parameters) #live-inspection aside { max-height:calc(45% - 24px); }
+  .studio-parameters { top:auto; bottom:76px; max-height:40%; }
+}
