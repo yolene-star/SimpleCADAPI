@@ -245,13 +245,22 @@
 .studio-process-items { margin:6px 0 0 10px; padding-left:10px; border-left:1px solid var(--border); }
 .studio-process-items > details { margin:4px 0; }
 .studio-process-items > details > summary { cursor:pointer; font-size:12px; }
-.studio-markdown { overflow-wrap:anywhere; }
-.studio-markdown p { margin:4px 0; white-space:pre-wrap; }
-.studio-markdown h4 { margin:8px 0 3px; color:var(--foreground); font-weight:600; }
-.studio-markdown li { margin-left:20px; list-style:disc; }
-.studio-markdown pre { margin:6px 0; padding:8px 10px; overflow:auto; border-radius:8px; background:var(--bubble); font:12px/1.5 var(--mono); }
+.studio-markdown { overflow-wrap:anywhere; min-width:0; }
+.studio-markdown p { margin:7px 0; white-space:normal; }
+.studio-markdown h1,.studio-markdown h2,.studio-markdown h3,.studio-markdown h4,.studio-markdown h5,.studio-markdown h6 { margin:14px 0 6px; color:var(--foreground); font-weight:600; line-height:1.35; }
+.studio-markdown h1 { font-size:1.35em; }.studio-markdown h2 { font-size:1.22em; }.studio-markdown h3 { font-size:1.1em; }.studio-markdown h4,.studio-markdown h5,.studio-markdown h6 { font-size:1em; }
+.studio-markdown ul,.studio-markdown ol { margin:7px 0; padding-left:26px; }.studio-markdown li { margin:3px 0; padding-left:2px; }.studio-markdown li::marker { color:var(--quiet); }
+.studio-markdown blockquote { margin:8px 0; padding:2px 12px; border-left:3px solid var(--input); color:var(--quiet); }
+.studio-markdown hr { border:0; border-top:1px solid var(--input); margin:14px 0; }
+.studio-markdown a { color:var(--name); text-decoration:underline; text-underline-offset:2px; }
+.studio-markdown img { max-width:100%; height:auto; border-radius:8px; vertical-align:middle; }
+.studio-markdown pre { margin:8px 0; padding:10px 12px; overflow:auto; border-radius:8px; background:var(--bubble); font:12px/1.55 var(--mono); white-space:pre; }
 .studio-markdown code { padding:1px 4px; border-radius:4px; background:var(--bubble); font:12px var(--mono); }
 .studio-markdown pre code { padding:0; background:transparent; }
+.studio-markdown table { display:block; width:100%; overflow:auto; border-collapse:collapse; margin:10px 0 14px; font-size:.94em; }
+.studio-markdown th,.studio-markdown td { min-width:80px; padding:6px 9px; border:1px solid var(--input); vertical-align:top; text-align:left; }
+.studio-markdown th { background:var(--bubble); font-weight:600; white-space:nowrap; }
+.studio-markdown tr:nth-child(even) td { background:color-mix(in srgb, var(--bubble) 45%, transparent); }
 .studio-messages [role=status] { color:var(--name); }
 
 .studio-model-bar [data-testid=annotate][aria-pressed=true] { color:var(--name); background:color-mix(in srgb,var(--name) 9%,transparent); }

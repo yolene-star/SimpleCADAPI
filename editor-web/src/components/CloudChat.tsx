@@ -8,29 +8,105 @@ import { loadCatalog, modelFields, type Catalog, cloud, messageText, readMessage
 import type { Annotation, AnnotationTarget } from "./ModelAnnotation";
 
 function MarkdownText({text}: {text: string}) {
-  const lines = text.split(/\r?\n/);
-  const blocks: React.ReactNode[] = [];
-  let code: string[] | null = null;
-  const inline = (value: string) => value.split(/(`[^`]+`|\*\*[^*]+\*\*|\[[^\]]+\]\(https?:\/\/[^)]+\))/g).map((part, index) => {
-    if (!part) return null;
-    if (part.startsWith("`") && part.endsWith("`")) return <code key={index}>{part.slice(1, -1)}</code>;
-    if (part.startsWith("**") && part.endsWith("**")) return <strong key={index}>{part.slice(2, -2)}</strong>;
-    const link = part.match(/^\[([^\]]+)\]\((https?:\/\/[^)]+)\)$/);
-    if (link) return <a key={index} href={link[2]} target="_blank" rel="noreferrer" className="underline">{link[1]}</a>;
-    return part;
-  });
-  const flushCode = () => { if (code) { blocks.push(<pre key={blocks.length}><code>{code.join("\n")}</code></pre>); code = null; } };
-  lines.forEach((line, index) => {
-    if (line.trim().startsWith("```")) { if (code) flushCode(); else code = []; return; }
-    if (code) { code.push(line); return; }
-    const heading = line.match(/^#{1,3}\s+(.+)/);
-    if (heading) { blocks.push(<h4 key={index}>{inline(heading[1])}</h4>); return; }
-    const bullet = line.match(/^\s*[-*]\s+(.+)/);
-    if (bullet) { blocks.push(<li key={index}>{inline(bullet[1])}</li>); return; }
-    if (line.trim()) blocks.push(<p key={index}>{inline(line)}</p>);
-  });
-  flushCode();
-  return <div className="studio-markdown">{blocks}</div>;
+  const lines = text.replace(/\r\n?/g, "\n").split("\n");
+  const safeUrl = (value: string) => /^(https?:\/\/|mailto:)/i.test(value.trim()) ? value.trim() : "";
+  const splitCells = (value: string) => {
+    const source = value.trim().replace(/^\|/, "").replace(/\|$/, "");
+    const cells: string[] = []; let current = ""; let escaped = false;
+    for (const char of source) {
+      if (char === "|" && !escaped) { cells.push(current.trim()); current = ""; continue; }
+      if (char === "\\" && !escaped) { escaped = true; current += char; continue; }
+      current += char; escaped = false;
+    }
+    cells.push(current.trim());
+    return cells;
+  };
+  const inline = (value: string, keyPrefix = "inline"): React.ReactNode[] => {
+    const result: React.ReactNode[] = []; let plain = ""; let index = 0;
+    const flush = () => { if (plain) { result.push(plain); plain = ""; } };
+    const push = (node: React.ReactNode) => { flush(); result.push(node); };
+    while (index < value.length) {
+      if (value[index] === "\\" && /[\\`*_[\]{}()#+.!|>-]/.test(value[index + 1] ?? "")) {
+        plain += value[index + 1]; index += 2; continue;
+      }
+      if (value.startsWith("  \n", index) || value.startsWith("\\\n", index)) {
+        push(<br key={`${keyPrefix}-br-${index}`} />); index += value.startsWith("  \n", index) ? 3 : 2; continue;
+      }
+      if (value[index] === "\n") { push(<br key={`${keyPrefix}-br-${index}`} />); index++; continue; }
+      const code = value.slice(index).match(/^`([^`\n]+)`/);
+      if (code) { push(<code key={`${keyPrefix}-code-${index}`}>{code[1]}</code>); index += code[0].length; continue; }
+      const image = value.slice(index).match(/^!\[([^\]]*)\]\(([^\s)]+)(?:\s+"([^"]*)")?\)/);
+      if (image) {
+        const url = safeUrl(image[2]);
+        if (url) push(<img key={`${keyPrefix}-img-${index}`} src={url} alt={image[1]} title={image[3]} />);
+        else plain += image[0];
+        index += image[0].length; continue;
+      }
+      const link = value.slice(index).match(/^\[([^\]]+)\]\(([^\s)]+)(?:\s+"([^"]*)")?\)/);
+      if (link) {
+        const url = safeUrl(link[2]);
+        if (url) push(<a key={`${keyPrefix}-link-${index}`} href={url} title={link[3]} target="_blank" rel="noreferrer">{inline(link[1], `${keyPrefix}-link`)}</a>);
+        else plain += link[0];
+        index += link[0].length; continue;
+      }
+      const auto = value.slice(index).match(/^<(https?:\/\/[^ >]+|mailto:[^ >]+)>/i);
+      if (auto) { push(<a key={`${keyPrefix}-auto-${index}`} href={auto[1]} target="_blank" rel="noreferrer">{auto[1]}</a>); index += auto[0].length; continue; }
+      const strong = value.slice(index).match(/^(\*\*|__)(?=\S)(.+?)(?<=\S)\1/);
+      if (strong) { push(<strong key={`${keyPrefix}-strong-${index}`}>{inline(strong[2], `${keyPrefix}-strong`)}</strong>); index += strong[0].length; continue; }
+      const strike = value.slice(index).match(/^~~(?=\S)(.+?)(?<=\S)~~/);
+      if (strike) { push(<del key={`${keyPrefix}-del-${index}`}>{inline(strike[1], `${keyPrefix}-del`)}</del>); index += strike[0].length; continue; }
+      const emphasis = value.slice(index).match(/^(\*|_)(?=\S)(.+?)(?<=\S)\1/);
+      if (emphasis) { push(<em key={`${keyPrefix}-em-${index}`}>{inline(emphasis[2], `${keyPrefix}-em`)}</em>); index += emphasis[0].length; continue; }
+      plain += value[index]; index++;
+    }
+    flush(); return result;
+  };
+  const isTableSeparator = (line: string) => splitCells(line).length > 0 && splitCells(line).every(cell => /^:?-{1,}:?$/.test(cell));
+  const table = (header: string, separator: string, body: string[], key: string) => {
+    const headers = splitCells(header); const rules = splitCells(separator);
+    const align = (cell: string): "left" | "center" | "right" | undefined => cell.startsWith(":") && cell.endsWith(":") ? "center" : cell.endsWith(":") ? "right" : cell.startsWith(":") ? "left" : undefined;
+    return <table key={key}><thead><tr>{headers.map((cell, i) => <th key={i} style={{textAlign: align(rules[i] ?? "")}}>{inline(cell, `${key}-h-${i}`)}</th>)}</tr></thead><tbody>{body.map((row, r) => <tr key={r}>{splitCells(row).map((cell, i) => <td key={i} style={{textAlign: align(rules[i] ?? "")}}>{inline(cell, `${key}-r-${r}-${i}`)}</td>)}</tr>)}</tbody></table>;
+  };
+  const renderBlocks = (source: string[], prefix = "block"): React.ReactNode[] => {
+    const blocks: React.ReactNode[] = []; let i = 0;
+    while (i < source.length) {
+      const line = source[i]; if (!line.trim()) { i++; continue; }
+      const fence = line.match(/^\s*(```+|~~~+)(.*)$/);
+      if (fence) {
+        const marker = fence[1][0]; const language = fence[2].trim(); const content: string[] = []; i++;
+        while (i < source.length && !new RegExp(`^\\s*${marker}{3,}\\s*$`).test(source[i])) content.push(source[i++]);
+        if (i < source.length) i++;
+        blocks.push(<pre key={`${prefix}-${i}`} data-language={language || undefined}><code>{content.join("\n")}</code></pre>); continue;
+      }
+      const heading = line.match(/^\s{0,3}(#{1,6})\s+(.+?)\s*#*\s*$/);
+      if (heading) { const Tag = (`h${heading[1].length}`) as React.ElementType; blocks.push(<Tag key={`${prefix}-${i}`}>{inline(heading[2], `${prefix}-h-${i}`)}</Tag>); i++; continue; }
+      if (/^\s{0,3}([-*_])(?:\s*\1){2,}\s*$/.test(line)) { blocks.push(<hr key={`${prefix}-${i}`} />); i++; continue; }
+      if (i + 1 < source.length && line.includes("|") && isTableSeparator(source[i + 1])) {
+        const body: string[] = []; i += 2; while (i < source.length && source[i].trim() && source[i].includes("|")) body.push(source[i++]);
+        blocks.push(table(line, source[i - body.length - 1], body, `${prefix}-table-${i}`)); continue;
+      }
+      if (/^\s*>/.test(line)) {
+        const quote: string[] = []; while (i < source.length && (/^\s*>/.test(source[i]) || !source[i].trim())) { quote.push(source[i].replace(/^\s*> ?/, "")); i++; }
+        blocks.push(<blockquote key={`${prefix}-${i}`}>{renderBlocks(quote, `${prefix}-quote-${i}`)}</blockquote>); continue;
+      }
+      const list = line.match(/^(\s*)([-+*]|\d+[.)])\s+(.+)/);
+      if (list) {
+        const ordered = /^\d/.test(list[2]); const items: React.ReactNode[] = [];
+        while (i < source.length) {
+          const item = source[i].match(/^(\s*)([-+*]|\d+[.)])\s+(.+)/); if (!item || /^\d/.test(item[2]) !== ordered) break;
+          const textLines = [item[3]]; i++;
+          while (i < source.length && /^\s{2,}\S/.test(source[i]) && !/^(\s*)([-+*]|\d+[.)])\s+/.test(source[i])) textLines.push(source[i].trim()), i++;
+          items.push(<li key={`${prefix}-li-${i}`}>{inline(textLines.join("\n"), `${prefix}-li-${i}`)}</li>);
+        }
+        const List = ordered ? "ol" : "ul"; blocks.push(<List key={`${prefix}-list-${i}`}>{items}</List>); continue;
+      }
+      const paragraph: string[] = [line]; i++;
+      while (i < source.length && source[i].trim() && !/^\s*(#{1,6})\s+/.test(source[i]) && !/^\s*(```|~~~|>|[-+*]\s+|\d+[.)]\s+)/.test(source[i])) paragraph.push(source[i++]);
+      blocks.push(<p key={`${prefix}-p-${i}`}>{inline(paragraph.join("\n"), `${prefix}-p-${i}`)}</p>);
+    }
+    return blocks;
+  };
+  return <div className="studio-markdown">{renderBlocks(lines)}</div>;
 }
 
 type Draft = { text: string; notes: Annotation[] };
