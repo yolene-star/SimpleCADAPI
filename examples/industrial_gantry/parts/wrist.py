@@ -19,11 +19,11 @@ with app.setup:
 @app.cell
 def _():
     # ---- params: 旋转腕部 ----
-    # ui: slider(50,120,1,unit='mm')
+    # ui: slider(50,210,1,unit='mm')
     WRIST_D = scad.var("wrist_d", 190.0, unit="mm", comment="腕体直径")
     # ui: slider(40,120,2,unit='mm')
     WRIST_H = scad.var("wrist_h", 80.0, unit="mm", comment="腕体高度")
-    # ui: slider(120,280,5,unit='mm')
+    # ui: slider(215,280,1,unit='mm')
     FLANGE_D = scad.var("wrist_flange_d", 236.0, unit="mm", comment="法兰盘直径")
     # ui: slider(10,40,1,unit='mm')
     FLANGE_T = scad.var("wrist_flange_t", 22.0, unit="mm", comment="法兰盘厚度")

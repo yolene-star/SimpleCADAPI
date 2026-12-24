@@ -18,6 +18,7 @@ import ast
 import asyncio
 import hashlib
 import json
+import math
 import os
 import re
 import socket
@@ -941,7 +942,8 @@ class WorkspaceState:
         """Write parameter values into the dataclass defaults of the module."""
         target = self._module_file(rel_path)
         code = target.read_text(encoding="utf-8")
-        for name, value in values.items():
+        specs = {spec.name: spec for spec in list_module_parameters(target)}
+        for name, value in self._clean_params(values, specs).items():
             class_name, dot, field = name.partition(".")
             changed = (
                 commit_field_value(code, class_name, field, value) if dot else commit_value(code, name, value)
@@ -1475,19 +1477,26 @@ class WorkspaceState:
 
     # -- parameters --------------------------------------------------------------
 
-    def _clean_params(self, values: dict) -> dict[str, float | int | bool]:
+    def _clean_params(self, values: dict, specs: dict[str, ParamSpec] | None = None) -> dict[str, float | int | bool]:
         """Keep the values that name a parameter, clamped and typed to it."""
         clean: dict[str, float | int | bool] = {}
+        if specs is None:
+            specs = self.specs
         for name, raw in values.items():
-            spec = self.specs.get(str(name))
-            if spec is None or isinstance(raw, str):
+            spec = specs.get(str(name))
+            if spec is None or not isinstance(raw, (int, float)):
+                continue
+            try:
+                number = float(raw)
+            except OverflowError:
+                continue
+            if not math.isfinite(number):
                 continue
             if spec.kind == "bool":
                 clean[spec.name] = bool(raw)
                 continue
             if isinstance(raw, bool):
                 continue
-            number = float(raw)
             if spec.min is not None:
                 number = max(spec.min, number)
             if spec.max is not None:

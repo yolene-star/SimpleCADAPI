@@ -3,7 +3,7 @@
 A parameter is a top-level variable a cell assigns a literal (or a
 ``scad.var``), in a cell headed ``# ---- params ----`` (``# ---- params: <group> ----``
 to name the group; the feature tree convention's header) or on a
-line that carries a ``# ui:`` comment::
+line with a ``# ui:`` comment inline or immediately above it::
 
     # ---- params: flange ----
     OUTER_D = 100.0  # ui: slider(50, 200, step=1, unit="mm", label="Outer diameter")
@@ -16,7 +16,7 @@ The comment is optional: without it the control follows the literal
 ``slider(min, max, step=...)``, ``number(min=, max=, step=...)`` and
 ``toggle()``, each taking ``unit=`` and ``label=``.  Notebooks written
 before this convention (a params cell of plain constants) list their
-parameters with no change.
+parameters with inferred bounds for recognizable positive dimensions.
 
 :func:`list_parameters` reads them from the file, without running it.
 
@@ -54,6 +54,10 @@ _UI = re.compile(r"#\s*ui:\s*(.+?)\s*$")
 _CONTROLS = {"slider", "number", "toggle"}
 _UI_KEYS = {"min", "max", "step", "unit", "label"}
 _SAVED_SCHEMA = 1
+_DIMENSION = re.compile(
+    r"(?:^|[_.])(?:width|height|depth|length|thickness|diameter|radius|dia|span|od|"
+    r"l|w|h|t|d|r)(?:_mm|_cm|_m|_in)?$", re.IGNORECASE
+)
 
 
 @dataclass(frozen=True)
@@ -251,7 +255,13 @@ def _line_comments(code: str) -> dict[int, str]:
     try:
         for token in tokenize.generate_tokens(io.StringIO(code).readline):
             if token.type == tokenize.COMMENT:
-                comments[token.start[0]] = token.string
+                # A standalone annotation belongs to the next line. Inline
+                # annotations override it and never apply to the next field.
+                line = token.start[0]
+                if not token.line[:token.start[1]].strip():
+                    line += 1
+                if _UI.search(token.string):
+                    comments[line] = token.string
     except (tokenize.TokenError, IndentationError, SyntaxError):
         pass
     return comments
@@ -292,6 +302,12 @@ def _spec(
             else:
                 control = requested
     lower, upper = options.get("min"), options.get("max")
+    # Only infer a broad envelope for positive sizes. Coordinates, angles,
+    # ratios and explicit controls keep their own semantics.
+    if (ui is None and kind != "bool" and default > 0
+            and value.unit in (None, "mm", "cm", "m", "in") and _DIMENSION.search(name)):
+        lower = max(1, (default + 3) // 4) if kind == "int" else default / 4
+        upper = default * 4
     if lower is not None and upper is not None and lower > upper:
         issues.append(f"min {lower} is above max {upper}")
         lower = upper = None
@@ -329,13 +345,16 @@ def _parse_ui(text: str, issues: list[str]) -> tuple[str, dict[str, Any]] | None
     control = _callee(call.func)
     assert control is not None
     options: dict[str, Any] = {}
-    positional = ("min", "max") if control != "toggle" else ()
+    positional = ("min", "max", "step") if control != "toggle" else ()
     if len(call.args) > len(positional):
         issues.append(f"too many positional arguments for {control}")
         return None
     pairs = [(key, arg) for key, arg in zip(positional, call.args)]
     pairs += [(keyword.arg, keyword.value) for keyword in call.keywords]
     for key, node in pairs:
+        if key in options:
+            issues.append(f"duplicate ui option {key!r}")
+            return None
         if key not in _UI_KEYS:
             issues.append(f"unknown ui option {key!r}")
             return None

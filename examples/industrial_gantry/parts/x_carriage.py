@@ -36,11 +36,17 @@ def _():
 
 @app.cell
 def _():
+    # ---- params: 悬臂前伸量 ----
+    # ui: slider(325,420,1,unit='mm')
+    ARM_Y = scad.var("arm_y", 330.0, unit="mm", comment="悬臂前伸量 Y")
+    return (ARM_Y,)
+
+
+@app.cell
+def _():
     # ---- params: 悬臂延长板与升降导向 ----
     # ui: slider(200,420,10,unit='mm')
     ARM_X = scad.var("arm_x", 300.0, unit="mm", comment="延长板宽 X")
-    # ui: slider(240,420,10,unit='mm')
-    ARM_Y = scad.var("arm_y", 330.0, unit="mm", comment="悬臂前伸量 Y")
     # ui: slider(20,80,5,unit='mm')
     ARM_T = scad.var("arm_t", 40.0, unit="mm", comment="悬臂板厚 Z")
     # ui: slider(20,80,5,unit='mm')
@@ -62,7 +68,6 @@ def _():
     return (
         ARM_T,
         ARM_X,
-        ARM_Y,
         PLATE_H,
         PLATE_T,
         PLATE_TOP,

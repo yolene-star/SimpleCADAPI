@@ -82,6 +82,7 @@ export function ParamControl({
           {param.control === "number" || (editable && param.control === "slider") ? (
             <NumberField
               label={label}
+              integer={param.kind === "int"}
               value={value}
               min={param.min}
               max={param.max}
@@ -118,6 +119,12 @@ export function ParamControl({
           }}
         />
       )}
+      {editable && (param.min !== null || param.max !== null) && (
+        <div className="flex justify-between text-[10px] tabular-nums text-muted-foreground">
+          <span>{param.min !== null && (param.max === null ? `≥ ${param.min}` : param.min)}</span>
+          <span>{param.max !== null && (param.min === null ? `≤ ${param.max}` : param.max)}</span>
+        </div>
+      )}
     </div>
   );
 }
@@ -128,6 +135,7 @@ export function ParamControl({
  * the second is being typed.) */
 function NumberField({
   label,
+  integer,
   value,
   min,
   max,
@@ -135,6 +143,7 @@ function NumberField({
   onCommit,
 }: {
   label: string;
+  integer: boolean;
   value: number;
   min: number | null;
   max: number | null;
@@ -151,11 +160,19 @@ function NumberField({
 
   useEffect(() => () => { if (timer.current !== null) window.clearTimeout(timer.current); }, []);
 
-  const commit = (raw: string) => {
+  const commit = (raw: string, final = false) => {
     if (timer.current !== null) window.clearTimeout(timer.current);
     timer.current = null;
-    const next = Number(raw);
-    if (raw.trim() !== "" && Number.isFinite(next) && next !== value) onCommit(next);
+    const parsed = Number(raw);
+    if (raw.trim() === "" || !Number.isFinite(parsed)) {
+      if (final) setText(String(value));
+      return;
+    }
+    const next = Math.min(max ?? Infinity, Math.max(min ?? -Infinity, integer ? Math.round(parsed) : parsed));
+    // A partial entry like "1" may still become "150".
+    if (!final && next !== parsed) return;
+    if (final) setText(String(next));
+    if (next !== value) onCommit(next);
   };
 
   return (
@@ -178,13 +195,12 @@ function NumberField({
       }}
       onBlur={(event) => {
         editing.current = false;
-        commit(event.target.value);
-        setText(String(value));
+        commit(event.target.value, true);
       }}
       onKeyDown={(event) => {
         if (event.key === "Enter") {
-          commit((event.target as HTMLInputElement).value);
-          (event.target as HTMLInputElement).blur();
+          event.preventDefault();
+          event.currentTarget.blur();
         }
       }}
     />

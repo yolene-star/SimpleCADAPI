@@ -48,11 +48,13 @@ def _():
 @app.cell
 def _():
     # ---- params: 装配布局（与子装配导出一致）----
-    # ui: slider(0,400,10,unit='mm')
+    # 450 mm half-bed minus the 150 mm foot. At the closest pickup
+    # position the guide needs at least 426 mm between gantry and ram.
+    # ui: slider(295,300,1,unit='mm')
     GANTRY_Y = scad.var("as_gantry_y", 300.0, unit="mm", comment="龙门中心 Y 偏移")
-    # ui: slider(-260,-40,10,unit='mm')
+    # ui: slider(-170,-131,1,unit='mm')
     RAM_Y = scad.var("as_ram_y", -131.0, unit="mm", comment="滑枕中心 Y")
-    # ui: slider(400,560,10,unit='mm')
+    # ui: slider(475,560,1,unit='mm')
     RAM_Z = scad.var("as_ram_z", 478.0, unit="mm", comment="滑枕底面高")
     return GANTRY_Y, RAM_Y, RAM_Z
 
@@ -77,7 +79,9 @@ def _(
     x_drive = scad.use(
         "x_drive.py",
         GANTRY_Y=float(GANTRY_Y),
-        SCREW_Y=30.0,
+        SCREW_Y=float(GANTRY_Y) - 270.0,
+        # Keep the guide against the back of the 140 mm ram.
+        ARM_Y=float(GANTRY_Y) - float(RAM_Y) - 101.0,
         SCREW_Z=700.0,
     )
     z_head = scad.use("z_head.py")

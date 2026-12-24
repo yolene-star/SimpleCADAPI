@@ -29,14 +29,16 @@ def _():
     SCREW_Y = scad.var("xd_screw_y", 30.0, unit="mm", comment="丝杠轴线 Y")
     # ui: slider(600,820,10,unit='mm')
     SCREW_Z = scad.var("xd_screw_z", 700.0, unit="mm", comment="丝杠轴线 Z")
-    return GANTRY_Y, SCREW_Y, SCREW_Z
+    # ui: slider(325,420,1,unit='mm')
+    ARM_Y = scad.var("xd_arm_y", 330.0, unit="mm", comment="悬臂前伸量 Y")
+    return ARM_Y, GANTRY_Y, SCREW_Y, SCREW_Z
 
 
 @app.cell
-def _(GANTRY_Y, SCREW_Y, SCREW_Z):
+def _(ARM_Y, GANTRY_Y, SCREW_Y, SCREW_Z):
     beam = scad.use("parts/beam.py")
     rail = scad.use("parts/linear_rail.py")
-    x_carriage = scad.use("parts/x_carriage.py")
+    x_carriage = scad.use("parts/x_carriage.py", ARM_Y=float(ARM_Y))
     motor = scad.use("parts/motor.py")
     motor_mount = scad.use("parts/motor_mount.py")
     coupling = scad.use("parts/coupling.py")

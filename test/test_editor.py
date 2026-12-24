@@ -101,6 +101,10 @@ class ParamCleaningTest(unittest.TestCase):
         self.assertEqual(clean, {"W": 40.0, "N": 4, "F": True})
         self.assertIsInstance(clean["N"], int)
 
+    def test_invalid_numbers_are_ignored(self) -> None:
+        for raw in (None, [], float("nan"), float("inf"), 10**500):
+            self.assertEqual(self.state()._clean_params({"W": raw}), {})
+
     def test_wrong_kinds_are_dropped(self) -> None:
         self.assertEqual(self.state()._clean_params({"W": "7", "F": "yes"}), {})
         self.assertEqual(self.state()._clean_params({"N": True}), {})
@@ -383,6 +387,16 @@ class ModulesTest(unittest.TestCase):
             self.assertEqual([p["id"] for p in envelope["params"]], ["D.L"])
             with self.assertRaises(ValueError):
                 state.open_module("../outside.py")
+
+    def test_module_bounds_apply_before_source_write(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = root / "dims.py"
+            path.write_text("# ui: slider(10, 200, 1)\nW = 50.0\nOTHER = 1\n")
+            state = WorkspaceState(root)
+            state._after_module_write = lambda *args: None
+            state.set_module_params("dims.py", {"W": 900, "OTHER": 4})
+            self.assertIn("W = 200.0\nOTHER = 1", path.read_text())
 
     def test_a_parameter_edit_is_written_to_the_module_and_propagated(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

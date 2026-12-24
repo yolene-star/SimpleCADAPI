@@ -36,6 +36,26 @@ def notebook(id: str, *cells: str) -> str:
 
 
 class ParameterCommentTest(unittest.TestCase):
+    def test_standalone_ranges_and_inline_precedence(self) -> None:
+        a, b, c = parameters_in_cell(
+            "# ---- params ----\n# ui: slider(-170,-131,1,unit='mm')\nA = -140.0\n"
+            "# ui: slider(10,30,1)\nB = 20  # ui: number(12,25)\nC = 4"
+        )
+        self.assertEqual((a.control, a.min, a.max, a.step, a.unit), ("slider", -170, -131, 1, "mm"))
+        self.assertEqual((b.control, b.min, b.max), ("number", 12, 25))
+        self.assertIsNone(c.min)
+
+    def test_only_unbounded_positive_dimensions_get_relative_limits(self) -> None:
+        width, height, offset, angle, explicit = parameters_in_cell(
+            "# ---- params ----\nWALL_T = 2.5\nHEIGHT = 5\nOFFSET_Y = -5.0\n"
+            'R = scad.var("r", 10.0, unit="deg")\nWIDTH = 8  # ui: number(1, 80)'
+        )
+        self.assertEqual((width.min, width.max), (0.625, 10))
+        self.assertEqual((height.min, height.max), (2, 20))
+        self.assertIsNone(offset.min)
+        self.assertIsNone(angle.max)
+        self.assertEqual((explicit.min, explicit.max), (1, 80))
+
     def test_header_forms_and_inference(self) -> None:
         for header in ("# ---- params ----", "# ---- params: disc ----"):
             specs = parameters_in_cell(f"{header}\nA = 1.5\nN = 4\nF = True\nS = 'x'\n_t = 3\n")

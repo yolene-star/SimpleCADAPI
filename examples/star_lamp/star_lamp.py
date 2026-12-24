@@ -20,9 +20,13 @@ with app.setup:
 @app.cell
 def _():
     # ---- params: 星灯尺寸 ----
+    # ui: slider(100, 360, step=1)
     BASE_D = scad.var("base_d", 120.0, unit="mm", comment="底座直径")
+    # ui: slider(90, 250, step=1)
     SHADE_D = scad.var("shade_d", 156.0, unit="mm", comment="灯罩外接圆直径")
+    # ui: slider(145, 525, step=1)
     STEM_H = scad.var("stem_h", 175.0, unit="mm", comment="支杆高度")
+    # ui: slider(8, 28, step=1)
     BUTTON_D = scad.var("button_d", 18.0, unit="mm", comment="按钮直径")
     return BASE_D, BUTTON_D, SHADE_D, STEM_H
 
