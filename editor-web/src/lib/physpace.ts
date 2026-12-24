@@ -46,20 +46,23 @@ export function messageText(m: Message) {
 }
 
 // Re-read the unfinished tail because streaming messages keep the same sequence number.
-export async function readMessages(thread: string, previous: Message[], signal: AbortSignal) {
+export type Checkpoint = {id: string; text: string};
+export async function readMessages(thread: string, previous: Message[], signal: AbortSignal,
+  onCheckpoint?: (task: Checkpoint | null) => void) {
   const rows = previous.slice();
   const first = rows.findIndex(m => m.status === "streaming" || m.status === "queued");
   if (first >= 0) rows.splice(first);
   let after = rows.at(-1)?.seq ?? 0;
   for (;;) {
-    const page = await cloud<{ items: Message[]; next_after_seq: number | null }>("messages", { thread, after }, signal);
+    const page = await cloud<{ items: Message[]; next_after_seq: number | null; checkpoint?: Checkpoint }>("messages", { thread, after }, signal);
+    if (!signal.aborted) onCheckpoint?.(page.checkpoint ?? null);
     rows.push(...page.items);
     if (!page.next_after_seq || page.next_after_seq <= after) return rows;
     after = page.next_after_seq;
   }
 }
 
-type Delta = {tool?: string; text?: string; reasoning?: string; model?: string; error?: string; done?: boolean; items?: Message[]};
+type Delta = {progress?: string; tool?: string; text?: string; reasoning?: string; model?: string; error?: string; done?: boolean; items?: Message[]};
 
 export async function streamReply(body: object, signal: AbortSignal, receive: (part: Delta) => void) {
   const res = await projectFetch("/api/physpace/stream", {

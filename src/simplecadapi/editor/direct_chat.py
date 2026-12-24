@@ -164,6 +164,16 @@ class DirectChat:
                 "CREATE TABLE IF NOT EXISTS threads(id TEXT PRIMARY KEY,title TEXT,rows TEXT)"
             )
 
+            db.execute(
+                "CREATE TABLE IF NOT EXISTS agent_tasks("
+                "thread TEXT PRIMARY KEY, mid TEXT, prompt TEXT, state TEXT)"
+            )
+
+    def _save_task(self, thread, mid, prompt, state):
+        with closing(sqlite3.connect(self.db)) as db, db:
+            db.execute("INSERT OR REPLACE INTO agent_tasks VALUES(?,?,?,?)",
+                       (thread, mid, prompt, json.dumps(state, ensure_ascii=False)))
+
     def for_workspace(self, root):
         return DirectChat(root, self.base, self.model, self._key)
 
@@ -245,7 +255,13 @@ class DirectChat:
             answer, reasoning, model, tool_parts = [], [], None, []
             if body.get("agent_mode") is True:
                 from .local_agent import generate
-                chunks = generate(self, rows, text)
+                with closing(sqlite3.connect(self.db)) as db:
+                    task = db.execute("SELECT state FROM agent_tasks WHERE thread=? AND mid=? AND prompt=?",
+                                      (key, mid, text)).fetchone()
+                if body.get("resume") and not task:
+                    raise CloudError("AGENT_TASK_CHANGED")
+                state = json.loads(task[0]) if task else {}
+                chunks = generate(self, rows, text, state, lambda data: self._save_task(key, mid, text, data))
             else:
                 chunks = self._generate(rows, text)
             for chunk in chunks:
@@ -279,6 +295,7 @@ class DirectChat:
                              "model_name": model if role == "assistant" else None, "parts": parts})
             with closing(sqlite3.connect(self.db)) as db, db:
                 db.execute("UPDATE threads SET rows=? WHERE id=?", (json.dumps(rows), key))
+                db.execute("DELETE FROM agent_tasks WHERE thread=?", (key,))
             yield {"done": True, "items": rows[-2:]}
         finally:
             self._lock.release()
@@ -310,7 +327,11 @@ class DirectChat:
                 after = body.get("after", 0)
                 if type(after) is not int or after < 0:
                     raise ValueError
-                return {"items": self._rows(db, key)[after:], "next_after_seq": None}
+                page = {"items": self._rows(db, key)[after:], "next_after_seq": None}
+                task = db.execute("SELECT mid, prompt FROM agent_tasks WHERE thread=?", (key,)).fetchone()
+                if task:
+                    page["checkpoint"] = {"id": task[0], "text": task[1]}
+                return page
             raise ValueError
 
     @staticmethod
