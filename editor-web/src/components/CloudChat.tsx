@@ -4,7 +4,7 @@ import { ArrowUp, MessageSquareText, X, Box, ChevronDown, Copy, FileCode, Folder
 import { useI18n } from "@/i18n";
 import { Button } from "@/components/ui/button";
 import { getHistory, historyCommand, versionName, type History } from "@/lib/history";
-import { loadCatalog, modelFields, type Catalog, cloud, messageText, readMessages, streamReply, type Checkpoint, type Message, type Thread } from "@/lib/physpace";
+import { loadCatalog, modelFields, type Catalog, cloud, messageText, readMessages, streamReply, type Message, type Thread } from "@/lib/physpace";
 import type { Annotation, AnnotationTarget } from "./ModelAnnotation";
 
 function MarkdownText({text}: {text: string}) {
@@ -389,24 +389,11 @@ function Conversation({ annotationTarget, thread, history, direct, setActivity, 
   const [live, setLive] = useState<Message[]>([]);
   const [streaming, setStreaming] = useState(false);
   const retryMessage = useRef("");
-  const [checkpoint, setCheckpoint] = useState<Checkpoint | null>(null);
-  const [progress, setProgress] = useState("");
-  const phases: Record<string, string> = {
-    plan_model: t("Planning model"), repair: t("Reviewing validation"),
-    plan: t("Planning"), resume: t("Resuming"), continue: t("Continuing automatically"), retry: t("Retrying"),
-    list_files: t("Inspecting project"), read_file: t("Reading source"), api_reference: t("Checking API"),
-    write_file: t("Writing source"), edit_file: t("Editing source"), run_model: t("Validating model"),
-  };
   const errors: Record<string, string> = {
     TLS_CERTIFICATE_ERROR: t("Cannot verify the model server certificate. Check network sign-in or switch networks."),
     TLS_CONNECTION_ERROR: t("Could not establish a secure connection to the model server."),
     DNS_ERROR: t("Cannot resolve the model server address. Check your network."),
     CONNECTION_TIMEOUT: t("The model server timed out."),
-    AGENT_UNVERIFIED: t("Assembly validation incomplete. Resume to finish the plan."),
-    AGENT_REPAIR_LIMIT: t("Repeated repair attempts failed. Review the error before resuming."),
-    RESPONSE_TOO_LARGE: t("Response too large. Resume with smaller edits."),
-    AGENT_REPEATED_QUERY: t("Repeated API queries paused. Progress saved."),
-    AGENT_TASK_CHANGED: t("The checkpoint changed. Refresh the conversation."),
     AGENT_STEP_LIMIT: t("The Agent reached the step limit. Review its changes before continuing."),
     CONNECTION_FAILED: t("Cannot connect to the model server. Check your network."),
     CONNECTION_OR_RESPONSE_ERROR: t("Model request failed. Check network sign-in and the provider endpoint."),
@@ -421,7 +408,6 @@ function Conversation({ annotationTarget, thread, history, direct, setActivity, 
   const current = history?.versions.find(v => v.id === history.current);
   const question = rows.flatMap(m => m.parts).find(p => p.state === "waiting_user");
   const outgoing = question ? draft : compose(draft, notes);
-  const resumable = direct && checkpoint && (!outgoing || outgoing === checkpoint.text) ? checkpoint : null;
   const tooLong = outgoing.length > (question ? 4000 : 16000);
   const canSend = !!outgoing.trim() && !tooLong && (question || notes.every(note => note.text.trim()));
   const composer = useRef<HTMLTextAreaElement>(null);
@@ -452,7 +438,7 @@ function Conversation({ annotationTarget, thread, history, direct, setActivity, 
     let previous: Message[] = [];
     async function poll() {
       try {
-        previous = await readMessages(thread, previous, ctrl.signal, setCheckpoint);
+        previous = await readMessages(thread, previous, ctrl.signal);
         if (ctrl.signal.aborted) return;
         setRows(previous);
         const active = previous.some(m => m.status === "streaming" || m.status === "queued");
@@ -475,13 +461,9 @@ function Conversation({ annotationTarget, thread, history, direct, setActivity, 
   async function sendDirect() {
     const ctrl = new AbortController();
     stream.current = ctrl;
-    const id = resumable?.id ?? pending.current;
-    pending.current = id;
-    const prompt = resumable?.text ?? outgoing;
-    let round = 0;
-    setProgress("");
+    const id = pending.current;
     const user: Message = {id, seq: rows.length + 1, role: "user", status: "completed",
-      parts: [{id, type: "text", state: "completed", content: {text: prompt}}]};
+      parts: [{id, type: "text", state: "completed", content: {text: outgoing}}]};
     let text = "", reasoning = "", model = direct;
     const toolEvents: {id: string; type: string; state: string; content: {name: string; text?: string}}[] = [];
     function render(status: string) {
@@ -495,15 +477,9 @@ function Conversation({ annotationTarget, thread, history, direct, setActivity, 
     render("queued");
     updateDraft({text: "", notes: []});
     try {
-      const saved = await streamReply({thread, text: prompt, client_message_id: id, agent_mode: true, resume: !!resumable}, ctrl.signal, chunk => {
-        if (chunk.progress) {
-          const info = JSON.parse(chunk.progress);
-          round = info.round + 1;
-          setProgress(t("Round {{round}} · {{phase}}", {round, phase: phases[info.phase]}));
-        }
+      const saved = await streamReply({thread, text: outgoing, client_message_id: id, agent_mode: true}, ctrl.signal, chunk => {
         if (chunk.tool) {
           const event = JSON.parse(chunk.tool);
-          if (event.state === "running") setProgress(t("Round {{round}} · {{phase}}", {round, phase: [event.stage, phases[event.name] ?? event.name].filter(Boolean).join(" · ")}));
           const last = toolEvents.at(-1);
           if (last && last.content.name === event.name && last.state === "running") {last.state = event.state; last.content = event;}
           else toolEvents.push({id: "tool-" + toolEvents.length, type: "tool", state: event.state, content: event});
@@ -515,7 +491,6 @@ function Conversation({ annotationTarget, thread, history, direct, setActivity, 
       });
       if (saved) setRows(old => [...old.filter(row => !saved.some(item => item.id === row.id)), ...saved]);
       setLive([]);
-      setCheckpoint(null);
       setDraft("", []);
       pending.current = "";
     } catch (error) {
@@ -566,7 +541,6 @@ function Conversation({ annotationTarget, thread, history, direct, setActivity, 
         {m.role !== "user" && <div className="flex items-center justify-between text-xs">
           <strong>Agent</strong>
           {m.status !== "completed" && <span role="status">{
-            streaming && progress && live.includes(m) ? <span className="break-all">{progress}</span> :
             m.status === "queued" ? t("Waiting for response…") : m.status === "streaming" ?
               (messageText(m) ? t("Responding…") : m.parts.some(p => p.type === "tool") ? t("Executing…") : t("Thinking…")) :
               m.status === "stopped" ? t("Stopped") : m.status === "failed" ? t("Response interrupted") : m.status
@@ -601,13 +575,9 @@ function Conversation({ annotationTarget, thread, history, direct, setActivity, 
       <div ref={bottom}/>
     </div>
     <div className="studio-compose">
-      {resumable && !streaming && <div className="flex items-center gap-2 text-xs">
-        <span className="min-w-0 flex-1 truncate" title={resumable.text}>{resumable.text}</span>
-        <button className="shrink-0 text-focus underline" disabled={busy || locked} onClick={() => void act("send")}>{t("Resume from checkpoint")}</button>
-      </div>}
       {failure && <div className="text-fail" role="alert">
         {errors[failure] ?? (t("Cloud request failed") + " · " + failure)}
-        {!resumable && retryMessage.current && retryMessage.current === pending.current && canSend
+        {retryMessage.current && retryMessage.current === pending.current && canSend
           ? <button disabled={busy} className="ml-1 underline" onClick={() => void act("send")}>{t("Resend message")}</button>
           : <button className="ml-1 underline" onClick={() => { setFailure(""); setRefresh(r => r+1); }}>{t("Dismiss")}</button>}
       </div>}

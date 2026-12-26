@@ -54,11 +54,3 @@ it("decodes split UTF-8 stream lines and rejects missing completion", async () =
   expect(receive.mock.calls).toEqual([[{text:"台灯"}], [{reasoning:"尺寸"}]]);
   await expect(streamReply({}, signal, receive)).rejects.toThrow("INCOMPLETE_RESPONSE");
 });
-
-it("loads a saved Agent checkpoint separately from completed messages", async () => {
-  const checkpoint = {id: "request", text: "Build"};
-  const restore = vi.fn();
-  vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(Response.json({items: [], checkpoint})));
-  expect(await readMessages("chat", [], new AbortController().signal, restore)).toEqual([]);
-  expect(restore).toHaveBeenCalledWith(checkpoint);
-});
