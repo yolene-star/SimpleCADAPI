@@ -1,13 +1,16 @@
 """File and notebook tools for explicitly enabled local CAD conversations."""
 from __future__ import annotations
 
+import hashlib
 import inspect
 import json
 import os
-from pathlib import Path
+import re
 import subprocess
 import sys
+from pathlib import Path
 
+from .model_acceptance import requirements
 from .physpace import CloudError
 
 
@@ -26,7 +29,10 @@ TOOLS = [
     _tool("api_reference", "Inspect a SimpleCADAPI operation signature and documentation, or list matching operation names.",
           {"name": {"type": "string"}}, ["name"]),
     _tool("run_model", "Execute a project notebook, validate its product and motion targets, and open the successful result in the editor.",
-          {"path": {"type": "string"}}, ["path"]),
+          {"path": {"type": "string"},
+           "interference": {"type": "boolean", "description": "Check assembly solid overlaps at the current pose."},
+           "component_only": {"type": "boolean",
+           "description": "True for an intermediate component. Skips whole-model dimensions and cannot verify final delivery."}}, ["path"]),
 ]
 
 INSTRUCTIONS = """You are the local SimpleCAD modeling Agent. Reply in the user's language.
@@ -57,7 +63,10 @@ dimensions, so users can adjust them in the model's parameter window.
 
 
 class LocalTools:
-    def __init__(self, root, on_model=None):
+    def __init__(self, root, on_model=None, *, prompt=""):
+        self.prompt = prompt
+        self.targets = requirements(prompt)
+        self.changed = set()
         self.root = Path(root).resolve()
         self.on_model = on_model
         self.read = set()
@@ -84,6 +93,7 @@ class LocalTools:
             return files
         if name == "api_reference":
             import simplecadapi as scad
+
             from ..scene import presentation
             name = str(arguments.get("name", ""))
             value = getattr(scad, name, None) or getattr(presentation, name, None)
@@ -124,34 +134,73 @@ class LocalTools:
             finally:
                 temporary.unlink(missing_ok=True)
             self.read.add(path)
+            if path.suffix == ".py":
+                self.changed.add(path.relative_to(self.root).as_posix())
             return {"written": str(path.relative_to(self.root))}
         if name == "run_model":
             if path.suffix != ".py" or not path.is_file():
                 raise ValueError("Choose a Python CAD notebook")
-            script = """import json,sys
-from simplecadapi.runtime import run_notebook
-from simplecadapi.scene.preview import compile_preview
-from simplecadapi.scene.presentation import motion_data
-run=run_notebook(sys.argv[1],timeout=150)
-scene=compile_preview(run.product)
-ids=[n.node_id for n in scene.nodes]
-if scene.motion:
- for joint in motion_data(scene.motion)['joints']:
-  for target in joint['targets']:
-   if not any(n==target or n.startswith(target+'/') for n in ids): raise ValueError('Missing motion target: '+target)
-print(json.dumps({'nodes':ids,'definitions':len({n.definition_id for n in scene.nodes}),'instances':len(ids),'motion_joints':len((scene.motion or {}).get('joints',[]))}))
-"""
+            # Load the verifier from this checkout before importing project code.
+            script = (
+                "import sys,runpy; sys.path.pop(0) if sys.path[0] == '' else None; "
+                "runpy.run_module('simplecadapi.editor.model_acceptance', run_name='__main__')"
+            )
+            component = arguments.get("component_only", False)
+            if not isinstance(component, bool):
+                raise TypeError("component_only must be a boolean")
+            targets = {} if component else self.targets.copy()
+            if arguments.get("interference") is True:
+                targets["interference"] = True
+            revision = source_revision(self.root)
             env = os.environ.copy()
+            env["PYTHONIOENCODING"] = "utf-8"
             sdk = str(Path(__file__).resolve().parents[2])
-            env["PYTHONPATH"] = os.pathsep.join(filter(None, (sdk, env.get("PYTHONPATH"))))
-            result = subprocess.run([sys.executable, "-c", script, str(path)], cwd=self.root, env=env,
-                                    capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=180,
-                                    creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0)
+            env["PYTHONPATH"] = os.pathsep.join(
+                filter(None, (sdk, env.get("PYTHONPATH")))
+            )
+            result = subprocess.run(
+                [sys.executable, "-c", script, str(path)],
+                cwd=self.root,
+                env=env,
+                check=False,
+                input=json.dumps(targets),
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=180,
+                creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
+            )
             if result.returncode:
                 return {"ok": False, "error": (result.stderr + result.stdout)[-12000:]}
-            if self.on_model:
+            line = result.stdout.strip().splitlines()[-1:] or [""]
+            if not line[0].startswith("SCA_ACCEPTANCE "):
+                raise ValueError("Missing model acceptance report")
+            report = json.loads(line[0].removeprefix("SCA_ACCEPTANCE "))
+            if revision != source_revision(self.root):
+                raise ValueError("Project changed during rebuild")
+            failed = [check for check in report["checks"] if not check["ok"]]
+            if failed:
+                return {
+                    "ok": False,
+                    "error": "Geometry mismatch",
+                    "path": path.relative_to(self.root).as_posix(),
+                    "revision": revision,
+                    "failures": failed,
+                    "report": report,
+                }
+            if not component and self.changed.difference(report["sources"]):
+                return {"ok": False, "error": "Entry does not include all edited Python files",
+                        "missing": sorted(self.changed.difference(report["sources"]))}
+            if self.on_model and not component:
                 self.on_model(str(path.relative_to(self.root)))
-            return {"ok": True, "report": result.stdout[-16000:]}
+            return {
+                "ok": True,
+                "path": path.relative_to(self.root).as_posix(),
+                "revision": revision,
+                "component_only": component,
+                "report": report,
+            }
         raise ValueError("Unknown local tool")
 
 
@@ -194,13 +243,162 @@ def completion(response):
     return {"model": model, "choices": [{"message": message}]}
 
 
+def source_revision(root):
+    """Fingerprint project Python sources, excluding editor state and virtual environments."""
+    digest = hashlib.sha256()
+    for folder, dirs, files in os.walk(root):
+        dirs[:] = sorted(
+            d
+            for d in dirs
+            if not d.startswith(".")
+            and d not in {"node_modules", "__pycache__"}
+            and not (Path(folder) / d).is_symlink()
+        )
+        for name in sorted(files):
+            path = Path(folder) / name
+            if (
+                name.endswith(".py")
+                and not name.startswith(".")
+                and not path.is_symlink()
+            ):
+                digest.update(path.relative_to(root).as_posix().encode() + b"\0")
+                with path.open("rb") as source:
+                    for block in iter(lambda: source.read(65536), b""):
+                        digest.update(block)
+                digest.update(b"\0")
+    return digest.hexdigest()
+
+
+class ModelOutcome:
+    """Record evidence for this turn without directing the model's next tool call."""
+
+    def __init__(self):
+        self.last_good = None
+        self.failure = None
+        self.failure_details = {}
+
+    def record(self, name, args, result):
+        if name in {"write_file", "edit_file"} and str(args.get("path", "")).endswith(
+            ".py"
+        ):
+            self.failure_details = {}
+            if "written" in result:
+                self.failure = "源码已修改，尚未重新运行。"
+            else:
+                self.failure = "源码修改失败，请查看工具记录。"
+        if name == "run_model":
+            self.failure_details = {}
+            if not result.get("ok"):
+                self.failure_details = {
+                    k: result[k]
+                    for k in ("path", "revision", "failures")
+                    if k in result
+                }
+                self.failure = (
+                    "当前入口未覆盖本轮修改的所有 Python 文件。"
+                    if result.get("missing")
+                    else "模型运行或几何检查失败，请查看 run_model 记录。"
+                )
+            elif result["component_only"]:
+                self.failure = "只检查了子零件，尚未验证完整模型。"
+            else:
+                self.last_good = result
+                self.failure = None
+
+    def finish(self, tools, reply, *, limit=False):
+        good = self.last_good
+        if not (self.failure or good):
+            if limit:
+                raise CloudError("AGENT_STEP_LIMIT")
+            if not reply:
+                return
+            # A provider can also claim completion without making any tool calls.
+            requested = re.search(
+                r"^(?:请|帮我|请帮我)?(?:建模|生成|创建|制作|画一个|做一个|新建|(?:make|create|build|model)\b)",
+                tools.prompt.strip(),
+                re.IGNORECASE,
+            )
+            claimed = re.search(
+                r"已(?:经)?(?:完成|建好|生成|创建|建模)|建模成功|\b(done|completed|created|built)\b",
+                reply,
+                re.IGNORECASE,
+            )
+            if not (requested and claimed):
+                yield {"text": reply + "\n"}
+                return
+            self.failure = "本轮没有运行模型。"
+        reason = self.failure
+        if limit:
+            reason = "已达到 32 轮上限。" + (reason or "")
+        elif good and not reason and source_revision(tools.root) != good["revision"]:
+            reason = "运行后源码发生变化，请重新验证。"
+        evidence = {
+            "status": "failed"
+            if reason
+            else "checked"
+            if good["report"]["checks"]
+            else "built"
+        }
+        if good:
+            evidence.update(
+                entry=good["path"],
+                revision=good["revision"],
+                checks=good["report"]["checks"],
+            )
+        if reason:
+            evidence["reason"] = reason
+            if self.failure_details:
+                evidence["failed_run"] = self.failure_details
+                failures = self.failure_details.get("failures", [])
+                if failures:
+                    first = failures[0]
+                    if first.get("pair") and first["actual"] is not None:
+                        reason += f" 当前姿态下有 {len(failures)} 项未通过。{' 与 '.join(first['pair'])} 重叠 {first['actual']:.3f} mm³。"
+                    elif first["actual"] is None or first["expected"] is None:
+                        reason += f" {first['feature']} 缺少明确目标或无法测量。"
+                    else:
+                        reason += f" {first['feature']} 的目标值为 {first['expected']}，实测值为 {first['actual']}。"
+
+            text = "本次建模未通过验收。" + reason
+            if good:
+                text += f" 上次有效运行：{good['path']}（{good['revision'][:12]}）。"
+        elif evidence["status"] == "built":
+            text = f"{good['path']} 已重建，实体有效。尚未核对任务尺寸或特征。"
+        else:
+            text = f"{good['path']} 已重建，已通过 {len(evidence['checks'])} 项实测。仅验证工具记录中列出的项目。"
+        yield {
+            "tool": json.dumps(
+                {
+                    "name": "model_acceptance",
+                    "state": "failed" if reason else "completed",
+                    "text": json.dumps(evidence, ensure_ascii=False),
+                },
+                ensure_ascii=False,
+            )
+        }
+        if good and any(c.get("pose") == "current" for c in good["report"]["checks"]):
+            text += " 干涉仅检查当前姿态。"
+        if not reason and reply:
+            text += "\n\n" + reply
+        yield {"text": text + "\n"}
+
+
 def generate(client, rows, text):
-    tools = LocalTools(client.root, client.on_model)
+    tools = LocalTools(client.root, client.on_model, prompt=text)
+    outcome = ModelOutcome()
     messages = [{"role": "system", "content": INSTRUCTIONS}]
-    messages += [{"role": m["role"], "content": m["parts"][0]["content"]["text"]} for m in rows[-20:]]
+    messages += [
+        {"role": m["role"], "content": m["parts"][0]["content"]["text"]}
+        for m in rows[-20:]
+    ]
     messages.append({"role": "user", "content": text})
     for _ in range(32):
-        payload = {"model": client.model, "messages": messages, "tools": TOOLS, "stream": True}
+        payload = {
+            "model": client.model,
+            "messages": messages,
+            "tools": TOOLS,
+            "stream": True,
+        }
         # Retry only the unfinished completion, never a tool already executed.
         for attempt in range(3):
             try:
@@ -211,33 +409,69 @@ def generate(client, rows, text):
                     raise
         try:
             message = reply["choices"][0]["message"]
-            if not isinstance(message, dict) or message.get("role") != "assistant" or not isinstance(message.get("content", "") or "", str):
+            if (
+                not isinstance(message, dict)
+                or message.get("role") != "assistant"
+                or not isinstance(message.get("content", "") or "", str)
+            ):
                 raise ValueError()
             calls = message.get("tool_calls") or []
             if not isinstance(calls, list) or len(calls) > 32:
                 raise ValueError()
             for call in calls:
-                if not isinstance(call["id"], str) or not isinstance(call["function"]["name"], str) or not isinstance(call["function"]["arguments"], str):
-                    raise ValueError()
+                if (
+                    not isinstance(call["id"], str)
+                    or not isinstance(call["function"]["name"], str)
+                    or not isinstance(call["function"]["arguments"], str)
+                ):
+                    raise TypeError()
         except (KeyError, TypeError, IndexError, ValueError):
             raise CloudError("INVALID_RESPONSE") from None
         yield {"model": reply.get("model") or client.model}
-        if message.get("content"):
-            yield {"text": message["content"] + "\n"}
-        calls = message.get("tool_calls") or []
         if not calls:
+            yield from outcome.finish(tools, message.get("content"))
             return
-        messages.append({k: message[k] for k in ("role", "content", "tool_calls", "reasoning_content") if k in message})
+        messages.append(
+            {
+                k: message[k]
+                for k in ("role", "content", "tool_calls", "reasoning_content")
+                if k in message
+            }
+        )
         for call in calls:
             name = call["function"]["name"]
             yield {"tool": json.dumps({"name": name, "state": "running"})}
+            arguments = {}
             try:
                 arguments = json.loads(call["function"]["arguments"])
+                if not isinstance(arguments, dict):
+                    raise TypeError("Expected tool arguments")
                 result = tools.execute(name, arguments)
-            except (OSError, ValueError, TypeError, SyntaxError, KeyError, subprocess.TimeoutExpired) as error:
+            except (
+                OSError,
+                ValueError,
+                TypeError,
+                SyntaxError,
+                KeyError,
+                subprocess.TimeoutExpired,
+            ) as error:
                 result = {"ok": False, "error": str(error)[-2000:]}
+            outcome.record(
+                name, arguments if isinstance(arguments, dict) else {}, result
+            )
             content = json.dumps(result, ensure_ascii=False)
             failed = isinstance(result, dict) and result.get("ok") is False
-            yield {"tool": json.dumps({"name": name, "state": "failed" if failed else "completed", "text": content[:2000]}, ensure_ascii=False)}
-            messages.append({"role": "tool", "tool_call_id": call["id"], "content": content})
-    raise CloudError("AGENT_STEP_LIMIT")
+            yield {
+                "tool": json.dumps(
+                    {
+                        "name": name,
+                        "state": "failed" if failed else "completed",
+                        "text": content[:2000],
+                    },
+                    ensure_ascii=False,
+                )
+            }
+            messages.append(
+                {"role": "tool", "tool_call_id": call["id"], "content": content}
+            )
+    yield from outcome.finish(tools, "", limit=True)
