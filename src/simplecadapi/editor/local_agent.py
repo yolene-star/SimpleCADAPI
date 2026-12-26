@@ -379,6 +379,8 @@ class ModelOutcome:
             )
         if not reason and "step" in good["report"]:
             evidence.update(step=good["report"]["step"], step_sha256=good["report"]["step_sha256"])
+        if reason and "flange" in tools.targets and not tools.targets["flange"].get("angles"):
+            evidence["pending_flange"] = tools.targets["flange"]
         if not reason and "flange" in tools.targets:
             evidence["flange"] = dict(tools.targets["flange"])
             evidence["flange"].setdefault(

@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
+import os
 import platform
 import shutil
 import subprocess
@@ -74,7 +76,12 @@ def verify_turn(evidence, turn, volumes):
 
 
 def run(client, output, *, mode):
+    from simplecadapi.editor import model_worker, task_trace
     from simplecadapi.editor.physpace import CloudError
+    from simplecadapi.versioning.store import safe_path
+
+    isolated = os.environ.get("SCA_AGENT_EXECUTION") == "docker"
+    logs = task_trace.directory(client.root)
 
     thread = client.execute("create", {"title": "Flange acceptance"})["id"]
     records = []
@@ -82,6 +89,7 @@ def run(client, output, *, mode):
     for turn, prompt in enumerate(PROMPTS, 1):
         started = time.monotonic()
         row = {"turn": turn, "prompt": prompt, "tools": [], "errors": []}
+        before = set(logs.glob("*.jsonl"))
         evidence = {}
         dest = output / f"v{turn}"
         dest.mkdir()
@@ -94,6 +102,10 @@ def run(client, output, *, mode):
                     "agent_mode": True,
                 }
             ):
+                if "text" in chunk:
+                    row["answer"] = row.get("answer", "") + task_trace.sanitize(
+                        chunk["text"], client._key
+                    )
                 if "model" in chunk:
                     row["model"] = chunk["model"]
                 if "tool" not in chunk:
@@ -107,14 +119,26 @@ def run(client, output, *, mode):
             row["errors"] = verify_turn(evidence, turn, volumes)
             if not row["errors"]:
                 src = dest / "src"
-                for path in client.root.rglob("*.py"):
-                    rel = path.relative_to(client.root)
+                root = client.root.resolve()
+                if isolated:
+                    folder = root / ".sca-editor" / "isolated"
+                    root = root / evidence["directory"]
+                    if root.resolve() != root or not root.is_relative_to(folder):
+                        raise ValueError("Missing isolated snapshot")
+                    step = safe_path(root, evidence["step"])
+                    if (
+                        hashlib.sha256(step.read_bytes()).hexdigest()
+                        != evidence["step_sha256"]
+                    ):
+                        raise ValueError("Changed STEP")
+                for path in root.rglob("*.py"):
+                    rel = path.relative_to(root)
                     if (
                         not path.is_file()
                         or any(
                             p.startswith(".") or p == "__marimo__" for p in rel.parts
                         )
-                        or not path.resolve().is_relative_to(client.root.resolve())
+                        or not path.resolve().is_relative_to(root)
                     ):
                         continue
                     (src / rel).parent.mkdir(parents=True, exist_ok=True)
@@ -123,19 +147,37 @@ def run(client, output, *, mode):
                 if not entry.is_relative_to(src.resolve()) or not entry.is_file():
                     raise ValueError("Missing staged entry")
                 delivery = dest / "delivery"
-                subprocess.run(
-                    [
-                        sys.executable,
-                        "-m",
-                        "simplecadapi.versioning.geometry",
-                        "check",
-                        str(entry),
-                        str(delivery.resolve()),
-                    ],
-                    check=True,
-                    timeout=120,
-                    stdout=subprocess.DEVNULL,
-                )
+                if isolated:
+                    result, rebuilt = model_worker.execute(
+                        src.resolve(), entry, {"flange": evidence["flange"]}
+                    )
+                    if result.returncode or not rebuilt:
+                        raise ValueError("Isolated rebuild failed")
+                    line = result.stdout.strip().splitlines()[-1]
+                    rebuilt_report = json.loads(line.removeprefix("SCA_ACCEPTANCE "))
+                    if verify_turn(
+                        dict(rebuilt_report, status="checked"), turn, volumes
+                    ) or not all(c["ok"] for c in rebuilt_report["checks"]):
+                        raise ValueError("Rebuilt dimensions differ")
+                    delivery.mkdir()
+                    (delivery / "model.step").write_bytes(rebuilt)
+                    (delivery / "report.json").write_text(
+                        json.dumps(rebuilt_report, indent=2), encoding="utf8"
+                    )
+                else:
+                    subprocess.run(
+                        [
+                            sys.executable,
+                            "-m",
+                            "simplecadapi.versioning.geometry",
+                            "check",
+                            str(entry),
+                            str(delivery.resolve()),
+                        ],
+                        check=True,
+                        timeout=120,
+                        stdout=subprocess.DEVNULL,
+                    )
                 report = json.loads(
                     (delivery / "report.json").read_text(encoding="utf8")
                 )
@@ -151,6 +193,13 @@ def run(client, output, *, mode):
             subprocess.SubprocessError,
         ) as exc:
             row["errors"].append(type(exc).__name__)
+        for log in set(logs.glob("*.jsonl")) - before:
+            events = task_trace.read(client.root, log.stem)
+            if events[0]["thread"] == thread and events[0]["message"] == str(turn):
+                task_trace.export(client.root, log.stem, dest / "trace.json")
+                row["task"] = log.stem
+                row["repairs"] = events[-1].get("repairs", 0)
+                break
         row["seconds"] = round(time.monotonic() - started, 3)
         row["evidence"] = evidence
         volumes.append(evidence.get("volume"))
@@ -160,6 +209,7 @@ def run(client, output, *, mode):
         records.append(row)
         summary = {
             "mode": mode,
+            "execution": "docker" if isolated else "local",
             "python": platform.python_version(),
             "platform": platform.system(),
             "model": client.model,
@@ -179,6 +229,7 @@ def main():
         sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--live", action="store_true")
+    parser.add_argument("--isolated", action="store_true")
     parser.add_argument("--base")
     parser.add_argument("--model")
     parser.add_argument("--out", type=Path, default=Path("outputs/flange-benchmark"))
@@ -190,6 +241,8 @@ def main():
         parser.error("--live requires --base and --model")
     from simplecadapi.editor.direct_chat import connect_direct
 
+    if args.isolated:
+        os.environ["SCA_AGENT_EXECUTION"] = "docker"
     output = args.out.resolve() / uuid4().hex
     workspace = output / "workspace"
     workspace.mkdir(parents=True)

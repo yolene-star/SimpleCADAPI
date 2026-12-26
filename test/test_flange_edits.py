@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import os
 from unittest.mock import Mock
 
 import pytest
@@ -98,7 +99,20 @@ def test_rotated_ring_rejected():
     assert len(evidence) == 8 and min(evidence) > 4
 
 
-def test_benchmark_replay(tmp_path):
+@pytest.mark.parametrize(
+    "isolated",
+    [
+        False,
+        pytest.param(
+            True,
+            marks=pytest.mark.skipif(
+                os.getenv("SCA_TEST_DOCKER") != "1", reason="requires Docker worker"
+            ),
+        ),
+    ],
+)
+def test_benchmark_replay(tmp_path, monkeypatch, isolated):
+    monkeypatch.setenv("SCA_AGENT_EXECUTION", "docker" if isolated else "local")
     from tools.bench_flange import run
 
     client, _ = setup(tmp_path / "workspace")
@@ -115,7 +129,29 @@ def test_benchmark_replay(tmp_path):
         ]
     )
     summary = run(client, tmp_path, mode="scripted")
+    assert all((tmp_path / f"v{i}" / "trace.json").is_file() for i in range(1, 6))
     assert summary["passed"] == 5, [r["errors"] for r in summary["turns"]]
     assert all(
         (tmp_path / f"v{i}" / "delivery" / "model.step").is_file() for i in range(1, 6)
     )
+
+
+def test_failed_first_turn_keeps_user_dimensions(tmp_path):
+    from tools.bench_flange import PROMPTS
+
+    client, thread = setup(tmp_path)
+    client._agent_request = Mock(side_effect=[reply(text="Done")])
+    first = outcome(send(client, thread, PROMPTS[0], "first"))
+    assert first["status"] == "failed" and "flange" not in first
+    assert "angles" not in first["pending_flange"]
+    rows = client.execute("messages", {"thread": thread})["items"]
+    second = flange_request(rows, PROMPTS[1])
+    assert second["diameter"] == 100 and second["flange_thickness"] == 12
+    client._agent_request = Mock(side_effect=[reply(text="Done")])
+    assert outcome(send(client, thread, PROMPTS[1], "second"))["status"] == "failed"
+    rows = client.execute("messages", {"thread": thread})["items"]
+    third = flange_request(rows, PROMPTS[2])
+    assert third["extra_hole"] == [35, 14, 4]
+    assert third["diameter"] == 100 and third["bore"] == 30 and third["count"] == 8
+    assert third["flange_thickness"] == 12 and third["pcd"] == 84.5
+    assert flange_request(rows, "创建齿轮，保持厚度") is None

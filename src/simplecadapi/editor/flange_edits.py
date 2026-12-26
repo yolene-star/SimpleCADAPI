@@ -35,6 +35,10 @@ def _previous(rows):
             if part["type"] != "tool" or event.get("name") != "model_acceptance":
                 continue
             evidence = json.loads(event["text"])
+            # An unsuccessful initial build has no geometry to inherit. Keep
+            # the user's design targets separate from measured dimensions.
+            if evidence.get("pending_flange"):
+                return evidence["pending_flange"]
             if evidence.get("status") in ("checked", "built"):
                 return evidence.get("flange")
     return None
