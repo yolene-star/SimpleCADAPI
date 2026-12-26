@@ -34,7 +34,23 @@ GET /assets/index-De1_ed0x.css     200    60023 bytes
 GET /api/history                   200      111 bytes
 ```
 
-资源名随前端构建变化。以上记录验证了本地服务和资源加载。真实模型建模需另外运行[五轮法兰测试](model-acceptance.zh-CN.md#五轮法兰回放)，不会在自检时产生模型费用。
+资源名随前端构建变化。以上记录验证了本地服务和资源加载。自检不会产生模型费用。以下是单独启动的真实 Agent 测试，使用同一 Windows 主机的开发工作区，未在上述干净目录内保存凭据。
+
+### 真实建模复测（脱敏）
+
+在 work 分支 `a26a951b` 上使用 Python 3.12.13 和仓库 src，向 DeepSeek 的 Chat Completions 接口发送两条消息。第一条为「做一块四孔板」，Agent 先请求缺少的尺寸。第二条为「长100 mm，宽60 mm，厚5 mm，孔径6 mm，孔心距边10 mm，四角对称通孔。请用 SCA 建模并运行。」
+
+```text
+model=deepseek-flash execution=docker image=8c28c2371fb3
+turn=1 status=clarification seconds=0.125
+turn=2 run=1 error=ArtifactValidationError
+turn=2 run=2 error=NonMarimoPythonScriptError
+turn=2 run=3 status=checked repairs=2 seconds_for_turn=49.844
+instances=1 bounds_mm=[0,0,0,100,60,5] checks=16/16 max_abs_mm=0
+step_valid=true sha256=93c7b03473b3237282d7cdbacbe06710cbc79a8c81eb2b90a94ed9ffd62d83a4
+```
+
+已核对落盘 STEP 摘要。检查包括长宽厚、孔数和四个孔各自的孔位、直径及贯穿情况。模型 ID 为接口返回值，无法据此确定底层版本。
 
 ## 试一次回溯与对比
 
