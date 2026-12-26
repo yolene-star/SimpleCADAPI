@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 530">
+<defs><pattern id="h" width="7" height="7" patternUnits="userSpaceOnUse">
+<path d="M0 7 L7 0" stroke="#fff" opacity=".48"/></pattern></defs>
+<rect width="900" height="530" fill="#f7f9fc"/>
+<g font-family="Arial,sans-serif" fill="#17324c" text-anchor="middle">
+<text x="450" y="37" font-size="22" font-weight="bold">Pivot A  /  Local XZ section  ·  mm</text>
+<path d="M450 70 V463" stroke="#becbd8"/>
+<text x="228" y="80" font-size="17">BEFORE    Ø4.0 pin  /  Ø4.1 bore</text>
+<rect x="116" y="320.0" width="54.60000000000001" height="112.0" fill="#46658d"/>
+<rect x="116" y="320.0" width="54.60000000000001" height="112.0" fill="url(#h)"/>
+<rect x="285.4" y="320.0" width="54.60000000000001" height="112.0" fill="#46658d"/>
+<rect x="285.4" y="320.0" width="54.60000000000001" height="112.0" fill="url(#h)"/>
+<rect x="116" y="199.6" width="54.60000000000001" height="112.0" fill="#148780"/>
+<rect x="116" y="199.6" width="54.60000000000001" height="112.0" fill="url(#h)"/>
+<rect x="285.4" y="199.6" width="54.60000000000001" height="112.0" fill="#148780"/>
+<rect x="285.4" y="199.6" width="54.60000000000001" height="112.0" fill="url(#h)"/>
+<rect x="172.0" y="199.6" width="112.0" height="235.20000000000002" fill="#e3a449"/>
+<rect x="132.8" y="132.40000000000003" width="190.4" height="67.19999999999999" fill="#e3a449"/>
+<rect x="151.83999999999997" y="124.0" width="152.32000000000002" height="8.40000000000002" fill="#e3a449"/>
+<path d="M228 104 V446" stroke="#17324c" stroke-dasharray="12 4 2 4"/>
+<text x="228" y="473" font-size="16">Radial gap 0.05   ·   Layer gap 0.30</text>
+<text x="672" y="80" font-size="17">AFTER    Ø5.0 pin  /  Ø5.1 bore</text>
+<rect x="560" y="320.0" width="40.60000000000001" height="112.0" fill="#46658d"/>
+<rect x="560" y="320.0" width="40.60000000000001" height="112.0" fill="url(#h)"/>
+<rect x="743.4" y="320.0" width="40.60000000000001" height="112.0" fill="#46658d"/>
+<rect x="743.4" y="320.0" width="40.60000000000001" height="112.0" fill="url(#h)"/>
+<rect x="560" y="199.6" width="40.60000000000001" height="112.0" fill="#148780"/>
+<rect x="560" y="199.6" width="40.60000000000001" height="112.0" fill="url(#h)"/>
+<rect x="743.4" y="199.6" width="40.60000000000001" height="112.0" fill="#148780"/>
+<rect x="743.4" y="199.6" width="40.60000000000001" height="112.0" fill="url(#h)"/>
+<rect x="602.0" y="199.6" width="140.0" height="235.20000000000002" fill="#e3a449"/>
+<rect x="562.8" y="132.40000000000003" width="218.4" height="67.19999999999999" fill="#e3a449"/>
+<rect x="584.64" y="124.0" width="174.72" height="8.40000000000002" fill="#e3a449"/>
+<path d="M672 104 V446" stroke="#17324c" stroke-dasharray="12 4 2 4"/>
+<text x="672" y="473" font-size="16">Radial gap 0.05   ·   Layer gap 0.30</text>
+<text x="450" y="509" font-size="14">Gold  ·  pin      /      Teal  ·  crank      /      Blue  ·  ground      /      Crop at ±4 mm</text></g></svg>

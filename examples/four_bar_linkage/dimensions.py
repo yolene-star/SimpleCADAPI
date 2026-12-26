@@ -25,12 +25,16 @@ ROCKER_LENGTH = 35.0
 
 # Forged-link cross-section proportions.
 EYE_OUTER_RADIUS = 5.0
-PIVOT_BORE_RADIUS = 2.05
+# One driver for all four pins and eight eye bores. Keep the radial gap
+# and head overhang fixed when changing the nominal diameter.
+PIN_DIAMETER = 4.0
+RADIAL_CLEARANCE = 0.05
+PIVOT_BORE_RADIUS = PIN_DIAMETER / 2 + RADIAL_CLEARANCE
 BAR_THICKNESS = 4.0
 
 # Pivot bolt (hex-head pin) proportions.
-PIVOT_BOLT_SHAFT_RADIUS = 2.0
-PIVOT_BOLT_HEAD_RADIUS = 3.4
+PIVOT_BOLT_SHAFT_RADIUS = PIN_DIAMETER / 2
+PIVOT_BOLT_HEAD_RADIUS = PIVOT_BOLT_SHAFT_RADIUS + 1.4
 PIVOT_BOLT_HEAD_THICKNESS = 2.4
 PIVOT_BOLT_SHANK_LENGTH = 11.0
 
