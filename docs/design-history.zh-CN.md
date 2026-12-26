@@ -2,17 +2,39 @@
 
 ## 从源码启动
 
-Windows 下在仓库根目录打开 PowerShell。已有本项目的 Python 3.12 虚拟环境和前端构建时，直接运行最后一行。在全新目录中先安装 uv 和 Node.js，再依次执行。
+使用 `work` 分支。在 Windows 下从仓库根目录打开 PowerShell。运行 `git rev-parse HEAD` 记录实测提交。已有本项目的 Python 3.12 虚拟环境和前端构建时，直接运行最后一行。在全新目录中先安装 uv 和 Node.js，再依次执行。
 
 ```powershell
 uv venv --python 3.12
-uv pip install "simplecadapi[editor]==2.3.0.post1"
+uv pip install "simplecadapi[editor]==2.3.0.post1" "marimo==0.25.2"
 npm.cmd --prefix editor-web ci
 npm.cmd --prefix editor-web run build
+.\tools\sca-local.ps1 doctor
 .\tools\sca-local.ps1 edit examples\flange_plate
 ```
 
 脚本优先使用仓库中的 Python 代码。缺少原生扩展时，它从同版本 Windows wheel 复制扩展和运行库到源码目录。若改动 C++，请按仓库构建流程重新编译。改动前端后需要重新运行 build。编辑会写入工作区，保留示例原貌时请先复制整个示例目录。
+
+### 启动自检与故障排查
+
+`doctor` 无需密钥，不请求模型服务。成功时输出 JSON，`source` 应为 `src/simplecadapi/__init__.py`，`native` 显示 Windows 扩展，`assets` 列出首页引用的 JS 和 CSS。自检还会用本地内核创建 1 mm 立方体并核对体积。若首页缺失或引用的文件为空，重新执行上面的两条 npm 命令。未固定版本的环境实测会安装 marimo 0.26.1，运行时会提示缓存或源码位置可能异常。若自检的 `warnings` 提示版本不匹配，执行 `uv pip install marimo==0.25.2` 后再测。自检不能确认模型名称是否有效或供应商是否开通工具调用。
+
+若出现 `editor.direct_chat` 找不到，请使用上述脚本启动。直接运行测试时先执行 `$env:PYTHONPATH = (Resolve-Path src).Path`，然后使用 `.venv\Scripts\python.exe -m pytest`。运行测试还需要在虚拟环境安装 pytest。若原生扩展加载失败，核对 Python 3.12 和 wheel 版本，避免混用其他虚拟环境。
+
+### Windows 干净目录复测记录
+
+在 `5ebd5072` 的源码与本次启动脚本上，用独立虚拟环境和锁文件重新构建。测试使用 Python 3.12.13、marimo 0.25.2、Node 24.15.0、npm 11.12.1。以下记录省略了本机路径、端口和实例 ID。使用 `edit examples/flange_plate/flange_plate.py --no-browser` 启动后，实测返回如下。
+
+```text
+doctor ok=true sdk=2.3.0.post1 source=src/simplecadapi/__init__.py
+native=_native.cp312-win_amd64.pyd provider_contacted=false
+GET /                              200     1286 bytes
+GET /assets/index-CIa2VmtR.js      200  3074777 bytes
+GET /assets/index-De1_ed0x.css     200    60023 bytes
+GET /api/history                   200      111 bytes
+```
+
+资源名随前端构建变化。以上记录验证了本地服务和资源加载。真实模型建模需另外运行[五轮法兰测试](model-acceptance.zh-CN.md#五轮法兰回放)，不会在自检时产生模型费用。
 
 ## 试一次回溯与对比
 
@@ -36,11 +58,14 @@ npm.cmd --prefix editor-web run build
 
 ## 直连 DeepSeek 或兼容服务
 
-若供应商支持 OpenAI Responses 协议，可在 PowerShell 中运行以下命令。先按提示输入供应商确认的 HTTPS 地址，包含版本前缀，省略末尾的 `/responses`。随后在隐藏提示中输入新密钥。
+请先核对供应商的接口权限。普通问答请求 `/responses`。仅对 `api.deepseek.com`，若该端点返回 404 或 405，会自动改用 `/chat/completions`。本地 Agent 建模直接请求 `/chat/completions`，需要支持流式输出和工具调用。普通问答成功后，仍需单独测试建模。
+
+在 PowerShell 中输入服务商确认的 HTTPS 基础地址，按需保留 `/v1` 等前缀，省略具体端点。启动脚本会先运行离线自检，再在终端隐藏输入密钥。不要把密钥拼在地址里。
 
 ```powershell
 $base = Read-Host "HTTPS Base URL"
-.\tools\sca-local.ps1 edit examples\star_lamp\star_lamp.py --openai-base $base --model deepseek-flash
+$model = Read-Host "Model ID"
+.\tools\start-local-modeling.ps1 -Workspace examples\star_lamp -BaseUrl $base -Model $model
 ```
 
 桌面工作台从左到右依次是项目与会话、Agent 对话、作品展示。在左侧新建、搜索或置顶会话。中间输入消息后按 Enter 发送，Shift+Enter 换行。同一页面内切换对话保留各自的草稿。输入框的加号会插入文件名，模型直连时不会上传文件内容。
@@ -49,9 +74,11 @@ $base = Read-Host "HTTPS Base URL"
 
 在新会话中发送“请用一句话说明将法兰盘厚度从 10 mm 改到 12 mm 会如何影响体积”。回复统一署名「Agent」，输入框底部显示请求的模型 ID。供应商自行决定别名对应的后端。需要测试 HS 条目时，单独指定 `--model DeepSeek-V4.1-Flash-HS`。
 
-直连模式请求流式 Responses 输出。服务返回的思考摘要和正文分开显示，完成后过程区折叠。若服务只返回完整 JSON，正文会一次显示。点击「停止运行」会停止本页接收并恢复输入，服务商可能已产生费用。只有完整回复写入本地历史，后续请求只携带对话正文。云端 Agent 按平台提供的消息更新展示工具名称、状态和进度，无法展示平台未提供的过程。
+按终端给出的本机地址打开页面。若出现 404，先检查地址前缀以及是否重复填写端点。若普通问答可用但 Agent 请求报错，请确认所选模型支持流式工具调用。
 
-成功的对话以明文保存在工作区 `.sca-editor/chat/`，按服务地址和模型区分，同一工作区换密钥后仍可见。每轮发送本会话之前的消息和新输入。请勿输入敏感信息。可以关联版本，模型没有自动执行 CAD 或修改文件的权限。切换供应商时请重新启动编辑器。远程地址必须使用 HTTPS。本机代理也需确认上游链路已加密。
+普通问答请求流式 Responses 输出。服务返回的思考摘要和正文分开显示，完成后过程区折叠。若服务只返回完整 JSON，正文会一次显示。点击「停止运行」会停止本页接收并恢复输入，服务商可能已产生费用。只有完整回复写入本地历史，后续请求只携带对话正文。云端 Agent 按平台提供的消息更新展示工具名称、状态和进度，无法展示平台未提供的过程。
+
+成功的对话以明文保存在工作区 `.sca-editor/chat/`，按服务地址和模型区分，同一工作区换密钥后仍可见。每轮发送本会话之前的消息和新输入。请勿输入敏感信息。普通问答可关联版本。启用本地 Agent 建模后，模型可以通过工具读取、修改工作区文件和运行 CAD 代码，相关工具结果可能发送给供应商，请用可信的独立工作区测试。切换供应商时请重新启动编辑器。远程地址必须使用 HTTPS。本机代理也需确认上游链路已加密。
 
 ## 接入 PhySpaceAI
 

@@ -6,16 +6,9 @@ param(
 )
 
 $projectRoot = Split-Path -Parent $PSScriptRoot
-$pythonPath = Join-Path $projectRoot ".venv/Scripts/python.exe"
-if (-not (Test-Path -LiteralPath $pythonPath)) {
-    throw "Project Python environment not found: $pythonPath"
-}
+$launcher = Join-Path $PSScriptRoot 'sca-local.ps1'
 $workspacePath = if ([System.IO.Path]::IsPathRooted($Workspace)) { $Workspace } else { Join-Path $projectRoot $Workspace }
-$previousPythonPath = $env:PYTHONPATH
-try {
-    $env:PYTHONPATH = Join-Path $projectRoot "src"
-    if ($previousPythonPath) { $env:PYTHONPATH += [System.IO.Path]::PathSeparator + $previousPythonPath }
-    & $pythonPath -m simplecadapi.cli edit $workspacePath --openai-base $BaseUrl --model $Model --port $Port --no-browser
-} finally {
-    $env:PYTHONPATH = $previousPythonPath
-}
+& $launcher doctor --base $BaseUrl --model $Model
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+& $launcher edit $workspacePath --openai-base $BaseUrl --model $Model --port $Port --no-browser
+exit $LASTEXITCODE

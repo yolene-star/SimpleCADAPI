@@ -21,7 +21,12 @@ $oldPython = $env:PYTHONPATH
 try {
     $env:Path = "$bin;$oldPath"
     $env:PYTHONPATH = Join-Path $root 'src'
-    & $python -m simplecadapi.cli @args
+    if ($args.Count -gt 0 -and $args[0] -eq 'doctor') {
+        $options = @($args | Select-Object -Skip 1)
+        & $python (Join-Path $PSScriptRoot 'check_local.py') @options
+    } else {
+        & $python -m simplecadapi.cli @args
+    }
     $status = $LASTEXITCODE
 } finally {
     $env:Path = $oldPath
