@@ -108,14 +108,9 @@ def inspect_product(product, scene=None) -> dict:
     }
 
 
-def check(notebook: Path, output: Path, *, delivery=False) -> dict:
-    output.mkdir(parents=True, exist_ok=True)
-    run = run_notebook(notebook, editor_parameters=True, cache=not delivery)
-    scene = compile_preview(run.product)
-    report = inspect_product(run.product, scene)
-    package = output / "model.scadpkg"
-    step = output / "model.step"
-    scad.capture(run.definition, package)
+def export_checked_step(definition, report, step):
+    package = step.with_suffix(".scadpkg")
+    scad.capture(definition, package)
     scad.validate_product_package(scad.read_product_package(package))
     scad.exporter.step.export_product_package_to_step(data=package, output_path=step)
     readback = _native.import_step(step, require_valid=True)
@@ -128,12 +123,22 @@ def check(notebook: Path, output: Path, *, delivery=False) -> dict:
         raise ValueError(
             "STEP round trip changed the model bounds by more than 0.05 mm"
         )
+    return sum(volumes)
+
+
+def check(notebook: Path, output: Path, *, delivery=False) -> dict:
+    output.mkdir(parents=True, exist_ok=True)
+    run = run_notebook(notebook, editor_parameters=True, cache=not delivery)
+    scene = compile_preview(run.product)
+    report = inspect_product(run.product, scene)
+    step = output / "model.step"
+    step_volume = export_checked_step(run.definition, report, step)
     if delivery:
         from .delivery import audit
 
         report["delivery"] = audit(run, scene, output, _world_body)
     (output / "model.scapreview").write_bytes(encode_preview(scene))
-    return dict(ok=True, step_valid=True, step_volume=sum(volumes), **report)
+    return dict(ok=True, step_valid=True, step_volume=step_volume, **report)
 
 
 def _parts(product):

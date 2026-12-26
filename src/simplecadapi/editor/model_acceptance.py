@@ -338,7 +338,7 @@ def interference(scene, parts, *, pose=None, allowed=()):
         }
 
 
-def rebuild(path, targets):
+def rebuild(path, targets, *, step=None):
     from simplecadapi.runtime import run_notebook
     from simplecadapi.scene.presentation import motion_data
     from simplecadapi.scene.preview import compile_preview
@@ -356,6 +356,10 @@ def rebuild(path, targets):
                 if not any(n == target or n.startswith(target + "/") for n in ids):
                     raise ValueError("Missing motion target: " + target)
     geometry = inspect_product(run.product, scene)
+    if step is not None:
+        from simplecadapi.versioning.geometry import export_checked_step
+
+        export_checked_step(run.definition, geometry, step)
     poses = targets.pop("poses", [])
     allowed = {frozenset(pair) for pair in targets.pop("allowed", [])}
     if any(len(pair) != 2 or not pair.issubset(ids) for pair in allowed):
@@ -384,6 +388,7 @@ def rebuild(path, targets):
         "motion_joints": len((scene.motion or {}).get("joints", [])),
         "bounds": geometry["bounds"],
         "volume": geometry["volume"],
+        "step_valid": step is not None,
         "checks": checks,
     }
 

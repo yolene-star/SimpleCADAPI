@@ -14,6 +14,35 @@
 
 会话流的 done 仅表示回复结束。普通问答无需构建模型。修改 Python 源码后，需运行包含这些改动的入口。中间零件可以用 component_only=true 单独试跑，不能据此认定整机通过。系统按工作区内非隐藏 Python 文件计算摘要，同一工作区的其他 Python 文件发生变化也会要求重验。上次有效运行记录包含本轮的入口和版本摘要，恢复源码请使用设计历史。
 
+## 在隔离容器内运行 Agent 建模
+
+在 Windows 上启动 Docker Desktop 的 Linux 容器引擎，使用本仓库的 Python 3.12 虚拟环境、uv 和 Docker CLI。在仓库根目录执行以下命令。首次构建需要联网获取官方 Python 镜像和 Linux x86_64 依赖。更新验收程序或 SDK 源码后重新构建镜像。
+
+~~~powershell
+.venv\Scripts\python.exe tools/model-worker/build.py
+$base = Read-Host 'API base URL'
+$model = Read-Host 'Model ID'
+.\tools\start-local-modeling.ps1 -Isolated -Workspace examples\flange_plate -BaseUrl $base -Model $model
+~~~
+
+`-Isolated` 为本次启动设置 `SCA_AGENT_EXECUTION=docker`。运行时缺少镜像或 Docker 不可用会报错，不会回退到宿主执行。默认本地模式保留自动打开预览，使用子进程环境变量白名单，仍有当前用户的文件和网络权限，只用于可信代码。
+
+隔离模式只覆盖本地直连 Agent 的建模工具。模型请求仍由宿主发出。首次使用会话时复制工作区内非隐藏 Python 源码，最多 1024 个文件、合计 16 MiB。避免在工作区放入敏感源码。不会复制编辑器参数覆盖、非 Python 资源、虚拟环境或缓存。后续轮次从本会话最近验收通过的版本继续。要读取最新的外部编辑，请新建会话。
+
+每次运行通过标准输入传递源码和验收目标，不挂载宿主目录或 Docker 套接字。容器使用 UID 65534、只读根文件系统、独立临时空间和禁用外部网络的配置。限制为 2 个 CPU、3 GiB 内存、64 个进程或线程、512 MiB 临时空间、48 MiB 合并输出和 32 MiB STEP。单次容器执行上限 180 秒，超时后强制清理命名容器。失败和重试耗尽时保留此前验收成功的交付。
+
+验收记录的 `directory` 指向工作区内 `.sca-editor/isolated/<会话摘要>/<任务ID>/`，`entry` 和 `step` 均相对于该目录。检查 STEP 可用 `step_sha256` 复核文件摘要。容器内会重开 STEP 并比对实体数、总体积和边界。隔离模式不会让编辑器在宿主上自动重新执行模型。手动打开源码、设计历史复验及交付 ZIP 复验仍会在宿主上执行 Python，仅用于可信文件。容器限制代码的访问范围，无法保证恶意程序不会伪造其自身输出。
+
+### 复测隔离边界
+
+~~~powershell
+$env:PYTHONPATH = (Resolve-Path src).Path
+$env:SCA_TEST_DOCKER = '1'
+.venv\Scripts\python.exe -m pytest -q test/test_model_worker.py
+~~~
+
+测试由脚本提供模型回复，使用真实容器和 SCA。包括白名单、工作区快照、供应商重试耗尽、写入只读路径、宿主测试文件隔离、网络连接失败、合法建模及 STEP 回读、错误修改回滚和超时清理。未设置测试开关时跳过需要 Docker 的用例。
+
 ## 单次任务的日志与评分证据
 
 开启本地 Agent 后，每次发送对应一个任务 ID。日志按事件追加到工作区的 `.sca-editor/tasks/<任务ID>.jsonl`。同一会话可以按 thread 找回多轮，每次调用按 call_id、文件相对路径和 SHA-256 摘要追溯。模型请求按实际尝试逐条计时，重试保留原失败记录。工具记录保留脱敏后的完整输入、输出，聊天展示仍有 2000 字符摘要限制。日志不保存模型思考过程或整段聊天历史。

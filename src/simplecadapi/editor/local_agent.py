@@ -8,7 +8,9 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 import time
+import uuid
 from pathlib import Path
 
 from .flange_edits import flange_request
@@ -163,25 +165,30 @@ class LocalTools:
             if arguments.get("interference") is True or poses:
                 targets["interference"] = True
             revision = source_revision(self.root)
-            env = os.environ.copy()
-            env["PYTHONIOENCODING"] = "utf-8"
-            sdk = str(Path(__file__).resolve().parents[2])
-            env["PYTHONPATH"] = os.pathsep.join(
-                filter(None, (sdk, env.get("PYTHONPATH")))
-            )
-            result = subprocess.run(
-                [sys.executable, "-c", script, str(path)],
-                cwd=self.root,
-                env=env,
-                check=False,
-                input=json.dumps(targets),
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                timeout=180,
-                creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
-            )
+            from . import model_worker
+
+            mode = os.environ.get("SCA_AGENT_EXECUTION", "local")
+            step = None
+            if mode == "docker":
+                try:
+                    result, step = model_worker.execute(self.root, path, targets)
+                except (TimeoutError, subprocess.TimeoutExpired) as error:
+                    return {"ok": False, "code": "WORKER_TIMEOUT", "error": str(error)}
+                except (OSError, RuntimeError) as error:
+                    return {"ok": False, "code": "WORKER_FAILED", "error": str(error)}
+            elif mode == "local":
+                with tempfile.TemporaryDirectory() as tmp:
+                    env = model_worker.environment(tmp)
+                    env["PYTHONPATH"] = str(Path(__file__).resolve().parents[2])
+                    result = subprocess.run(
+                        [sys.executable, "-c", script, str(path)],
+                        cwd=self.root, env=env, check=False, input=json.dumps(targets),
+                        capture_output=True, text=True, encoding="utf-8",
+                        errors="replace", timeout=180,
+                        creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
+                    )
+            else:
+                raise ValueError("Unknown SCA_AGENT_EXECUTION mode")
             if result.returncode:
                 self.run_error = result.stderr + result.stdout
                 return {"ok": False, "error": self.run_error[-12000:]}
@@ -204,7 +211,17 @@ class LocalTools:
             if not component and self.changed.difference(report["sources"]):
                 return {"ok": False, "error": "Entry does not include all edited Python files",
                         "missing": sorted(self.changed.difference(report["sources"]))}
-            if self.on_model and not component:
+            if step is not None and not component:
+                from ..versioning.store import atomic_write
+
+                folder = self.root / ".accepted" / revision
+                if folder.resolve() != folder:
+                    raise ValueError("Linked output directory")
+                artifact = folder / (uuid.uuid4().hex + ".step")
+                atomic_write(artifact, step)
+                report["step"] = artifact.relative_to(self.root).as_posix()
+                report["step_sha256"] = hashlib.sha256(step).hexdigest()
+            if mode == "local" and self.on_model and not component:
                 self.on_model(str(path.relative_to(self.root)))
             return {
                 "ok": True,
@@ -360,6 +377,8 @@ class ModelOutcome:
                 revision=good["revision"],
                 checks=good["report"]["checks"],
             )
+        if not reason and "step" in good["report"]:
+            evidence.update(step=good["report"]["step"], step_sha256=good["report"]["step_sha256"])
         if not reason and "flange" in tools.targets:
             evidence["flange"] = dict(tools.targets["flange"])
             evidence["flange"].setdefault(
@@ -402,13 +421,15 @@ class ModelOutcome:
             "pose" in c for c in self.failure_details.get("failures", [])
         ):
             text += " 干涉仅覆盖已记录的姿态，未验证连续运动。"
+        if not reason and "step" in evidence:
+            text += " 已在隔离环境重开 STEP，交付路径见验收记录。"
         if not reason and reply:
             text += "\n\n" + reply
         yield {"text": text + "\n"}
 
 
-def generate(client, rows, text, *, trace=None):
-    tools = LocalTools(client.root, client.on_model, prompt=text)
+def generate(client, rows, text, *, trace=None, stage=None):
+    tools = LocalTools(stage or client.root, client.on_model, prompt=text)
     spec = plate_request(rows, text)
     if spec:
         yield {

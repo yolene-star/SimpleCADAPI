@@ -3,6 +3,7 @@
 import getpass
 import hashlib
 import json
+import os
 import socket
 import sqlite3
 import ssl
@@ -247,7 +248,12 @@ class DirectChat:
                 from .local_agent import generate
                 from .task_trace import Trace, traced
                 trace = Trace(self, key, mid, text)
-                chunks = traced(generate(self, rows, text, trace=trace), trace)
+                if os.environ.get("SCA_AGENT_EXECUTION") == "docker":
+                    from .model_worker import isolated_turn
+                    chunks = isolated_turn(self, key, trace, rows, text)
+                else:
+                    chunks = generate(self, rows, text, trace=trace)
+                chunks = traced(chunks, trace)
             else:
                 chunks = self._generate(rows, text)
             for chunk in chunks:
