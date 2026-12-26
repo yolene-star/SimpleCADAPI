@@ -22,6 +22,21 @@ def configure(subparsers):
     version = subparsers.add_parser(
         "version", help="Save, annotate, restore or compare CAD models"
     ).add_subparsers(required=True)
+    deliver = version.add_parser(
+        "deliver", help="Rebuild a trusted saved revision into a new ZIP"
+    )
+    deliver.add_argument("id")
+    deliver.add_argument("--workspace", type=Path, default=Path.cwd())
+    deliver.add_argument(
+        "--notebook", required=True, help="Workspace-relative entry path"
+    )
+    deliver.add_argument("--out", type=Path, required=True)
+    verify = version.add_parser(
+        "verify", help="Execute trusted ZIP sources and compare the supplied STEP"
+    )
+    verify.add_argument("archive", type=Path)
+    for command in (deliver, verify):
+        command.set_defaults(handler=_delivery, printer=_print_json)
     save = bind(version.add_parser("save"), "history/save")
     save.add_argument("--name", required=True)
     restore = bind(version.add_parser("restore"), "history/restore")
@@ -92,3 +107,13 @@ def _execute(args):
     report = _call(url, "/api/" + route, body, timeout=620)
     report["editor"] = {"instance": instance, "workspace": str(root), "url": url}
     return report, 1 if "error" in report or report.get("confirmFiles") else 0
+
+
+def _delivery(args):
+    from .delivery import export, verify
+    from .store import Store
+
+    if hasattr(args, "archive"):
+        return verify(args.archive), 0
+    store = Store(args.workspace, Path(args.notebook).as_posix())
+    return export(store, args.id, args.out), 0

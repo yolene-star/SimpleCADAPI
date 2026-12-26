@@ -84,6 +84,8 @@ def worker(root, *args):
         + os.pathsep
         + env.get("PYTHONPATH", "")
     )
+    if args[0] == "delivery":
+        env["PYTHONPATH"] = str(Path(__file__).resolve().parents[2])
     env["PYTHONUTF8"] = "1"
     # Prefetch workers inherit cwd. On Windows a lingering worker pins the
     # staging directory after the geometry process exits.

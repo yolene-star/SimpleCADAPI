@@ -43,14 +43,22 @@ def _volume(body) -> float:
     return volume
 
 
-def _world_bounds(body, placement) -> list[float]:
+def _world_body(body, placement):
     # Axis-aligned bounds of a rotated local bounding box may overestimate a
     # curved part. Transform the shape before measuring it.
     axes = (placement.x_axis, placement.y_axis, placement.z_axis)
     if axes == ((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0)):
-        return [v + placement.origin[i % 3] for i, v in enumerate(body._bounds())]
+        return (
+            scad.translate_shape(body, placement.origin)
+            if any(placement.origin)
+            else body
+        )
     matrix = [list(row) for row in zip(*axes, placement.origin)]
-    return list(scad.transform_rsolid(body, [*matrix, [0.0, 0.0, 0.0, 1.0]])._bounds())
+    return scad.transform_rsolid(body, [*matrix, [0.0, 0.0, 0.0, 1.0]])
+
+
+def _world_bounds(body, placement) -> list[float]:
+    return list(_world_body(body, placement)._bounds())
 
 
 def inspect_product(product, scene=None) -> dict:
@@ -100,9 +108,9 @@ def inspect_product(product, scene=None) -> dict:
     }
 
 
-def check(notebook: Path, output: Path) -> dict:
+def check(notebook: Path, output: Path, *, delivery=False) -> dict:
     output.mkdir(parents=True, exist_ok=True)
-    run = run_notebook(notebook, editor_parameters=True)
+    run = run_notebook(notebook, editor_parameters=True, cache=not delivery)
     scene = compile_preview(run.product)
     report = inspect_product(run.product, scene)
     package = output / "model.scadpkg"
@@ -120,6 +128,10 @@ def check(notebook: Path, output: Path) -> dict:
         raise ValueError(
             "STEP round trip changed the model bounds by more than 0.05 mm"
         )
+    if delivery:
+        from .delivery import audit
+
+        report["delivery"] = audit(run, scene, output, _world_body)
     (output / "model.scapreview").write_bytes(encode_preview(scene))
     return dict(ok=True, step_valid=True, step_volume=sum(volumes), **report)
 
@@ -234,17 +246,20 @@ def main() -> int:
     commands = parser.add_subparsers(dest="command", required=True)
     checker = commands.add_parser("check")
     checker.add_argument("notebook", type=Path)
+    commands.add_parser("delivery").add_argument("notebook", type=Path)
     comparer = commands.add_parser("compare")
     comparer.add_argument("left", type=Path)
     comparer.add_argument("right", type=Path)
-    for command in (checker, comparer):
+    for command in commands.choices.values():
         command.add_argument("output", type=Path)
     args = parser.parse_args()
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=True)
     try:
-        if args.command == "check":
-            result = check(args.notebook.resolve(), output)
+        if args.command in ("check", "delivery"):
+            result = check(
+                args.notebook.resolve(), output, delivery=args.command == "delivery"
+            )
         else:
             result = compare(args.left.resolve(), args.right.resolve(), output)
         payload = json.dumps(result, allow_nan=False)
