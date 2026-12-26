@@ -1,8 +1,7 @@
 """Planar four-bar linkage dimensions.
 
-The linkage closes when the crank, coupler, rocker, and ground span share a
-common plane and the four revolute axes are parallel to Z. Crank and rocker
-pivot on the ground span; the coupler joins their tips.
+The joint frames share an XY datum. The bars occupy parallel layers along Z.
+Crank and rocker pivot on the ground span; the coupler joins their tips.
 
 Bar set (Grashof crank-rocker, mm):
 

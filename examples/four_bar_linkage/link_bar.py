@@ -22,10 +22,10 @@ import marimo
 app = marimo.App()
 
 with app.setup:
+    from dimensions import BAR_THICKNESS, EYE_OUTER_RADIUS, PIVOT_BORE_RADIUS
+
     import simplecadapi as scad
     from simplecadapi import ql
-
-    from dimensions import BAR_THICKNESS, EYE_OUTER_RADIUS, PIVOT_BORE_RADIUS
 
     # I-beam section: flanges top and bottom, a thin mid web between them.
     FLANGE_HALF_WIDTH = EYE_OUTER_RADIUS * 0.55
@@ -140,7 +140,14 @@ def _(CENTER_DISTANCE, LIGHTENING_HOLES, bearing_bores):
 
 
 @app.cell
-def _(CENTER_DISTANCE, lightening_holes):
+def _():
+    # ---- params: axial placement ----
+    BODY_Z = 0.0
+    return (BODY_Z,)
+
+
+@app.cell
+def _(BODY_Z, CENTER_DISTANCE, lightening_holes):
     _part_id = scad.notebook_id()
     _steel = scad.make_material_rmaterial(
         material_id="linkage_steel",
@@ -149,7 +156,9 @@ def _(CENTER_DISTANCE, lightening_holes):
         density_unit="kg/mm^3",
         color=(0.65, 0.65, 0.68),
     )
-    _body = scad.apply_tag(shape=lightening_holes, tag=f"role.link_bar.{_part_id}")
+    # Keep joint frames on the common datum; offset only the manufactured body.
+    _layer = scad.translate_shape(lightening_holes, vector=(0.0, 0.0, BODY_Z))
+    _body = scad.apply_tag(shape=_layer, tag=f"role.link_bar.{_part_id}")
     _part = scad.make_part_rpart(part_id=_part_id, body=_body, name=_part_id.replace("_", " "))
     _part = scad.assign_material_rpart(part=_part, material=_steel)
     for _connector_id, _x in (("pivot_a", 0.0), ("pivot_b", CENTER_DISTANCE)):

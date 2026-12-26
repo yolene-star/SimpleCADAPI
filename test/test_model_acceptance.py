@@ -265,6 +265,12 @@ def test_four_bar_rest_pose(tmp_path):
     folder = Path(__file__).parents[1] / "examples/four_bar_linkage"
     for file in folder.glob("*.py"):
         copy(file, tmp_path)
+    # Use a separate directory for the legacy pose so both notebooks rebuild independently.
+    path = tmp_path / "four_bar_linkage.py"
+    original = path.read_text(encoding="utf8")
+    path.write_text(
+        original.replace("LAYER_PITCH = 4.3", "LAYER_PITCH = 0.0"), encoding="utf8"
+    )
     result = LocalTools(tmp_path, prompt="检查四杆机构装配干涉").execute(
         "run_model", {"path": "four_bar_linkage.py"}
     )
@@ -276,12 +282,122 @@ def test_four_bar_rest_pose(tmp_path):
     rods = {
         pair for pair in pairs if not any(name.startswith("bolt_") for name in pair)
     }
-    assert len(rods) == 5
+    assert len(rods) == 5, result
     assert len(pairs) - len(rods) == 9
     assert pairs[frozenset(["ground", "crank"])] == pytest.approx(452.543, abs=0.001)
+
+
+def test_layered_linkage_geometry(tmp_path):
+    from shutil import copy
+
+    from simplecadapi.editor.model_acceptance import _cylinders, interference
+    from simplecadapi.runtime import run_notebook
+    from simplecadapi.scene.preview import compile_preview
+    from simplecadapi.versioning.geometry import check, inspect_product
+
+    folder = Path(__file__).parents[1] / "examples/four_bar_linkage"
+    for file in folder.glob("*.py"):
+        copy(file, tmp_path)
+    path = tmp_path / "four_bar_linkage.py"
+    model = run_notebook(path).product
+    scene = compile_preview(model)
+    geometry = inspect_product(model, scene)
+    assert len(geometry["parts"]) == 8
+    assert all(pair["ok"] for pair in interference(scene, geometry["parts"]))
+    nodes = {n.node_id.split("/")[-1]: n for n in scene.nodes}
+
+    def centers(key, diameter, inner):
+        node = nodes[key]
+        p = node.placement
+        return [
+            tuple(p.origin[i] + p.x_axis[i] * x + p.y_axis[i] * y for i in (0, 1))
+            for x, y, d, inside, _ in _cylinders(scene.solids[node.part_key])
+            if inside == inner and abs(d - diameter) < 1e-6
+        ]
+
+    for rod, a, b, spacing in [
+        ("ground", "a", "d", 40),
+        ("crank", "a", "b", 20),
+        ("coupler", "b", "c", 50),
+        ("rocker", "d", "c", 35),
+    ]:
+        holes = centers(rod, 4.1, True)
+        assert len(holes) == 2
+        assert math.dist(*holes) == pytest.approx(spacing)
+        for pivot in (a, b):
+            (pin,) = centers("bolt_" + pivot, 4, False)
+            assert min(math.dist(pin, h) for h in holes) < 1e-5
+    assert check(path, tmp_path / "export")["step_valid"]
 
 
 def test_no_tools_cannot_claim_to_have_built_flange(tmp_path):
     parts = conversation(tmp_path, PROMPT, reply(text="已生成法兰盘"))
     assert outcome(parts)["status"] == "failed"
     assert "已生成" not in parts[0]["content"]["text"]
+
+
+def test_pose_and_explicit_fit():
+    from simplecadapi.editor.model_acceptance import interference
+    from simplecadapi.scene.presentation import set_inspection_motion
+    from simplecadapi.scene.preview import compile_preview
+    from simplecadapi.versioning.geometry import inspect_product
+
+    cube = scad.make_part_rpart("cube", scad.make_box_rsolid(10, 10, 10))
+    assembly = scad.make_assembly_rassembly("pair")
+    assembly = scad.add_component_rassembly(
+        assembly, cube, "fixed", scad.identity_placement_rplacement()
+    )
+    assembly = scad.ground_component_rassembly(assembly, "fixed")
+    assembly = scad.add_component_rassembly(
+        assembly, cube, "slide", scad.make_placement_rplacement((12, 0, 0))
+    )
+    set_inspection_motion(
+        assembly,
+        [
+            {
+                "id": "x",
+                "kind": "prismatic",
+                "min": 0,
+                "rest": 0,
+                "max": 4,
+                "axis": [-1, 0, 0],
+                "targets": ["node/pair/slide"],
+            }
+        ],
+    )
+    scene = compile_preview(assembly)
+    parts = inspect_product(assembly, scene)["parts"]
+    results = [next(interference(scene, parts, pose={"x": x})) for x in (0, 2, 3)]
+    assert [r["relation"] for r in results] == ["clear", "contact", "overlap"]
+    assert results[-1]["actual"] == pytest.approx(100)
+    allowed = requirements("允许过盈(node/pair/fixed,node/pair/slide)")["allowed"]
+    result = next(
+        interference(scene, parts, pose={"x": 3}, allowed={frozenset(allowed[0])})
+    )
+    assert result["relation"] == "allowed_fit" and result["ok"]
+    with pytest.raises(ValueError, match="out-of-range"):
+        list(interference(scene, parts, pose={"x": 5}))
+
+
+def test_parent_rotation_moves_child_slide():
+    from simplecadapi.editor.inspection_motion import joint_matrix
+
+    joints = [
+        {
+            "id": "turn",
+            "kind": "revolute",
+            "axis": [0, 0, 1],
+            "origin": [1, 0, 0],
+            "targets": ["node/arm"],
+            "rest": 0,
+        },
+        {
+            "id": "slide",
+            "kind": "prismatic",
+            "axis": [1, 0, 0],
+            "targets": ["node/arm/tip"],
+            "rest": 1,
+        },
+    ]
+    matrix = joint_matrix("node/arm/tip", joints, {"turn": 90, "slide": 3})
+    assert matrix @ [1, 0, 0, 1] == pytest.approx([1, 2, 0, 1])

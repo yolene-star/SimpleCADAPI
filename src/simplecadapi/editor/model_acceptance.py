@@ -69,6 +69,11 @@ def requirements(text):
             raise ValueError("Invalid tolerance")
     if re.search(r"干涉|碰撞|穿插|interference|collision", text, re.IGNORECASE):
         targets["interference"] = True
+    allowed = re.findall(
+        r"允许过盈[（(]\s*(node/[^,，\s]+)\s*[,，]\s*(node/[^)）\s]+)\s*[)）]", text
+    )
+    if allowed:
+        targets.update(interference=True, allowed=allowed)
     return targets
 
 
@@ -129,6 +134,49 @@ def measure(product, bounds, targets):
             )
         )
 
+    if "plate" in targets:
+        spec = targets["plate"]
+        for i, key in enumerate(("length", "width", "thickness")):
+            check(key, bounds[i + 3] - bounds[i], spec[key])
+        if not isinstance(product, scad.Part):
+            check("plate", None, 1, reason="Expected one plate")
+            return results
+        holes = [
+            (x, y, d, through)
+            for x, y, d, inner, through in _cylinders(product.body)
+            if inner
+        ]
+        check("count", len(holes), spec["count"], 0)
+        cx, cy = ((bounds[i] + bounds[i + 3]) / 2 for i in (0, 1))
+        centers = [(cx, cy)]
+        if spec["count"] == 4:
+            centers = [
+                (
+                    cx + sx * (spec["length"] / 2 - spec["edge"]),
+                    cy + sy * (spec["width"] / 2 - spec["edge"]),
+                )
+                for sx in (-1, 1)
+                for sy in (-1, 1)
+            ]
+        for x, y in centers:
+            nearest = min(
+                holes, key=lambda h: math.hypot(x - h[0], y - h[1]), default=None
+            )
+            if not nearest:
+                check("position", None, 0, center=[x, y])
+                continue
+            holes.remove(nearest)
+            hx, hy, d, through = nearest
+            check(
+                "position",
+                math.hypot(hx - x, hy - y),
+                0,
+                center=[x, y],
+                measured_center=[hx, hy],
+            )
+            check("hole_diameter", d, spec["hole"], center=[hx, hy])
+            check("through", int(through), 1, 0, center=[hx, hy])
+        return results
     if "height" in targets:
         check("height", bounds[5] - bounds[2], targets["height"])
     features = targets.keys() - {"height", "tolerance"}
@@ -176,14 +224,19 @@ def measure(product, bounds, targets):
     return results
 
 
-def interference(scene, parts):
-    """Static B-rep check. Contact is allowed. Each node ID names an occurrence."""
+def interference(scene, parts, *, pose=None, allowed=()):
+    """Evaluate contacts at rest or at one explicitly specified pose."""
     from itertools import combinations
 
     import simplecadapi as scad
     from simplecadapi._cpp._native import _occt as occ
+    from simplecadapi.editor.inspection_motion import joint_matrix, validate_pose
+    from simplecadapi.scene.presentation import motion_data
     from simplecadapi.versioning.geometry import _solids, _volume
 
+    if pose is not None:
+        joints = motion_data(scene.motion)["joints"] if scene.motion else []
+        validate_pose(joints, pose)
     nodes = {node.node_id: node for node in scene.nodes}
     bodies = {}
 
@@ -193,15 +246,22 @@ def interference(scene, parts):
             p = node.placement
             rows = zip(p.x_axis, p.y_axis, p.z_axis, p.origin)
             matrix = [list(row) for row in rows] + [[0.0, 0.0, 0.0, 1.0]]
+            if pose:
+                matrix = (joint_matrix(key, joints, pose) @ matrix).tolist()
             bodies[key] = scad.transform_rsolid(scene.solids[node.part_key], matrix)
         return bodies[key]._native_wrapped
 
+    if pose:
+        for part in parts:
+            world(part["id"])
+        parts = [dict(part, bounds=bodies[part["id"]]._bounds()) for part in parts]
     if len(parts) < 2:
         yield {
             "feature": "interference",
             "actual": None,
             "expected": 0,
             "ok": False,
+            "pose": pose or "current",
             "reason": "Requires multiple occurrences",
         }
         return
@@ -221,12 +281,13 @@ def interference(scene, parts):
                 "actual": None,
                 "expected": 0,
                 "ok": False,
+                "pose": pose or "current",
                 "reason": "Boolean failed",
             }
             continue
         volume = sum(_volume(body) for body in _solids(common.Shape()))
         if volume > 1e-6:
-            relation = "overlap"
+            relation = "allowed_fit" if frozenset(pair) in allowed else "overlap"
         else:
             distance = occ.BRepExtrema_DistShapeShape(left, right)
             if not distance.IsDone():
@@ -241,13 +302,13 @@ def interference(scene, parts):
             "deviation": volume,
             "tolerance": 1e-6,
             "relation": relation,
-            "pose": "current",
+            "pose": pose or "current",
             "ok": relation != "overlap",
         }
     if not candidates:
         yield {
             "feature": "interference",
-            "pose": "current",
+            "pose": pose or "current",
             "relation": "clear",
             "actual": 0,
             "expected": 0,
@@ -256,12 +317,12 @@ def interference(scene, parts):
 
 
 def rebuild(path, targets):
-    targets = targets.copy()
     from simplecadapi.runtime import run_notebook
     from simplecadapi.scene.presentation import motion_data
     from simplecadapi.scene.preview import compile_preview
     from simplecadapi.versioning.geometry import inspect_product
 
+    targets = targets.copy()
     run = run_notebook(path, timeout=150)
     scene = compile_preview(run.product)
     ids = [node.node_id for node in scene.nodes]
@@ -273,10 +334,17 @@ def rebuild(path, targets):
                 if not any(n == target or n.startswith(target + "/") for n in ids):
                     raise ValueError("Missing motion target: " + target)
     geometry = inspect_product(run.product, scene)
+    poses = targets.pop("poses", [])
+    allowed = {frozenset(pair) for pair in targets.pop("allowed", [])}
+    if any(len(pair) != 2 or not pair.issubset(ids) for pair in allowed):
+        raise ValueError("Allowed fit requires two distinct existing node IDs")
     inspect_pairs = targets.pop("interference", False)
     checks = measure(run.product, geometry["bounds"], targets)
     if inspect_pairs:
-        checks.extend(interference(scene, geometry["parts"]))
+        for pose in [None, *poses]:
+            checks.extend(
+                interference(scene, geometry["parts"], pose=pose, allowed=allowed)
+            )
 
     root = Path.cwd()
     sources = sorted(

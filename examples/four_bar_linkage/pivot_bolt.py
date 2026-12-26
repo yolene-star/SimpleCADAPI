@@ -20,14 +20,14 @@ app = marimo.App()
 with app.setup:
     import math
 
-    import simplecadapi as scad
-
     from dimensions import (
         PIVOT_BOLT_HEAD_RADIUS,
         PIVOT_BOLT_HEAD_THICKNESS,
         PIVOT_BOLT_SHAFT_RADIUS,
         PIVOT_BOLT_SHANK_LENGTH,
     )
+
+    import simplecadapi as scad
 
 
 @app.cell
@@ -77,7 +77,14 @@ def _(SHANK_LENGTH, hex_head):
 
 
 @app.cell
-def _(shank):
+def _():
+    # ---- params: axial placement ----
+    HEAD_Z = 0.0
+    return (HEAD_Z,)
+
+
+@app.cell
+def _(HEAD_Z, shank):
     _steel = scad.make_material_rmaterial(
         material_id="bolt_steel",
         name="Bolt steel",
@@ -85,10 +92,11 @@ def _(shank):
         density_unit="kg/mm^3",
         color=(0.25, 0.27, 0.30),
     )
-    _body = scad.apply_tag(shape=shank, tag="role.pivot_bolt")
-    _part = scad.make_part_rpart(part_id="pivot_bolt", body=_body, name="pivot bolt")
+    _pin = scad.translate_shape(shank, vector=(0.0, 0.0, HEAD_Z))
+    _body = scad.apply_tag(shape=_pin, tag="role.pivot_bolt")
+    _part = scad.make_part_rpart(part_id=scad.notebook_id(), body=_body, name="pivot bolt")
     _part = scad.assign_material_rpart(part=_part, material=_steel)
-    # The axis connector sits at the head center.
+    # The axis connector stays on the common joint datum.
     pivot_bolt = scad.add_connector_rpart(
         part=_part,
         connector=scad.make_placement_connector_rconnector(

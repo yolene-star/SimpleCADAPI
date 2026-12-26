@@ -12,6 +12,7 @@ from pathlib import Path
 
 from .model_acceptance import requirements
 from .physpace import CloudError
+from .plate_requirements import plate_request, question
 
 
 def _tool(name, description, properties, required=()):
@@ -31,6 +32,8 @@ TOOLS = [
     _tool("run_model", "Execute a project notebook, validate its product and motion targets, and open the successful result in the editor.",
           {"path": {"type": "string"},
            "interference": {"type": "boolean", "description": "Check assembly solid overlaps at the current pose."},
+           "poses": {"type": "array", "maxItems": 8, "items": {"type":"object","additionalProperties":{"type":"number"}},
+                     "description":"Extra interference samples by motion joint ID, in degrees or mm. Omitted joints stay at rest."},
            "component_only": {"type": "boolean",
            "description": "True for an intermediate component. Skips whole-model dimensions and cannot verify final delivery."}}, ["path"]),
 ]
@@ -149,7 +152,12 @@ class LocalTools:
             if not isinstance(component, bool):
                 raise TypeError("component_only must be a boolean")
             targets = {} if component else self.targets.copy()
-            if arguments.get("interference") is True:
+            poses = arguments.get("poses", [])
+            if not isinstance(poses, list) or len(poses) > 8:
+                raise ValueError("Expected up to 8 joint poses")
+            if poses:
+                targets["poses"] = poses
+            if arguments.get("interference") is True or poses:
                 targets["interference"] = True
             revision = source_revision(self.root)
             env = os.environ.copy()
@@ -323,7 +331,7 @@ class ModelOutcome:
                 reply,
                 re.IGNORECASE,
             )
-            if not (requested and claimed):
+            if not ((requested or "plate" in tools.targets) and claimed):
                 yield {"text": reply + "\n"}
                 return
             self.failure = "本轮没有运行模型。"
@@ -353,7 +361,7 @@ class ModelOutcome:
                 if failures:
                     first = failures[0]
                     if first.get("pair") and first["actual"] is not None:
-                        reason += f" 当前姿态下有 {len(failures)} 项未通过。{' 与 '.join(first['pair'])} 重叠 {first['actual']:.3f} mm³。"
+                        reason += f" 有 {len(failures)} 项未通过。姿态 {first.get('pose')} 下，{' 与 '.join(first['pair'])} 重叠 {first['actual']:.3f} mm³。"
                     elif first["actual"] is None or first["expected"] is None:
                         reason += f" {first['feature']} 缺少明确目标或无法测量。"
                     else:
@@ -376,8 +384,10 @@ class ModelOutcome:
                 ensure_ascii=False,
             )
         }
-        if good and any(c.get("pose") == "current" for c in good["report"]["checks"]):
-            text += " 干涉仅检查当前姿态。"
+        if (good and any("pose" in c for c in good["report"]["checks"])) or any(
+            "pose" in c for c in self.failure_details.get("failures", [])
+        ):
+            text += " 干涉仅覆盖已记录的姿态，未验证连续运动。"
         if not reason and reply:
             text += "\n\n" + reply
         yield {"text": text + "\n"}
@@ -385,6 +395,32 @@ class ModelOutcome:
 
 def generate(client, rows, text):
     tools = LocalTools(client.root, client.on_model, prompt=text)
+    spec = plate_request(rows, text)
+    if spec:
+        yield {
+            "tool": json.dumps(
+                {
+                    "name": "plate_requirements",
+                    "state": "completed",
+                    "text": json.dumps(spec, ensure_ascii=False),
+                }
+            )
+        }
+        if not spec["ready"]:
+            yield {"text": question(spec) + "\n"}
+            return
+        plate = dict(spec["confirmed_mm"], count=spec["count"])
+        tools.targets = {
+            k: v
+            for k, v in tools.targets.items()
+            if k in ("interference", "tolerance", "allowed")
+        }
+        tools.targets["plate"] = plate
+        text += (
+            "\n已确认矩形板参数（mm），长沿 X、宽沿 Y、厚沿 Z。"
+            "一个孔居中，四孔按四角对称布置，edge 为孔心到相邻两边的距离。"
+            + json.dumps(plate)
+        )
     outcome = ModelOutcome()
     messages = [{"role": "system", "content": INSTRUCTIONS}]
     messages += [

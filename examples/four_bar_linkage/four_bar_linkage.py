@@ -29,9 +29,8 @@ app = marimo.App()
 with app.setup:
     import math
 
-    import simplecadapi as scad
-
     from dimensions import (
+        BAR_THICKNESS,
         CLOSURE_ANGLE_LIMIT,
         COUPLER_ASSEMBLED_ANGLE_DEG,
         COUPLER_LENGTH,
@@ -40,10 +39,13 @@ with app.setup:
         CRANK_PIVOT,
         CRANK_TIP,
         GROUND_LENGTH,
+        PIVOT_BOLT_HEAD_THICKNESS,
         ROCKER_ASSEMBLED_ANGLE_DEG,
         ROCKER_LENGTH,
         ROCKER_PIVOT,
     )
+
+    import simplecadapi as scad
 
 
 @app.function
@@ -64,12 +66,29 @@ def bar_placement(origin: tuple[float, float], angle_deg: float) -> scad.Placeme
 
 @app.cell
 def _():
+    # ---- params: axial clearance in mm ----
+    LAYER_PITCH = 4.3
+    return (LAYER_PITCH,)
+
+
+@app.cell
+def _(LAYER_PITCH):
+    # Three layers leave 0.3 mm between adjacent bars. Zero reproduces the
+    # original coplanar interference for regression checks.
     ground_span = scad.use("link_bar.py", id="ground_span", CENTER_DISTANCE=GROUND_LENGTH)
-    crank = scad.use("link_bar.py", id="crank", CENTER_DISTANCE=CRANK_LENGTH)
-    coupler = scad.use("link_bar.py", id="coupler", CENTER_DISTANCE=COUPLER_LENGTH)
-    rocker = scad.use("link_bar.py", id="rocker", CENTER_DISTANCE=ROCKER_LENGTH)
-    pivot_bolt = scad.use("pivot_bolt.py")
-    return coupler, crank, ground_span, pivot_bolt, rocker
+    crank = scad.use("link_bar.py", id="crank", CENTER_DISTANCE=CRANK_LENGTH, BODY_Z=LAYER_PITCH)
+    coupler = scad.use("link_bar.py", id="coupler", CENTER_DISTANCE=COUPLER_LENGTH, BODY_Z=2 * LAYER_PITCH)
+    rocker = scad.use("link_bar.py", id="rocker", CENTER_DISTANCE=ROCKER_LENGTH, BODY_Z=LAYER_PITCH)
+    if LAYER_PITCH:
+        # Head underside seats on the upper bar. The pin extends 0.1 mm
+        # below its lower bar without entering the next layer.
+        _head = LAYER_PITCH + BAR_THICKNESS / 2 + PIVOT_BOLT_HEAD_THICKNESS
+        _length = _head + BAR_THICKNESS / 2 + 0.1
+    else:
+        _head, _length = 0.0, 11.0
+    lower_pin = scad.use("pivot_bolt.py", id="lower_pin", HEAD_Z=_head, SHANK_LENGTH=_length)
+    upper_pin = scad.use("pivot_bolt.py", id="upper_pin", HEAD_Z=_head + LAYER_PITCH, SHANK_LENGTH=_length)
+    return coupler, crank, ground_span, lower_pin, upper_pin, rocker
 
 
 @app.cell
@@ -98,7 +117,7 @@ def _(coupler, crank, ground_span, rocker):
 
 
 @app.cell
-def _(linkage_bars, pivot_bolt):
+def _(linkage_bars, lower_pin, upper_pin):
     # One bolt per joint, at the pivot on the bar's +Z face, fixed to one
     # adjacent bar.
     _rocker_tip = bar_placement(ROCKER_PIVOT, ROCKER_ASSEMBLED_ANGLE_DEG)
@@ -115,7 +134,7 @@ def _(linkage_bars, pivot_bolt):
     ):
         _assembly = scad.add_component_rassembly(
             assembly=_assembly,
-            item=pivot_bolt,
+            item=lower_pin if _host_id == "ground" else upper_pin,
             component_id=_bolt_id,
             placement=scad.make_placement_rplacement(origin=(_xy[0], _xy[1], 0.0)),
             name=_bolt_id.replace("_", " ").title(),
