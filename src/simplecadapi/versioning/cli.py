@@ -13,6 +13,16 @@ def configure(subparsers):
         parser.set_defaults(handler=_execute, printer=_print_json, route=route)
         return parser
 
+    evidence = subparsers.add_parser(
+        "evidence", help="List or export sanitized local Agent task logs"
+    )
+    evidence.add_argument("--workspace", type=Path, default=Path.cwd())
+    evidence.add_argument("--task")
+    evidence.add_argument("--out", type=Path)
+    evidence.add_argument(
+        "--delivery", type=Path, help="Execute and match a trusted delivery ZIP"
+    )
+    evidence.set_defaults(handler=_evidence, printer=_print_json)
     history = bind(
         subparsers.add_parser("history", help="List the editor's design history"),
         "history",
@@ -117,3 +127,21 @@ def _delivery(args):
         return verify(args.archive), 0
     store = Store(args.workspace, Path(args.notebook).as_posix())
     return export(store, args.id, args.out), 0
+
+
+def _evidence(args):
+    from ..editor.task_trace import directory, export, read
+
+    if args.task and args.out:
+        return export(args.workspace, args.task, args.out, args.delivery), 0
+    if args.task or args.out or args.delivery:
+        raise ValueError("Export requires --task and --out")
+    tasks = []
+    for path in directory(args.workspace).glob("*.jsonl"):
+        events = read(args.workspace, path.stem)
+        start = events[0]
+        tasks.append(
+            {k: start[k] for k in ("task", "thread", "message", "utc", "model")}
+            | {"status": events[-1].get("status", "interrupted")}
+        )
+    return {"tasks": sorted(tasks, key=lambda row: row["utc"], reverse=True)}, 0

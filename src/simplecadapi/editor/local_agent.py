@@ -8,6 +8,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 from .flange_edits import flange_request
@@ -71,6 +72,7 @@ class LocalTools:
         self.prompt = prompt
         self.targets = requirements(prompt)
         self.changed = set()
+        self.run_error = None
         self.root = Path(root).resolve()
         self.on_model = on_model
         self.read = set()
@@ -181,7 +183,8 @@ class LocalTools:
                 creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
             )
             if result.returncode:
-                return {"ok": False, "error": (result.stderr + result.stdout)[-12000:]}
+                self.run_error = result.stderr + result.stdout
+                return {"ok": False, "error": self.run_error[-12000:]}
             line = result.stdout.strip().splitlines()[-1:] or [""]
             if not line[0].startswith("SCA_ACCEPTANCE "):
                 raise ValueError("Missing model acceptance report")
@@ -404,7 +407,7 @@ class ModelOutcome:
         yield {"text": text + "\n"}
 
 
-def generate(client, rows, text):
+def generate(client, rows, text, *, trace=None):
     tools = LocalTools(client.root, client.on_model, prompt=text)
     spec = plate_request(rows, text)
     if spec:
@@ -457,10 +460,18 @@ def generate(client, rows, text):
         }
         # Retry only the unfinished completion, never a tool already executed.
         for attempt in range(3):
+            started = time.monotonic()
             try:
                 reply = client._agent_request(payload)
+                if trace:
+                    trace.record("provider", attempt=attempt + 1,
+                                 model=reply.get("model") or client.model,
+                                 seconds=round(time.monotonic() - started, 4))
                 break
             except CloudError as error:
+                if trace:
+                    trace.record("provider", attempt=attempt + 1, error=str(error),
+                                 seconds=round(time.monotonic() - started, 4))
                 if str(error) != "INCOMPLETE_RESPONSE" or attempt == 2:
                     raise
         try:
@@ -497,7 +508,10 @@ def generate(client, rows, text):
         for call in calls:
             name = call["function"]["name"]
             yield {"tool": json.dumps({"name": name, "state": "running"})}
-            arguments = {}
+            started = time.monotonic()
+            arguments = call["function"]["arguments"]
+            tools.run_error = None
+            full_error = None
             try:
                 arguments = json.loads(call["function"]["arguments"])
                 if not isinstance(arguments, dict):
@@ -511,7 +525,11 @@ def generate(client, rows, text):
                 KeyError,
                 subprocess.TimeoutExpired,
             ) as error:
-                result = {"ok": False, "error": str(error)[-2000:]}
+                full_error = str(error)
+                result = {"ok": False, "error": full_error[-2000:]}
+            if trace:
+                detail = full_error or tools.run_error
+                trace.tool(call, arguments, dict(result, error=detail) if detail else result, started)
             outcome.record(
                 name, arguments if isinstance(arguments, dict) else {}, result
             )

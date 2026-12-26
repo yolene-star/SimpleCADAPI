@@ -1,7 +1,5 @@
 """Local conversations backed by an OpenAI-compatible Responses endpoint."""
 
-from contextlib import closing
-from http.client import HTTPException
 import getpass
 import hashlib
 import json
@@ -11,6 +9,8 @@ import ssl
 import threading
 import uuid
 import warnings
+from contextlib import closing
+from http.client import HTTPException
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import Request, build_opener
@@ -245,7 +245,9 @@ class DirectChat:
             answer, reasoning, model, tool_parts = [], [], None, []
             if body.get("agent_mode") is True:
                 from .local_agent import generate
-                chunks = generate(self, rows, text)
+                from .task_trace import Trace, traced
+                trace = Trace(self, key, mid, text)
+                chunks = traced(generate(self, rows, text, trace=trace), trace)
             else:
                 chunks = self._generate(rows, text)
             for chunk in chunks:

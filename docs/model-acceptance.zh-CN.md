@@ -14,6 +14,32 @@
 
 会话流的 done 仅表示回复结束。普通问答无需构建模型。修改 Python 源码后，需运行包含这些改动的入口。中间零件可以用 component_only=true 单独试跑，不能据此认定整机通过。系统按工作区内非隐藏 Python 文件计算摘要，同一工作区的其他 Python 文件发生变化也会要求重验。上次有效运行记录包含本轮的入口和版本摘要，恢复源码请使用设计历史。
 
+## 单次任务的日志与评分证据
+
+开启本地 Agent 后，每次发送对应一个任务 ID。日志按事件追加到工作区的 `.sca-editor/tasks/<任务ID>.jsonl`。同一会话可以按 thread 找回多轮，每次调用按 call_id、文件相对路径和 SHA-256 摘要追溯。模型请求按实际尝试逐条计时，重试保留原失败记录。工具记录保留脱敏后的完整输入、输出，聊天展示仍有 2000 字符摘要限制。日志不保存模型思考过程或整段聊天历史。
+
+在仓库根目录运行以下命令，选择对应任务 ID，输出文件须为新文件。
+
+~~~powershell
+$w = 'examples\flange_plate'
+$tasks = (.\tools\sca-local.ps1 evidence --workspace $w | ConvertFrom-Json).tasks
+$tasks | Format-Table utc, status, task, thread, message
+$task = Read-Host 'Task ID'
+.\tools\sca-local.ps1 evidence --workspace $w --task $task --out task.json
+~~~
+
+导出包含本次请求、工具记录、检查结果和结束状态。失败后首次成功写入或修改文件计作一次修复尝试，实际是否修好看最后的验收。中断时保留已写完的事件，缺少结束事件的任务标为 `interrupted`。普通问答模式不生成此日志。
+
+如需把已验收的任务与[版本交付包](design-history.zh-CN.md#导出并复验交付包)对应起来，可另外执行以下命令。该命令会运行 ZIP 内的 Python 源码，仅用于可信交付包。
+
+~~~powershell
+.\tools\sca-local.ps1 evidence --workspace $w --task $task --out verified.json --delivery flange.zip
+~~~
+
+程序要求交付入口及每个已记录的源码依赖摘要都与最终运行一致，再从 ZIP 重建并检查 STEP。成功后写入版本 ID、源码摘要、STEP 摘要和复验结果。若验收后又修改了文件或新增参数覆盖文件，请重新验收。单独导出的 task.json 不代表已验证 STEP。
+
+复测命令为 `.venv\Scripts\python.exe -m pytest -q test/test_task_trace.py`，先设置 `$env:PYTHONPATH = (Resolve-Path src).Path`。测试覆盖会话隔离、失败重试、错误孔位修复、长工具输出、文件摘要不一致及中断恢复。日志屏蔽当前服务密钥、常见凭据、URL 和绝对路径。自定义敏感信息可能出现在输入和源码中，分享前仍需检查选定任务的内容。不要直接分享整个工作区或聊天数据库。
+
 ## 孔板需求澄清
 
 本地直连会话可识别中文的矩形四孔板与单个居中通孔。长、宽、厚分别沿 X、Y、Z，四孔按相邻两边等边距对称布置，孔轴沿 Z。使用带名称的尺寸或“100×60×5 mm”格式，单位支持 mm 和 cm。任意孔阵、盲孔和其他结构仍由模型处理。
