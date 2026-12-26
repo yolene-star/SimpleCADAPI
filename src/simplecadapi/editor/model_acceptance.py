@@ -117,6 +117,7 @@ def measure(product, bounds, targets):
     """Measure a Z-axis part with a concentric, evenly spaced bolt circle in mm."""
     import simplecadapi as scad
 
+    targets = targets.get("flange", targets)
     results = []
     tol = targets.get("tolerance", 0.1)
 
@@ -197,6 +198,10 @@ def measure(product, bounds, targets):
                 bore.append(d)
         elif inner:
             ring.append((x, y, d, through))
+    if {"extra_hole", "flange_thickness", "angles"}.intersection(targets):
+        from .flange_edits import ring_checks
+
+        ring_checks(product.body, ring, targets, check, (cx, cy))
     if "diameter" in features:
         check("diameter", max(outer, default=None), targets["diameter"])
     if "bore" in features:
@@ -214,7 +219,13 @@ def measure(product, bounds, targets):
         if "hole_diameter" in features:
             check("hole_diameter", d, targets["hole_diameter"], **location)
         if "pcd" in features:
-            check("pcd", 2 * math.hypot(x, y), targets["pcd"], **location)
+            check(
+                "pcd",
+                2 * math.hypot(x, y),
+                targets["pcd"],
+                angle=math.atan2(y, x),
+                **location,
+            )
     if len(ring) > 1 and "pcd" in features and "count" in features:
         angles = sorted(math.atan2(y, x) for x, y, *_ in ring)
         for i, angle in enumerate(angles):
@@ -361,6 +372,7 @@ def rebuild(path, targets):
         "instances": len(ids),
         "motion_joints": len((scene.motion or {}).get("joints", [])),
         "bounds": geometry["bounds"],
+        "volume": geometry["volume"],
         "checks": checks,
     }
 

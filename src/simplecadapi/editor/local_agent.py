@@ -10,6 +10,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from .flange_edits import flange_request
 from .model_acceptance import requirements
 from .physpace import CloudError
 from .plate_requirements import plate_request, question
@@ -331,7 +332,10 @@ class ModelOutcome:
                 reply,
                 re.IGNORECASE,
             )
-            if not ((requested or "plate" in tools.targets) and claimed):
+            if not (
+                (requested or "plate" in tools.targets or "flange" in tools.targets)
+                and claimed
+            ):
                 yield {"text": reply + "\n"}
                 return
             self.failure = "本轮没有运行模型。"
@@ -353,6 +357,13 @@ class ModelOutcome:
                 revision=good["revision"],
                 checks=good["report"]["checks"],
             )
+        if not reason and "flange" in tools.targets:
+            evidence["flange"] = dict(tools.targets["flange"])
+            evidence["flange"].setdefault(
+                "angles",
+                [c["angle"] for c in evidence["checks"] if c["feature"] == "pcd"],
+            )
+            evidence["volume"] = good["report"]["volume"]
         if reason:
             evidence["reason"] = reason
             if self.failure_details:
@@ -420,6 +431,15 @@ def generate(client, rows, text):
             "\n已确认矩形板参数（mm），长沿 X、宽沿 Y、厚沿 Z。"
             "一个孔居中，四孔按四角对称布置，edge 为孔心到相邻两边的距离。"
             + json.dumps(plate)
+        )
+    elif flange := flange_request(rows, text):
+        tools.targets = {
+            k: v for k, v in tools.targets.items() if k in ("interference", "allowed")
+        }
+        tools.targets["flange"] = flange
+        text += (
+            "\n本轮法兰验收目标（mm），extra_hole 为额外通孔的 [X,Y,直径]。"
+            + json.dumps({k: v for k, v in flange.items() if k != "angles"})
         )
     outcome = ModelOutcome()
     messages = [{"role": "system", "content": INSTRUCTIONS}]
