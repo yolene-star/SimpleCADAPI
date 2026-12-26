@@ -401,3 +401,16 @@ def test_parent_rotation_moves_child_slide():
     ]
     matrix = joint_matrix("node/arm/tip", joints, {"turn": 90, "slide": 3})
     assert matrix @ [1, 0, 0, 1] == pytest.approx([1, 2, 0, 1])
+
+
+def test_unmeasurable_features_keep_location():
+    body = scad.translate_shape(scad.make_box_rsolid(100, 100, 30), (12, -7, 0))
+    part = scad.make_part_rpart("blank", body)
+    checks = measure(part, body._bounds(), requirements(PROMPT))
+    missing = {c["feature"]: c for c in checks if c["actual"] is None}
+    assert {"diameter", "bore", "pcd", "hole_diameter"} <= missing.keys()
+    for row in missing.values():
+        assert row["status"] == "unverified" and not row["ok"]
+        assert row["reason"] and row["bounds_mm"] == pytest.approx(body._bounds())
+        assert row["deviation"] is None
+    assert missing["bore"]["center"] == pytest.approx([12, -7])

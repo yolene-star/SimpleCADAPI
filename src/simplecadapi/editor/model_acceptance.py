@@ -123,6 +123,15 @@ def measure(product, bounds, targets):
 
     def check(key, actual, expected, tolerance=tol, **location):
         delta = None if actual is None or expected is None else actual - expected
+        if delta is None:
+            location["status"] = "unverified"
+            location["bounds_mm"] = list(bounds)
+            location.setdefault(
+                "reason",
+                "Missing or conflicting target"
+                if expected is None
+                else "No measurable full cylindrical wall",
+            )
         results.append(
             dict(
                 feature=key,
@@ -203,9 +212,11 @@ def measure(product, bounds, targets):
 
         ring_checks(product.body, ring, targets, check, (cx, cy))
     if "diameter" in features:
-        check("diameter", max(outer, default=None), targets["diameter"])
+        check(
+            "diameter", max(outer, default=None), targets["diameter"], center=[cx, cy]
+        )
     if "bore" in features:
-        check("bore", min(bore, default=None), targets["bore"])
+        check("bore", min(bore, default=None), targets["bore"], center=[cx, cy])
     if "count" in features:
         check("count", len(ring), targets["count"], 0)
     for key in ("hole_diameter", "pcd"):
