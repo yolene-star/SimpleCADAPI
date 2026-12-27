@@ -27,6 +27,9 @@ class Scratch:
         elif name in self._candidates:
             self._temporary.add(name)
 
+    def tested_probe(self):
+        return "probe.py" in self._temporary
+
     def unused(self, sources) -> set[str]:
         """Once used by a whole model, a source stays required for this turn."""
         required = set(sources)

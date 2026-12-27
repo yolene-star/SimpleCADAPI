@@ -12,6 +12,43 @@ from ..versioning.store import atomic_write, safe_path
 
 RESTORE = re.compile(r"恢复失败草稿(?:[，,：:\s]+(.*))?[。！!]?", re.DOTALL)
 DISCARD = re.compile(r"丢弃失败草稿[。！!]?")
+RESUME = re.compile(r"恢复已验证版本(?:[，,：:\s]+(.*))?[。！!]?", re.DOTALL)
+DISMISS = re.compile(r"丢弃已验证版本[。！!]?")
+NEW_TASK = re.compile(
+    r"新建|另做|重新开始|从头|从空|另建|\b(?:new project|start over)\b", re.IGNORECASE
+)
+
+
+def followup(text):
+    """Only action requests may implicitly resume a failed build."""
+    if NEW_TASK.search(text) or re.search(
+        r"不要继续|不(?:用|要|必)(?:再)?(?:改|修|恢复)|"
+        r"如何|为什么|怎么|能否|解释|仅查看|只看|[?？]|\bexplain\b",
+        text,
+        re.IGNORECASE,
+    ):
+        return False
+    return bool(
+        re.search(
+            r"继续|接着|再试|修复|修正|改[为成到至]|修改|调[整到至]|平移|移动|进给|加宽|加厚|"
+            r"增大|缩小|增加|新增|添加|去掉|删除|重新运行|"
+            r"\b(?:continue|resume|retry|fix|adjust|change|modify|move|translate|resize)\b",
+            text,
+            re.IGNORECASE,
+        )
+    )
+
+
+def retry(text):
+    """Reuse original targets for a retry, not for a new requested dimension."""
+    return bool(
+        re.fullmatch(
+            r"(?:请|请你|帮我)?(?:继续|接着|再试|修复|重新运行|continue|resume|retry)"
+            r"(?:修复|修正|运行|建模|完成|重试|上次的?模型|之前的?模型|一下)?[。！!]*",
+            text.strip(),
+            re.IGNORECASE,
+        )
+    )
 
 
 def prompt_id(text):
@@ -37,10 +74,12 @@ def baseline(path, files):
     return digest.hexdigest()
 
 
-def save(path, before, after, request_id):
+def save(path, before, after, request_id, *, probe_task=None):
     files = {name: data for name, data in after.items() if before.get(name) != data}
     if files:
         draft = {"base": baseline(path, before), "request": request_id, "files": files}
+        if probe_task and "probe.py" in files and "probe.py" not in before:
+            draft["probe_task"] = probe_task
         atomic_write(path, json.dumps(draft).encode())
     return len(files)
 
@@ -75,4 +114,4 @@ def load(path: Path, before, stage, limit):
     merged = before | files
     if sum(len(base64.b64decode(d, validate=True)) for d in merged.values()) > limit:
         raise ValueError("Draft exceeds source limit")
-    return draft["request"], files
+    return draft["request"], files, draft.get("probe_task")

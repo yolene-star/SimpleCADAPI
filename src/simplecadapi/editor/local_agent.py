@@ -398,6 +398,13 @@ class ModelOutcome:
                 }
                 if coverage := result.get("report", {}).get("coverage"):
                     self.failure_details["coverage"] = coverage
+                if pose := result.get("report", {}).get("placement"):
+                    self.failure_details["placement"] = {
+                        k: pose[k] for k in (
+                            "has_motion", "sample_required", "sample_match",
+                            "static_required", "static_match", "step_match", "step_matches_static"
+                        ) if k in pose
+                    }
                 self.failure = (
                     "当前入口未覆盖本轮修改的所有 Python 文件。"
                     if result.get("missing")
@@ -515,13 +522,19 @@ class ModelOutcome:
             text += " 干涉仅覆盖已记录的姿态，未验证连续运动。"
         if not reason and "step" in evidence:
             text += " 已在隔离环境重开 STEP，交付路径见验收记录。"
-        placement = evidence.get("placement", {})
+        placement = evidence.get("placement") or self.failure_details.get("placement", {})
         if placement.get("has_motion"):
             text += " 关节采样与静态建模位姿分开记录。"
             if "step" in evidence:
                 text += " STEP 保存的是静态建模位姿。"
-            if placement.get("sample_match") and not placement.get("static_match"):
+            if placement.get("sample_match") is not None and placement.get("static_match") is False:
                 text += " 采样已达到指定位移，静态模型仍未到达目标位置。"
+        if placement.get("step_match") is True:
+            text += " 已重开 STEP 并逐件核对目标位置。"
+        elif placement.get("step_matches_static") is False:
+            text += " 重开的 STEP 与建模位姿不一致。"
+        elif placement.get("step_match") is False and placement.get("static_required"):
+            text += " 重开的 STEP 未达到要求的交付位置。"
         if evidence.get("coverage", {}).get("status") == "partial":
             pending = evidence["coverage"]["unverified"] or ["尚无可核对的明确尺寸或装配关系"]
             text += " 验收范围有限。未验收项目包括" + "、".join(pending) + "。"
@@ -530,12 +543,20 @@ class ModelOutcome:
         yield {"text": text + "\n"}
 
 
-def generate(client, rows, text, *, trace=None, stage=None, on_verified=None):
+def generate(client, rows, text, *, trace=None, stage=None, on_verified=None,
+             resumed=None, baseline=None):
     from .placement_change import placement_request
 
     tools = LocalTools(stage or client.root, client.on_model, prompt=text)
     tools.changed.update(getattr(trace, "restored_sources", ()))
-    if change := placement_request(rows, text):
+    if resumed and resumed["kind"] == "draft":
+        for name in getattr(trace, "restored_new", ()):
+            tools.scratch.wrote(name, created=True)
+        if getattr(trace, "tested_probe", False):
+            tools.scratch.run("probe.py", True)
+    if stage is not None and trace is not None:
+        trace.scratch = tools.scratch
+    if change := placement_request(rows, text, baseline=baseline):
         tools.targets["placement_change"] = change
     spec = plate_request(rows, text)
     if spec:
@@ -578,6 +599,12 @@ def generate(client, rows, text, *, trace=None, stage=None, on_verified=None):
         {"role": m["role"], "content": m["parts"][0]["content"]["text"]}
         for m in rows[-20:]
     ]
+    if resumed:
+        if resumed["kind"] == "checkpoint":
+            context = f"当前目录已载入本会话上轮通过整机检查的副本，入口为 {resumed['entry']}。"
+        else:
+            context = "当前目录已载入本会话未通过验收的草稿。"
+        text = context + "本轮需重新运行整机。\n" + text
     messages.append({"role": "user", "content": text})
     for _ in range(32):
         payload = {
@@ -648,7 +675,7 @@ def generate(client, rows, text, *, trace=None, stage=None, on_verified=None):
                 result = tools.execute(name, arguments)
                 if (on_verified and name == "run_model" and result.get("ok")
                         and not result["component_only"]):
-                    on_verified(result)
+                    on_verified(result, tools.targets.get("placement_change"))
             except (
                 OSError,
                 ValueError,

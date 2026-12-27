@@ -67,12 +67,23 @@ def sources(root):
 
 def _save_draft(path, before, stage, request_id, trace):
     try:
-        count = isolated_draft.save(path, before, sources(stage), request_id)
+        scratch = getattr(trace, "scratch", None)
+        probe_task = trace.id if scratch and scratch.tested_probe() else None
+        count = isolated_draft.save(
+            path, before, sources(stage), request_id, probe_task=probe_task
+        )
     except (OSError, ValueError) as error:
         trace.record("draft", action="save_failed", error=type(error).__name__)
         return "本轮草稿未能保存，正式版本未变。\n"
     if count:
-        trace.record("draft", action="saved", files=count)
+        trace.record(
+            "draft",
+            action="saved",
+            files=count,
+            manifest_sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
+        )
+        if trace.new_task and not trace.saved_checkpoint:
+            safe_path(path.parent, "checkpoint.json").unlink(missing_ok=True)
         return "已隔离保存本轮 Python 改动。发送“恢复失败草稿”继续，或发送“丢弃失败草稿”清除。\n"
     return ""
 
@@ -106,7 +117,7 @@ class _LatestBuild:
         self.stage = stage
         self.snapshot = None
 
-    def capture(self, result):
+    def capture(self, result, change):
         report = result["report"]
         record = {
             "entry": result["path"],
@@ -134,6 +145,7 @@ class _LatestBuild:
         self.close()
         self.snapshot = snapshot
         self.record = record
+        self.previous = change["previous"] if change else {}
 
     def close(self):
         if self.snapshot:
@@ -165,13 +177,52 @@ class _LatestBuild:
                 "request": request_id,
                 "base": isolated_draft.baseline(pending, before),
                 "record": record,
+                "previous": self.previous,
             }
-            atomic_write(pending, json.dumps(saved, allow_nan=False).encode())
-            trace.record("checkpoint", action="saved", revision=record["revision"])
+            data = json.dumps(saved, allow_nan=False).encode()
+            atomic_write(pending, data)
+            trace.saved_checkpoint = True
+            trace.record(
+                "checkpoint",
+                action="saved",
+                revision=record["revision"],
+                manifest_sha256=hashlib.sha256(data).hexdigest(),
+            )
         return {
             k: record[k]
             for k in ("entry", "revision", "directory", "step", "step_sha256")
         }
+
+
+def _recorded(root, task, kind, data):
+    from .task_trace import read
+
+    digest = hashlib.sha256(data).hexdigest()
+    return any(
+        e["event"] == kind
+        and e.get("action") == "saved"
+        and e.get("manifest_sha256") == digest
+        for e in read(root, task)
+    )
+
+
+def _load_verified(pending, before, root):
+    """Bind measurements to this thread, its unchanged base and the original run."""
+    if pending.stat().st_size > MAX_SOURCE:
+        raise ValueError("Invalid checkpoint size")
+    data = pending.read_bytes()
+    saved = json.loads(data)
+    if saved["base"] != isolated_draft.baseline(pending, before):
+        raise ValueError("Changed checkpoint baseline")
+    task = saved["task"]
+    record = saved["record"]
+    folder = safe_path(pending.parent, task)
+    if folder.relative_to(root).as_posix() != record["directory"]:
+        raise ValueError("Unrelated checkpoint")
+    if not _recorded(root, task, "checkpoint", data):
+        raise ValueError("Unverified checkpoint")
+    _verify(folder, record)
+    return saved["request"], record, sources(folder), saved["previous"]
 
 
 def isolated_turn(client, thread, trace, rows, text):
@@ -185,6 +236,17 @@ def isolated_turn(client, thread, trace, rows, text):
         raise ValueError("Linked isolated directory")
     history.mkdir(parents=True, exist_ok=True)
     draft = safe_path(history, "draft.json")
+    pending = safe_path(history, "checkpoint.json")
+    resume = isolated_draft.RESUME.fullmatch(text.strip())
+    dismiss = isolated_draft.DISMISS.fullmatch(text.strip())
+    if (resume or dismiss) and not pending.exists():
+        yield {"text": "本会话没有待恢复的已验证版本。\n"}
+        return
+    if dismiss:
+        pending.unlink()
+        trace.record("checkpoint", action="dismissed")
+        yield {"text": "已取消本会话的版本恢复，保留历史验收记录和正式版本。\n"}
+        return
     restore = isolated_draft.RESTORE.fullmatch(text.strip())
     discard = isolated_draft.DISCARD.fullmatch(text.strip())
     if (restore or discard) and not draft.exists():
@@ -209,27 +271,77 @@ def isolated_turn(client, thread, trace, rows, text):
         before = sources(base)
         request_id = isolated_draft.prompt_id(text)
         updates = {}
-        if restore:
+        auto = not restore and isolated_draft.followup(text)
+        trace.new_task = bool(
+            not (restore or resume) and isolated_draft.NEW_TASK.search(text)
+        )
+        trace.saved_checkpoint = False
+        baseline = None
+        resumed = None
+        if resume or (auto and pending.exists()):
             try:
-                saved_id, updates = isolated_draft.load(
+                saved_id, record, files, previous_pose = _load_verified(
+                    pending, before, root
+                )
+            except (OSError, KeyError, TypeError, ValueError):
+                trace.record("checkpoint", action="rejected")
+                yield {
+                    "text": "已验证版本的源码、STEP 或基线与记录不符，无法恢复。正式版本未变。\n"
+                }
+                return
+            updates = {k: v for k, v in files.items() if before.get(k) != v}
+            baseline = record.get("placement", {}).get("static", {})
+            note = (resume[1] or "").strip() if resume else text
+            if not note or isolated_draft.retry(note):
+                original = isolated_draft.original_request(rows, saved_id)
+                if original:
+                    request_id = saved_id
+                    note = original
+                    # Recheck the original displacement, never add it twice.
+                    baseline = previous_pose
+                else:
+                    note = "请重新运行已恢复的整机，报告实际验收范围。"
+            text = note
+            resumed = {
+                "kind": "checkpoint",
+                "revision": record["revision"],
+                "entry": record["entry"],
+            }
+            trace.record("checkpoint", action="restored", revision=record["revision"])
+            yield {
+                "text": f"已从本会话最近验证通过的整机副本继续（{record['revision'][:12]}），本轮需重新验收。\n"
+            }
+        elif restore or (auto and draft.exists() and not pointer.exists()):
+            try:
+                saved_id, updates, probe_task = isolated_draft.load(
                     draft, before, stage, MAX_SOURCE
                 )
-            except (OSError, ValueError):
+                if probe_task:
+                    trace.tested_probe = _recorded(
+                        root, probe_task, "draft", draft.read_bytes()
+                    )
+            except (OSError, ValueError, TypeError, KeyError):
                 trace.record("draft", action="rejected")
                 yield {"text": "草稿损坏或基础源码已变化，无法恢复。正式版本未变。\n"}
                 return
             original = isolated_draft.original_request(rows, saved_id)
-            note = (restore[1] or "").strip()
+            note = (restore[1] or "").strip() if restore else text
             if not original and not note:
                 yield {
                     "text": "上轮请求中断，请发送“恢复失败草稿，……”并补充原建模要求。\n"
                 }
                 return
-            if original:
+            if original and (restore or isolated_draft.retry(note)):
                 request_id = saved_id
-            text = original + "\n已恢复失败草稿，请继续修复并重新验证。\n" + note
-            trace.restored_sources = set(updates)
+                note = original + "\n已恢复失败草稿，请继续修复并重新验证。\n" + note
+            text = note
+            resumed = {"kind": "draft"}
+            if not pointer.exists():
+                baseline = {}
             trace.record("draft", action="restored", files=len(updates))
+            yield {"text": "已从本会话隔离保存的失败草稿继续，草稿尚未通过验收。\n"}
+        trace.restored_sources = set(updates)
+        trace.restored_new = updates.keys() - before.keys()
         _materialize(stage, before | updates)
         trace.root = stage
         verified = _LatestBuild(stage)
@@ -243,6 +355,8 @@ def isolated_turn(client, thread, trace, rows, text):
                 trace=trace,
                 stage=stage,
                 on_verified=verified.capture,
+                resumed=resumed,
+                baseline=baseline,
             ):
                 if "tool" not in chunk:
                     yield chunk
@@ -255,11 +369,13 @@ def isolated_turn(client, thread, trace, rows, text):
                     dirty = True
                 if event["name"] == "model_acceptance":
                     report = json.loads(event["text"])
+                    if resumed:
+                        report["resumed_from"] = resumed
                     if report["status"] in {"built", "checked"}:
                         verified.publish(
                             pointer, root, trace, before, request_id, report
                         )
-                        if restore:
+                        if draft.exists():
                             draft.unlink(missing_ok=True)
                             trace.record("draft", action="promoted")
                     else:
@@ -267,7 +383,7 @@ def isolated_turn(client, thread, trace, rows, text):
                             report["checkpoint"] = verified.publish(
                                 pointer, root, trace, before, request_id
                             )
-                            notice = "已保留本轮最后通过检查的整机和 STEP，未替换正式版本。\n"
+                            notice = "已保留本轮最后通过检查的整机和 STEP，未替换正式版本。发送“恢复已验证版本”或直接提出修改要求即可继续。\n"
                         if dirty:
                             notice += _save_draft(
                                 draft, before, stage, request_id, trace
