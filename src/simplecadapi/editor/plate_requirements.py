@@ -6,6 +6,8 @@ import json
 import math
 import re
 
+from .assembly_requirements import assembly_request
+
 _LABELS = {
     "length": "板长",
     "width": "板宽",
@@ -38,6 +40,8 @@ def _previous(rows):
 
 def plate_request(rows, text):
     """Return None for unrelated requests. User messages alone supply dimensions."""
+    if assembly_request(text):
+        return None
     if re.search(r"怎么|如何|为什么|解释|能否|可不可以|取消|不用做|盲孔|法兰", text):
         return None
     four = re.search(

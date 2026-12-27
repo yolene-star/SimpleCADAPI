@@ -6,6 +6,8 @@ import json
 import math
 import re
 
+from .assembly_requirements import assembly_request
+
 _EDIT = re.compile(
     r"改为|改成|修改|调到|调整|变为|加厚|增加|新增|添加|删除|去掉|移除|保持|其余不变|改到|改至"
 )
@@ -47,7 +49,7 @@ def _previous(rows):
 def flange_request(rows, text):
     from .model_acceptance import requirements
 
-    if re.search(r"如何|为什么|解释|怎么", text):
+    if assembly_request(text) or re.search(r"如何|为什么|解释|怎么", text):
         return None
     new = "法兰" in text and (
         not _EDIT.search(text) or re.search(r"新建|创建|生成|制作|另做", text)

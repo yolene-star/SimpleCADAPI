@@ -6,6 +6,8 @@ import math
 import re
 from pathlib import Path
 
+from .assembly_requirements import assembly_request
+
 _NUMBER = r"(\d+(?:\.\d+)?)"
 _UNIT = r"\s*(mm|毫米|cm|厘米|m\b|米|inches\b|inch\b|英寸)?"
 _CHANGE = r"\s*(?:改为|改成|调整为|为|设为|=|:|：|to\b)?\s*"
@@ -20,6 +22,8 @@ _FIELDS = {
 
 def requirements(text):
     """Only accept unambiguous labelled dimensions. Model output cannot override them."""
+    prompt = text
+    inline_tolerances = []
     targets = {}
     scale = {
         "cm": 10,
@@ -38,6 +42,15 @@ def requirements(text):
         else:
             targets[key] = value
 
+    def dimension_suffix(match):
+        # A bare ± is meaningful only immediately after a recognised dimension.
+        # In particular X=±30 is a coordinate pair, not a tolerance of 30 mm.
+        suffix = re.match(
+            r"\s*±\s*" + _NUMBER + _UNIT, prompt[match.end() :], re.IGNORECASE
+        )
+        if suffix:
+            inline_tolerances.append(suffix)
+
     for match in list(
         re.finditer(
             r"(\d+)\s*(?:个|[x×*])\s*(?:均布)?(?:螺栓)?[ØΦ⌀]\s*" + _NUMBER + _UNIT,
@@ -47,20 +60,29 @@ def requirements(text):
     ):
         put("count", match[1])
         put("hole_diameter", match[2], match[3])
+        dimension_suffix(match)
         text = text[: match.start()] + " " * len(match[0]) + text[match.end() :]
     # Consume more specific labels before looking for an unqualified diameter.
     for key in ("pcd", "bore", "hole_diameter", "height", "diameter"):
         pattern = "(?:" + _FIELDS[key] + ")" + _CHANGE + r"[ØΦ⌀]?\s*" + _NUMBER + _UNIT
         for match in list(re.finditer(pattern, text, re.IGNORECASE)):
             put(key, *match.groups())
+            dimension_suffix(match)
             text = text[: match.start()] + " " * len(match[0]) + text[match.end() :]
     for match in re.finditer(
         _NUMBER + _UNIT + r"\s*(?:outer\s+)?diameter\b", text, re.IGNORECASE
     ):
         put("diameter", *match.groups())
+        dimension_suffix(match)
     tolerance = re.search(
-        r"(?:±|公差|tolerance)\s*" + _NUMBER + _UNIT, text, re.IGNORECASE
+        r"(?:公差|tolerance)\s*(?:为|=|:|：)?\s*±?\s*" + _NUMBER + _UNIT,
+        prompt,
+        re.IGNORECASE,
     )
+    if assembly_request(prompt):
+        targets = {"assembly": {"labelled": targets}}
+    if not tolerance and inline_tolerances:
+        tolerance = inline_tolerances[0]
     if tolerance and targets:
         targets["tolerance"] = float(tolerance[1]) * scale.get(
             (tolerance[2] or "").lower(), 1
@@ -189,7 +211,8 @@ def measure(product, bounds, targets):
         return results
     if "height" in targets:
         check("height", bounds[5] - bounds[2], targets["height"])
-    features = targets.keys() - {"height", "tolerance"}
+    # Assembly labels belong to occurrences, never to one vertical solid.
+    features = targets.keys() - {"height", "tolerance", "assembly"}
     if not features:
         return results
     if not isinstance(product, scad.Part):
