@@ -90,6 +90,75 @@ def test_write_edit_and_run_share_all_conflicts_without_executing(
     worker.assert_not_called()
 
 
+def test_repeated_imports_reported_on_save_until_last_conflict_is_repaired(tmp_path):
+    tools = LocalTools(tmp_path)
+    entry = {"path": "nut.py"}
+    book = notebook_text(
+        cell("import math\nradius = 10"),
+        cell("import math\nstep = 2"),
+        cell("import math\nlead = 5"),
+    )
+    saved = tools.execute("write_file", dict(entry, content=book))
+    lines = [
+        i for i, s in enumerate(book.splitlines(), 1) if s.strip() == "import math"
+    ]
+    conflicts = saved["preflight"]["conflicts"]
+    assert conflicts == [
+        {"name": "math", "first_line": lines[0], "line": n} for n in lines[1:]
+    ]
+    assert tools.execute("run_model", entry)["conflicts"] == conflicts
+    for name in ("step", "lead"):
+        result = tools.execute(
+            "edit_file",
+            dict(
+                entry,
+                old=f"import math\n    {name}",
+                new=f"import math as _m\n    {name}",
+            ),
+        )
+        if name == "step":
+            assert result["preflight"]["conflicts"] == conflicts[1:]
+        else:
+            assert result == {"written": entry["path"]}
+
+
+@pytest.mark.parametrize(
+    ("first", "second", "name"),
+    [
+        ("import xml.etree", "import xml.dom", "xml"),
+        ("import math as m", "from math import sin as m", "m"),
+        ("import os, math", "math = 0", "math"),
+        ("sin = 1", "from math import cos, sin", "sin"),
+        ("def build(): pass", "async def build(): pass", "build"),
+        ("class Seat: pass", "Seat = 0", "Seat"),
+    ],
+)
+def test_detect_actual_bound_name_in_other_cell(first, second, name):
+    from simplecadapi.editor.preflight import write_diagnostics
+
+    book = notebook_text(cell(first), cell(second))
+    (conflict,) = write_diagnostics(book)["conflicts"]
+    assert conflict["name"] == name
+    assert book.splitlines()[conflict["first_line"] - 1].strip() == first
+    assert book.splitlines()[conflict["line"] - 1].strip() == second
+
+
+def test_imports_do_not_create_overrides_or_leak_out_of_helpers(tmp_path):
+    from simplecadapi.editor.preflight import diagnose, write_diagnostics
+
+    child = notebook_text(
+        cell("import math\nimport math as _m\nclass Seat: pass"),
+        cell("import math as _m\ndef _local():\n    import math\n    class Seat: pass"),
+        cell("import math").replace("@app.cell", "@app.cell(disabled=True)"),
+        cell("if enabled:\n    import math"),
+    )
+    assert write_diagnostics(child) is None
+    (tmp_path / "part.py").write_text(child)
+    entry = tmp_path / "main.py"
+    entry.write_text(notebook_text(cell('ref = scad.use("part.py", MATH=1, seat=2)')))
+    assert diagnose(tmp_path, entry) is None
+
+
 def test_chained_destructured_and_annotated_assignments(tmp_path):
     tools = LocalTools(tmp_path)
     source = notebook_text(

@@ -15,8 +15,8 @@ _NEW_ASSEMBLY = {
 
 _MAX_CONFLICTS = 12
 _HINT = (
-    "Keep one public definition per name. Use _local names for values used only "
-    "inside their cell, or return the value and pass it to the other cell."
+    "Keep one public definition per name. Use _local names (including import "
+    "aliases) inside a cell, or return the shared value and pass it to other cells."
 )
 
 
@@ -43,7 +43,7 @@ def _cells(tree):
 def _public_targets(target):
     if isinstance(target, ast.Name):
         if not target.id.startswith("_"):
-            yield target
+            yield target.id, target
     elif isinstance(target, (ast.Tuple, ast.List)):
         for item in target.elts:
             yield from _public_targets(item)
@@ -51,7 +51,7 @@ def _public_targets(target):
         yield from _public_targets(target.value)
 
 
-def _assignments(cell):
+def _bindings(cell):
     # Skip conditional branches, object mutations and bare annotations.
     for stmt in cell.body:
         if isinstance(stmt, ast.Assign):
@@ -59,17 +59,29 @@ def _assignments(cell):
                 yield from _public_targets(target)
         elif isinstance(stmt, ast.AnnAssign) and stmt.value is not None:
             yield from _public_targets(stmt.target)
+        elif isinstance(stmt, (ast.Import, ast.ImportFrom)):
+            for alias in stmt.names:
+                # "import x.y" binds x. An explicit alias replaces that binding.
+                name = alias.asname or alias.name.partition(".")[0]
+                if name != "*" and not name.startswith("_"):
+                    yield name, alias
+        elif isinstance(
+            stmt, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
+        ) and not stmt.name.startswith("_"):
+            yield stmt.name, stmt
 
 
 def _definitions(tree):
-    """Collect each public assignment once per cell, with bounded tool feedback."""
+    """Find public conflicts, returning only assignments as possible CAD overrides."""
+    assignments = {}
     names = {}
     conflicts = []
     more = 0
     for cell in _cells(tree):
         seen = set()
-        for target in _assignments(cell):
-            name = target.id
+        for name, target in _bindings(cell):
+            if isinstance(target, ast.Name):
+                assignments.setdefault(name, target.lineno)
             if name in seen:
                 continue
             seen.add(name)
@@ -86,8 +98,8 @@ def _definitions(tree):
             else:
                 more += 1
     if not conflicts:
-        return names, None
-    return names, {
+        return assignments, None
+    return assignments, {
         "code": "duplicate_definition",
         "conflicts": conflicts,
         "more": more,
