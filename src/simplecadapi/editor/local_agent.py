@@ -161,8 +161,12 @@ class LocalTools:
             content = arguments.get("content")
             if not isinstance(content, str) or len(content.encode("utf-8")) > 120000:
                 raise ValueError("Invalid source content")
+            result = {"written": str(path.relative_to(self.root))}
             if path.suffix == ".py":
+                from .preflight import write_diagnostics
                 compile(content, str(path), "exec")
+                if warning := write_diagnostics(content):
+                    result["preflight"] = warning
             path.parent.mkdir(parents=True, exist_ok=True)
             temporary = path.with_suffix(path.suffix + ".agent-tmp")
             try:
@@ -175,7 +179,7 @@ class LocalTools:
                 relative = path.relative_to(self.root).as_posix()
                 self.changed.add(relative)
                 self.scratch.wrote(relative, created=not existed)
-            return {"written": str(path.relative_to(self.root))}
+            return result
         if name == "run_model":
             if path.suffix != ".py" or not path.is_file():
                 raise ValueError("Choose a Python CAD notebook")

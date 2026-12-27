@@ -1,7 +1,12 @@
+import json
 from unittest.mock import Mock
 
 import pytest
+from test_isolated_drafts import edit, write
+from test_model_acceptance import reply, route
+from test_modeling_skill import _results
 from test_notebook_runtime import cell, notebook_text
+from test_plate_requirements import send, setup
 
 from simplecadapi.editor import model_worker
 from simplecadapi.editor.local_agent import LocalTools
@@ -44,6 +49,106 @@ def test_duplicate_public_definition(tmp_path):
         tools.execute("run_model", {"path": "unit.py"})["code"]
         == "duplicate_definition"
     )
+
+
+def test_write_edit_and_run_share_all_conflicts_without_executing(
+    tmp_path, monkeypatch
+):
+    monkeypatch.setenv("SCA_AGENT_EXECUTION", "docker")
+    worker = Mock(side_effect=AssertionError("worker must not start"))
+    monkeypatch.setattr(model_worker, "execute", worker)
+    tools = LocalTools(tmp_path)
+    source = notebook_text(
+        cell("assembly = 0\nrail_y = 60\nassembly = 1\n_temp = 0"),
+        cell("assembly = 2\nrail_y = 80\nrail_y = 85\n_temp = 1"),
+        table='id="main"',
+    )
+    entry = {"path": "main.py"}
+    saved = tools.execute("write_file", dict(entry, content=source))
+    assert saved["written"] == "main.py"
+    assert (tmp_path / "main.py").read_text() == source
+    warnings = saved["preflight"]
+    assert warnings["code"] == "duplicate_definition"
+    assert [c["name"] for c in warnings["conflicts"]] == ["assembly", "rail_y"]
+    for c in warnings["conflicts"]:
+        assert c["first_line"] < c["line"]
+        for k in ("first_line", "line"):
+            assert source.splitlines()[c[k] - 1].strip().startswith(c["name"] + " =")
+    blocked = tools.execute("run_model", entry)
+    assert blocked["ok"] is False and blocked["conflicts"] == warnings["conflicts"]
+    fixed = tools.execute(
+        "edit_file", dict(entry, old="assembly = 2", new="_assembly = 2")
+    )
+    assert [c["name"] for c in fixed["preflight"]["conflicts"]] == ["rail_y"]
+    clean = tools.execute(
+        "edit_file", dict(entry, old="rail_y = 60", new="_rail_y = 60")
+    )
+    assert clean == {"written": "main.py"}
+    from simplecadapi.editor.preflight import diagnose
+
+    assert diagnose(tmp_path, tmp_path / "main.py") is None
+    worker.assert_not_called()
+
+
+def test_chained_destructured_and_annotated_assignments(tmp_path):
+    tools = LocalTools(tmp_path)
+    source = notebook_text(
+        cell("a = b = c = 0\nd = 1\ne = 2"),
+        cell("a, (b, *c) = (0, [1, 2])\nd: int = 3\ne: int"),
+    )
+    saved = tools.execute("write_file", {"path": "test.py", "content": source})
+    assert [c["name"] for c in saved["preflight"]["conflicts"]] == list("abcd")
+
+
+def test_multiple_definitions_do_not_include_local_or_disabled_cells(tmp_path):
+    tools = LocalTools(tmp_path)
+    source = notebook_text(
+        cell("a = 0\na = 1\n_x = 1"),
+        cell("a = 2").replace("@app.cell", "@app.cell(disabled=True)"),
+        cell("_x = 7\nif condition:\n    a = 8"),
+    )
+    result = tools.execute("write_file", {"path": "allowed.py", "content": source})
+    assert result == {"written": "allowed.py"}
+    changed = tools.execute(
+        "edit_file",
+        {"path": "allowed.py", "old": "disabled=True", "new": "disabled=False"},
+    )
+    assert changed["preflight"]["conflicts"][0]["name"] == "a"
+
+
+def test_write_skips_plain_helpers_and_does_not_follow_incomplete_paths(tmp_path):
+    tools = LocalTools(tmp_path)
+    helper = "# not a marimo notebook\n" + cell("a = 1") + cell("a = 2")
+    assembly = notebook_text(cell('child = scad.use("next.py")'))
+    for name, text in (("helper.py", helper), ("assembly.py", assembly)):
+        saved = tools.execute("write_file", {"path": name, "content": text})
+        assert saved == {"written": name}
+    assert (
+        tools.execute("run_model", {"path": "assembly.py"})["code"]
+        == "missing_reference"
+    )
+
+
+def test_provider_receives_warnings_on_save_before_a_single_run(tmp_path, monkeypatch):
+    monkeypatch.setenv("SCA_AGENT_EXECUTION", "local")
+    client, thread = setup(tmp_path)
+    body = "\n".join(f"axis_{i} = {i}" for i in range(20))
+    book = notebook_text(cell(body), cell(body))
+    client._agent_request = Mock(
+        side_effect=[
+            route(),
+            reply(write(book)),
+            reply(edit(book, notebook_text(cell(body)))),
+            reply(text="未运行"),
+        ]
+    )
+    parts = send(client, thread, "创建零件", "save")
+    requests = [c.args[0] for c in client._agent_request.call_args_list]
+    issue = _results(requests[2])[-1]["preflight"]
+    assert len(issue["conflicts"]) + issue["more"] == 20 and issue["more"] > 0
+    assert "preflight" not in _results(requests[3])[-1]
+    assert parts[2]["state"] == "completed"
+    assert json.loads(parts[2]["content"]["text"])["preflight"] == issue
 
 
 def test_defer_dynamic_and_conditional_references(tmp_path):

@@ -13,13 +13,26 @@ _NEW_ASSEMBLY = {
     "move_components",
 }
 
+_MAX_CONFLICTS = 12
+_HINT = (
+    "Keep one public definition per name. Use _local names for values used only "
+    "inside their cell, or return the value and pass it to the other cell."
+)
+
 
 def _cells(tree):
     for node in tree.body:
-        if isinstance(node, ast.FunctionDef):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
             for dec in node.decorator_list:
                 if isinstance(dec, ast.Call):
-                    if any(kw.arg == "disabled" for kw in dec.keywords):
+                    if any(
+                        kw.arg == "disabled"
+                        and not (
+                            isinstance(kw.value, ast.Constant)
+                            and kw.value.value is False
+                        )
+                        for kw in dec.keywords
+                    ):
                         continue
                     dec = dec.func
                 if isinstance(dec, ast.Attribute) and dec.attr == "cell":
@@ -27,13 +40,77 @@ def _cells(tree):
                     break
 
 
+def _public_targets(target):
+    if isinstance(target, ast.Name):
+        if not target.id.startswith("_"):
+            yield target
+    elif isinstance(target, (ast.Tuple, ast.List)):
+        for item in target.elts:
+            yield from _public_targets(item)
+    elif isinstance(target, ast.Starred):
+        yield from _public_targets(target.value)
+
+
+def _assignments(cell):
+    # Skip conditional branches, object mutations and bare annotations.
+    for stmt in cell.body:
+        if isinstance(stmt, ast.Assign):
+            for target in stmt.targets:
+                yield from _public_targets(target)
+        elif isinstance(stmt, ast.AnnAssign) and stmt.value is not None:
+            yield from _public_targets(stmt.target)
+
+
 def _definitions(tree):
+    """Collect each public assignment once per cell, with bounded tool feedback."""
+    names = {}
+    conflicts = []
+    more = 0
     for cell in _cells(tree):
-        for stmt in cell.body:
-            if isinstance(stmt, ast.Assign):
-                for target in stmt.targets:
-                    if isinstance(target, ast.Name) and not target.id.startswith("_"):
-                        yield cell, target
+        seen = set()
+        for target in _assignments(cell):
+            name = target.id
+            if name in seen:
+                continue
+            seen.add(name)
+            if name not in names:
+                names[name] = target.lineno
+            elif len(conflicts) < _MAX_CONFLICTS:
+                conflicts.append(
+                    {
+                        "name": name[:64],
+                        "first_line": names[name],
+                        "line": target.lineno,
+                    }
+                )
+            else:
+                more += 1
+    if not conflicts:
+        return names, None
+    return names, {
+        "code": "duplicate_definition",
+        "conflicts": conflicts,
+        "more": more,
+        "diagnostic": _HINT,
+    }
+
+
+def _is_notebook(tree):
+    return any(
+        isinstance(n, ast.Import)
+        and any(a.name == "marimo" for a in n.names)
+        or isinstance(n, ast.ImportFrom)
+        and n.module == "marimo"
+        for n in tree.body
+    )
+
+
+def write_diagnostics(source):
+    """Check one just-compiled file without resolving imports or unfinished dependencies."""
+    if "cell" not in source or "marimo" not in source:
+        return None
+    tree = ast.parse(source)
+    return _definitions(tree)[1] if _is_notebook(tree) else None
 
 
 def _calls(cell):
@@ -85,27 +162,20 @@ def diagnose(root: Path, entry: Path):
                     source[: source.index(header) + match.start()].count("\n") + 1,
                     'Use a TOML string in the script header, e.g. # revision = "r1".',
                 )
-        if not any(
-            isinstance(n, ast.Import)
-            and any(a.name == "marimo" for a in n.names)
-            or isinstance(n, ast.ImportFrom)
-            and n.module == "marimo"
-            for n in tree.body
-        ):
+        if not _is_notebook(tree):
             return error(
                 "not_notebook",
                 1,
                 "Create a marimo notebook with import marimo, app = marimo.App() and @app.cell.",
             )
-        names = visited[path]
-        for cell, target in _definitions(tree):
-            earlier = names.setdefault(target.id, cell)
-            if earlier is not cell:
-                return error(
-                    "duplicate_definition",
-                    target.lineno,
-                    f"{target.id} was defined in another cell (line {earlier.lineno}). Keep one public definition or use a local _name.",
-                )
+        visited[path], issue = _definitions(tree)
+        if issue:
+            first = issue["conflicts"][0]
+            hint = (
+                f"{first['name']} was defined in another cell (line {first['first_line']}). "
+                + issue["diagnostic"]
+            )
+            return {**issue, **error(issue["code"], first["line"], hint)}
         aliases = {
             a.asname or a.name
             for n in ast.walk(tree)
