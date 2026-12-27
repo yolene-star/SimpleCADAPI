@@ -30,6 +30,12 @@ Present the plan in ≤10 lines. No approval gate; enter the Role 3/4 loop.
 (`discipline/operating-modes.md`). Where the plan has two viable construction strategies, take the one that meets the
 stated requirements and is easier to change later, and record the other in `BUILD_PLAN.md`.
 
+<!-- skill:if localagent -->
+### Host binding for the Local Agent
+
+Keep the TODO checklist in `BUILD_PLAN.md`. Update each item from the corresponding tool result. Reopen the
+owning item on failure and record the repair before advancing.
+<!-- skill:endif -->
 <!-- skill:if omp -->
 
 ### Host binding: TODO tool (omp)

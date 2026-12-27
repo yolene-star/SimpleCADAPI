@@ -14,6 +14,7 @@ from pathlib import Path
 
 from .flange_edits import flange_request
 from .model_acceptance import requirements
+from .modeling_skill import INITIAL, MAX_PAGES, REPAIR, TARGET, ModelingSkill
 from .physpace import CloudError
 from .plate_requirements import plate_request, question
 from .scratch import Scratch
@@ -204,10 +205,22 @@ class LocalTools:
             if result.returncode:
                 self.run_error = result.stderr + result.stdout
                 return notebook_error(self.run_error)
-            line = result.stdout.strip().splitlines()[-1:] or [""]
-            if not line[0].startswith("SCA_ACCEPTANCE "):
+            lines = result.stdout.strip().splitlines()
+            if not lines or not lines[-1].startswith("SCA_ACCEPTANCE "):
                 raise ValueError("Missing model acceptance report")
-            report = json.loads(line[0].removeprefix("SCA_ACCEPTANCE "))
+            report = json.loads(lines.pop().removeprefix("SCA_ACCEPTANCE "))
+            # Follow the SDK verifier-scripts convention. Never promote notebook
+            # claims to the host's independently measured checks.
+            from .task_trace import sanitize
+
+            observations = []
+            for line in lines:
+                if line.startswith("FAIL "):
+                    return {"ok": False, "error": "Notebook verifier: " + sanitize(line[:400])}
+                if line.startswith("PASS ") and len(observations) < 16:
+                    observations.append(sanitize(line[:240]))
+            if observations:
+                report["notebook_checks"] = observations
             if revision != source_revision(self.root):
                 raise ValueError("Project changed during rebuild")
             failed = [check for check in report["checks"] if not check["ok"]]
@@ -594,7 +607,18 @@ def generate(client, rows, text, *, trace=None, stage=None, on_verified=None,
             + json.dumps({k: v for k, v in flange.items() if k != "angles"})
         )
     outcome = ModelOutcome()
-    messages = [{"role": "system", "content": INSTRUCTIONS}]
+    skill = ModelingSkill()
+    read_skill = _tool(
+        "read_skill",
+        "Choose a workflow to receive its complete required batch before editing or running. "
+        "Request further bundled Read when or SDK pages in batches. Already supplied pages stay in context.",
+        {"workflow": {"type": "string", "enum": list(skill.routes)},
+         "pages": {"type": "array", "items": {"type": "string"}, "minItems": 1,
+                   "maxItems": MAX_PAGES, "description": "Markdown paths relative to references/."}},
+    )
+    if trace:
+        trace.record("skill", target=TARGET, mode="unattended", pages=list(INITIAL))
+    messages = [{"role": "system", "content": INSTRUCTIONS + "\n" + skill.instructions()}]
     messages += [
         {"role": m["role"], "content": m["parts"][0]["content"]["text"]}
         for m in rows[-20:]
@@ -607,10 +631,16 @@ def generate(client, rows, text, *, trace=None, stage=None, on_verified=None,
         text = context + "本轮需重新运行整机。\n" + text
     messages.append({"role": "user", "content": text})
     for _ in range(32):
+        # A write in the same response as the route choice cannot have used its instructions.
+        available = [read_skill] + [
+            tool for tool in TOOLS
+            if skill.selected or tool["function"]["name"] in {"list_files", "read_file", "api_reference"}
+        ]
+        allowed = {tool["function"]["name"] for tool in available}
         payload = {
             "model": client.model,
             "messages": compact_messages(messages),
-            "tools": TOOLS,
+            "tools": available,
             "stream": True,
         }
         # Retry only the unfinished completion, never a tool already executed.
@@ -672,7 +702,9 @@ def generate(client, rows, text, *, trace=None, stage=None, on_verified=None,
                 arguments = json.loads(call["function"]["arguments"])
                 if not isinstance(arguments, dict):
                     raise TypeError("Expected tool arguments")
-                result = tools.execute(name, arguments)
+                if name not in allowed:
+                    raise ValueError("Tool unavailable. Call read_skill with the applicable workflow first.")
+                result = skill.read(arguments) if name == "read_skill" else tools.execute(name, arguments)
                 if (on_verified and name == "run_model" and result.get("ok")
                         and not result["component_only"]):
                     on_verified(result, tools.targets.get("placement_change"))
@@ -686,20 +718,31 @@ def generate(client, rows, text, *, trace=None, stage=None, on_verified=None,
             ) as error:
                 full_error = str(error)
                 result = {"ok": False, "error": full_error[-2000:]}
+            # Keep the compiled pages in provider context. Store just the page list
+            # in the persistent transcript and task log, not a second copy of the SDK.
+            failed = isinstance(result, dict) and result.get("ok") is False
+            feedback = result
+            if name == "read_skill" and not failed:
+                result = dict(result, pages=list(result["pages"]))
+            elif (name == "run_model" and failed and skill.selected
+                  and (pages := skill.read({"pages": [REPAIR]})["pages"])):
+                feedback = dict(result, skill_pages=pages)
+                if trace:
+                    trace.record("skill", reason="run_model", pages=list(pages))
             if trace:
                 detail = full_error or tools.run_error
                 trace.tool(call, arguments, dict(result, error=detail) if detail else result, started)
             outcome.record(
                 name, arguments if isinstance(arguments, dict) else {}, result
             )
-            content = json.dumps(result, ensure_ascii=False)
-            failed = isinstance(result, dict) and result.get("ok") is False
+            content = json.dumps(feedback, ensure_ascii=False)
+            preview = content if result is feedback else json.dumps(result, ensure_ascii=False)
             yield {
                 "tool": json.dumps(
                     {
                         "name": name,
                         "state": "failed" if failed else "completed",
-                        "text": content[:2000],
+                        "text": preview[:2000],
                     },
                     ensure_ascii=False,
                 )

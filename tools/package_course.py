@@ -12,6 +12,9 @@ INCLUDE = (
     "README.md",
     "README.zh-CN.md",
     "pyproject.toml",
+    "skillproj.toml",
+    "docs/skill",
+    "docs/skill-design.md",
     "src",
     "editor-web",
     "examples/four_bar_linkage",
@@ -37,6 +40,9 @@ INCLUDE = (
     "test/test_bench_suite.py",
     "test/test_plate_requirements.py",
     "test/test_model_acceptance.py",
+    "test/test_modeling_skill.py",
+    "test/test_model_worker.py",
+    "test/test_projection_aliases.py",
     "test/test_notebook_runtime.py",
     "test/test_linkage_poses.py",
 )
@@ -62,6 +68,9 @@ def package():
         }
         files["REVISION.txt"] = (revision + "\n").encode()
         for required in (
+            "skillproj.toml",
+            "docs/skill/SKILL.md",
+            "src/simplecadapi/editor/modeling_skill.py",
             "docs/submission/flange/model.step",
             "docs/submission/flange/flange.py",
             "docs/submission/demonstration.webm",

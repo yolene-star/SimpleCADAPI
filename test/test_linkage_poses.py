@@ -6,7 +6,7 @@ import os
 from unittest.mock import Mock
 
 import pytest
-from test_model_acceptance import reply
+from test_model_acceptance import reply, route
 from test_plate_requirements import setup
 
 from tools.bench_linkage_poses import ANGLES, joint_centers, linkage, prepare
@@ -56,6 +56,7 @@ def test_scripted_isolated_repair(tmp_path, monkeypatch):
     run = ("run_model", entry)
     client._agent_request = Mock(
         side_effect=[
+            route("assembly-product-build"),
             reply(("read_file", entry), run),
             reply(
                 (

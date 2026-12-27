@@ -3,7 +3,7 @@
 import json
 from unittest.mock import Mock
 
-from test_model_acceptance import reply
+from test_model_acceptance import reply, route
 from test_plate_requirements import plate_source, setup
 
 from tools.bench_suite import run_task, score, validate
@@ -15,6 +15,7 @@ def test_plate_repair(tmp_path, monkeypatch):
     run = ("run_model", {"path": "plate.py"})
     client._agent_request = Mock(
         side_effect=[
+            route(),
             reply(
                 ("write_file", {"path": "plate.py", "content": plate_source(11)}), run
             ),

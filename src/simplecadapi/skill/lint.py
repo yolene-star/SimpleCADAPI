@@ -27,6 +27,7 @@ PARALLEL_MARKER = {
     "zcode": "one message",
     "opencode": "one response",
     "codex": "tail -n +1",
+    "localagent": "read_skill(",
 }
 TOP_DIRS = ("workflows/", "domains/", "discipline/", "docs/", "inspect/")
 TOP_FILES = ("ql-playbook.md", "ql-recipes.md", "SDK_OVERVIEW.md", "scadpkg-format.md", "README.md")
@@ -80,6 +81,21 @@ def _table_paths(text: str, heading: str) -> List[str]:
                 if path:
                     paths.append(path)
     return paths
+
+
+def workflow_batches(router: str) -> dict[str, list[str]]:
+    """Share the SKILL.md route table between lint, budget reports and the editor."""
+    batches = {}
+    for line in router.splitlines():
+        if not line.startswith("|"):
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) < 3:
+            continue
+        wf = [p for p in (_normalise(t) for t in _BACKTICK.findall(cells[1])) if p]
+        if wf and wf[0].startswith("references/workflows/"):
+            batches[wf[0]] = [p for p in (_normalise(t) for t in _BACKTICK.findall(cells[2])) if p]
+    return batches
 
 
 def _compiled_lines(entry: SourceFile, target: str) -> int:
@@ -157,19 +173,9 @@ def lint(project: SkillProject, files: List[SourceFile]) -> List[str]:
 
     # 6. route table agrees with each workflow's Read now set
     router = hand.get("SKILL.md")
-    read_now: Dict[str, List[str]] = {}
+    read_now = {}
     if router:
-        for line in router.text.splitlines():
-            if not line.startswith("|"):
-                continue
-            cells = [c.strip() for c in line.strip().strip("|").split("|")]
-            if len(cells) < 3:
-                continue
-            wf = [p for p in (_normalise(t) for t in _BACKTICK.findall(cells[1])) if p]
-            if not wf or not wf[0].startswith("references/workflows/"):
-                continue
-            row = [p for p in (_normalise(t) for t in _BACKTICK.findall(cells[2])) if p]
-            read_now[wf[0]] = row
+        read_now = workflow_batches(router.text)
         for name in workflows:
             if name not in read_now:
                 problems.append(f"SKILL.md: route table has no row for {name}")
@@ -220,16 +226,9 @@ def read_budget_report(project: SkillProject, files: List[SourceFile]) -> List[s
     out: List[str] = []
     if router is None:
         return out
-    for line in router.text.splitlines():
-        cells = [c.strip() for c in line.strip().strip("|").split("|")]
-        if not line.startswith("|") or len(cells) < 3:
-            continue
-        wf = [p for p in (_normalise(t) for t in _BACKTICK.findall(cells[1])) if p]
-        if not wf:
-            continue
-        row = [p for p in (_normalise(t) for t in _BACKTICK.findall(cells[2])) if p]
+    for workflow, row in workflow_batches(router.text).items():
         for target in project.targets:
             batch = list(dict.fromkeys(["SKILL.md", *ALWAYS_READ, *row]))
             total = sum(_compiled_lines(source[i], target) for i in batch if i in source)
-            out.append(f"{wf[0]:60s} {target:10s} {len(batch):2d} files {total:5d} lines")
+            out.append(f"{workflow:60s} {target:10s} {len(batch):2d} files {total:5d} lines")
     return out

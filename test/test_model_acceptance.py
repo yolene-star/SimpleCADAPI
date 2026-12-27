@@ -40,6 +40,10 @@ def reply(*calls, text=""):
     }
 
 
+def route(workflow="single-part-modeling"):
+    return reply(("read_skill", {"workflow": workflow}))
+
+
 def conversation(root, prompt, *responses):
     client = DirectChat(root, "https://example.com/v1", "fixture", "fixture")
     thread = client.execute("create", {"title": "flange"})["id"]
@@ -69,7 +73,7 @@ def test_plain_question(tmp_path):
 
 def test_write_only_never_claims_success(tmp_path):
     parts = conversation(
-        tmp_path, PROMPT, reply(WRITE, text="Done"), reply(text="Done")
+        tmp_path, PROMPT, route(), reply(WRITE, text="Done"), reply(text="Done")
     )
     assert outcome(parts)["status"] == "failed"
     assert "Done" not in parts[0]["content"]["text"]
@@ -80,7 +84,9 @@ def test_failed_run(tmp_path):
         "write_file",
         {"path": "custom.py", "content": SOURCE.replace("84.5,", "120.0,")},
     )
-    parts = conversation(tmp_path, PROMPT, reply(broken, RUN), reply(text="Done"))
+    parts = conversation(
+        tmp_path, PROMPT, route(), reply(broken, RUN), reply(text="Done")
+    )
     assert outcome(parts)["status"] == "failed"
     assert parts[-2]["state"] == "failed"
     assert "Done" not in parts[0]["content"]["text"]
@@ -90,6 +96,7 @@ def test_user_target_cannot_be_dropped(tmp_path):
     parts = conversation(
         tmp_path,
         "Make a flange 200 mm diameter",
+        route(),
         reply(WRITE, ("run_model", {"path": "custom.py", "checks": []})),
         reply(text="Done"),
     )
@@ -107,7 +114,12 @@ def test_real_measurements_after_repair(tmp_path):
     )
     fix = ("edit_file", {"path": "custom.py", "old": "82.0,", "new": "84.5,"})
     parts = conversation(
-        tmp_path, PROMPT, reply(wrong, RUN), reply(fix, RUN), reply(text="Done")
+        tmp_path,
+        PROMPT,
+        route(),
+        reply(wrong, RUN),
+        reply(fix, RUN),
+        reply(text="Done"),
     )
     assert [p["state"] for p in parts[1:] if p["content"]["name"] == "run_model"] == [
         "failed",
@@ -130,7 +142,11 @@ def test_real_measurements_after_repair(tmp_path):
 def test_edit_after_run_and_limit(tmp_path):
     change = ("edit_file", {"path": "custom.py", "old": "84.5,", "new": "82.0,"})
     parts = conversation(
-        tmp_path, PROMPT, reply(WRITE, RUN, change), *[reply(("list_files", {}))] * 31
+        tmp_path,
+        PROMPT,
+        route(),
+        reply(WRITE, RUN, change),
+        *[reply(("list_files", {}))] * 30,
     )
     result = outcome(parts)
     assert result["status"] == "failed" and "32" in result["reason"]
@@ -185,6 +201,7 @@ def test_component_run_cannot_certify_task(tmp_path):
     parts = conversation(
         tmp_path,
         "制作外径200的法兰",
+        route(),
         reply(WRITE, ("run_model", {"path": "custom.py", "component_only": True})),
         reply(text="Done"),
     )
@@ -198,6 +215,7 @@ def test_wrong_entry_cannot_certify_edit(tmp_path):
     parts = conversation(
         tmp_path,
         PROMPT,
+        route(),
         reply(WRITE, ("run_model", {"path": "unrelated.py"})),
         reply(text="Done"),
     )

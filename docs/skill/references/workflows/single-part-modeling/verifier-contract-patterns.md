@@ -21,10 +21,16 @@ every pattern. A contract may combine:
 Every selected pattern needs a deterministic pass/fail condition and a
 known-bad hypothesis proof before the current stage is modeled.
 
+<!-- skill:if !localagent -->
 **Unattended:** the isolated-review bindings below that name the user as reviewer do not apply. Use the replacement in
 `discipline/operating-modes.md`: a fresh-context check of your own against the written visual contract, using a
 subagent if the host offers one, quoting the observation per region; if no independent context is possible the visual gate
 still closes on the written observations, and the report says the review was not independent. A mismatch is never overridden.
+<!-- skill:endif -->
+<!-- skill:if localagent -->
+**Unattended:** inspect measurable features with geometry queries. Mark visual checks unavailable on this host.
+Never present numeric measurements as an independent visual verdict.
+<!-- skill:endif -->
 
 <!-- skill:if omp -->
 

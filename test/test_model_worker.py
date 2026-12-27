@@ -6,7 +6,7 @@ import subprocess
 from unittest.mock import Mock
 
 import pytest
-from test_model_acceptance import PROMPT, WRITE, outcome, reply
+from test_model_acceptance import PROMPT, WRITE, outcome, reply, route
 from test_model_acceptance import RUN as FLANGE_RUN
 from test_notebook_runtime import cell, notebook_text
 from test_plate_requirements import send, setup
@@ -51,6 +51,7 @@ def test_retry_exhaustion_discards_changes(tmp_path, monkeypatch):
     original.write_text("x=1")
     client._agent_request = Mock(
         side_effect=[
+            route(),
             reply(
                 ("read_file", {"path": "panel.py"}),
                 ("edit_file", {"path": "panel.py", "old": "x=1", "new": "x=2"}),
@@ -60,7 +61,7 @@ def test_retry_exhaustion_discards_changes(tmp_path, monkeypatch):
     )
     with pytest.raises(CloudError, match="INCOMPLETE_RESPONSE"):
         send(client, thread, "修改", "req")
-    assert client._agent_request.call_count == 4
+    assert client._agent_request.call_count == 5
     assert original.read_text() == "x=1"
     assert not list((tmp_path / ".sca-editor" / "isolated").rglob("current"))
 
@@ -101,6 +102,7 @@ else:
 """
     client._agent_request = Mock(
         side_effect=[
+            route(),
             reply(("write_file", {"path": "panel.py", "content": source(checks)}), RUN),
             reply(text="Done"),
         ]
@@ -115,6 +117,7 @@ else:
     assert pointer.read_text() == folder.name
     client._agent_request = Mock(
         side_effect=[
+            route(),
             reply(
                 ("read_file", {"path": "panel.py"}),
                 ("edit_file", {"path": "panel.py", "old": "10,20,5", "new": "-1,20,5"}),
@@ -157,7 +160,7 @@ def test_flange_delivery(tmp_path, monkeypatch):
     monkeypatch.setenv("SCA_AGENT_EXECUTION", "docker")
     client, thread = setup(tmp_path)
     client._agent_request = Mock(
-        side_effect=[reply(WRITE, FLANGE_RUN), reply(text="Done")]
+        side_effect=[route(), reply(WRITE, FLANGE_RUN), reply(text="Done")]
     )
     parts = send(client, thread, PROMPT, "first")
     accepted = outcome(parts)

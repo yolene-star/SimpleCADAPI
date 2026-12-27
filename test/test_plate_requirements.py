@@ -4,7 +4,7 @@ import json
 from unittest.mock import Mock
 
 import pytest
-from test_model_acceptance import outcome, reply
+from test_model_acceptance import outcome, reply, route
 from test_notebook_runtime import cell, notebook_text
 
 from simplecadapi.editor.direct_chat import DirectChat
@@ -56,6 +56,7 @@ def plate_source(edge=10):
 def provider(edge):
     return Mock(
         side_effect=[
+            route(),
             reply(
                 ("write_file", {"path": "plate.py", "content": plate_source(edge)}),
                 ("run_model", {"path": "plate.py"}),

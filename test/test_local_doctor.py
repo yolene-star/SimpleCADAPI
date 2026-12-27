@@ -24,6 +24,8 @@ def test_offline_check(tmp_path, monkeypatch):
     (tmp_path / "assets/index.css").write_text("test")
     report = check_local.inspect("https://example.com/v1", "fixture")
     assert report["provider_contacted"] is False
+    assert report["modeling_skill"]["target"] == "localagent"
+    assert "assembly-product-build" in report["modeling_skill"]["workflows"]
     assert report["source"] == "src/simplecadapi/__init__.py"
     assert "example.com" not in json.dumps(report)
 

@@ -4,7 +4,7 @@ from unittest.mock import Mock
 
 import pytest
 from test_isolated_drafts import fake_worker, write
-from test_model_acceptance import outcome, reply
+from test_model_acceptance import outcome, reply, route
 from test_model_worker import RUN, source
 from test_plate_requirements import send, setup
 
@@ -64,6 +64,7 @@ def test_isolated_delivery_excludes_trials_but_preserves_revision(worker, tmp_pa
     client, thread = setup(tmp_path)
     client._agent_request = Mock(
         side_effect=[
+            route(),
             reply(
                 write(source(), "probe.py"),
                 ("run_model", {"path": "probe.py", "component_only": True}),

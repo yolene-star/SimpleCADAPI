@@ -7,7 +7,7 @@ from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
-from test_model_acceptance import outcome, reply
+from test_model_acceptance import outcome, reply, route
 from test_model_worker import RUN, source
 from test_plate_requirements import send, setup
 
@@ -54,6 +54,7 @@ def test_explicit_restore_only_same_thread(isolated, tmp_path, monkeypatch):
     client, thread, history = isolated
     client._agent_request = Mock(
         side_effect=[
+            route(),
             reply(write(source()), write("ignored", "readme.md")),
             reply(text="Done"),
         ]
@@ -75,7 +76,11 @@ def test_explicit_restore_only_same_thread(isolated, tmp_path, monkeypatch):
     assert returned(regular, "list_files") == []
 
     client._agent_request = Mock(
-        side_effect=[reply(READ, edit("10,20,5", "11,20,5"), RUN), reply(text="Done")]
+        side_effect=[
+            route(),
+            reply(READ, edit("10,20,5", "11,20,5"), RUN),
+            reply(text="Done"),
+        ]
     )
     done = send(client, thread, "恢复失败草稿，继续修复支架", "fix")
     first_prompt = client._agent_request.call_args_list[0].args[0]["messages"]
@@ -100,12 +105,15 @@ def test_last_success_and_discard(isolated, monkeypatch):
     client, thread, history = isolated
     client._agent_request = Mock(
         side_effect=[
+            route(),
             reply(write(source()), RUN),
             reply(text="Done"),
+            route(),
             reply(READ, edit("10,20,5", "12,20,5")),
             reply(text="Done"),
             reply(READ),
             reply(text="仅查看"),
+            route(),
             reply(READ, edit("12,20,5", "13,20,5")),
             reply(text="Done"),
         ]
@@ -121,7 +129,7 @@ def test_last_success_and_discard(isolated, monkeypatch):
     assert "丢弃" in send(client, thread, "丢弃失败草稿", "five")[0]["content"]["text"]
     assert not (history / "draft.json").exists()
     assert "没有" in send(client, thread, "恢复失败草稿", "six")[0]["content"]["text"]
-    assert client._agent_request.call_count == 8
+    assert client._agent_request.call_count == 11
     assert pointer.read_text() == previous
 
 
@@ -130,8 +138,10 @@ def test_restored_edits_must_be_included(isolated, monkeypatch):
     client, thread, history = isolated
     client._agent_request = Mock(
         side_effect=[
+            route(),
             reply(write(source()), write("x=1", "parts/arm.py")),
             reply(text="Done"),
+            route(),
             reply(RUN),
             reply(text="Done"),
         ]
@@ -149,8 +159,10 @@ def test_limit_keeps_original_measurement_targets(isolated, monkeypatch):
     client, thread, history = isolated
     client._agent_request = Mock(
         side_effect=[
+            route(),
             reply(write(source())),
-            *[reply(LIST)] * 31,
+            *[reply(LIST)] * 30,
+            route(),
             reply(RUN),
             reply(text="Done"),
         ]
@@ -170,7 +182,7 @@ def test_limit_keeps_original_measurement_targets(isolated, monkeypatch):
 def test_unsafe_or_stale_snapshot_not_loaded(isolated, tmp_path, bad):
     client, thread, history = isolated
     client._agent_request = Mock(
-        side_effect=[reply(write(source())), reply(text="Done")]
+        side_effect=[route(), reply(write(source())), reply(text="Done")]
     )
     send(client, thread, "新建支架", "one")
     if bad == "different_base":
@@ -189,13 +201,17 @@ def test_unsafe_or_stale_snapshot_not_loaded(isolated, tmp_path, bad):
         "无法恢复" in send(client, thread, "恢复失败草稿", "two")[0]["content"]["text"]
     )
     assert not (history / "escape.py").exists()
-    assert client._agent_request.call_count == 2
+    assert client._agent_request.call_count == 3
 
 
 def test_interrupted_generation_and_unchanged_base(isolated):
     client, thread, history = isolated
     client._agent_request = Mock(
-        side_effect=[reply(write(source())), *[CloudError("INCOMPLETE_RESPONSE")] * 3]
+        side_effect=[
+            route(),
+            reply(write(source())),
+            *[CloudError("INCOMPLETE_RESPONSE")] * 3,
+        ]
     )
     with pytest.raises(CloudError, match="INCOMPLETE_RESPONSE"):
         send(client, thread, "新建支架", "one")
@@ -214,8 +230,10 @@ def test_repaired_draft_real_worker(isolated, tmp_path):
     client, thread, history = isolated
     client._agent_request = Mock(
         side_effect=[
+            route(),
             reply(write(source().replace("10,20,5", "-1,20,5")), RUN),
             reply(text="Done"),
+            route(),
             reply(READ, edit("-1,20,5", "10,20,5"), RUN),
             reply(text="Done"),
         ]

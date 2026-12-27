@@ -7,7 +7,7 @@ import os
 from unittest.mock import Mock
 
 import pytest
-from test_model_acceptance import RUN, WRITE, outcome, reply
+from test_model_acceptance import RUN, WRITE, outcome, reply, route
 from test_plate_requirements import send, setup
 
 from simplecadapi.editor.flange_edits import flange_request
@@ -42,7 +42,9 @@ def test_five_turns(tmp_path):
     volumes = []
     for i, (prompt, ops) in enumerate(turns, 1):
         client = client.for_workspace(tmp_path)
-        client._agent_request = Mock(side_effect=[reply(*ops, RUN), reply(text="Done")])
+        client._agent_request = Mock(
+            side_effect=[route(), reply(*ops, RUN), reply(text="Done")]
+        )
         evidence = outcome(send(client, thread, prompt, str(i)))
         assert evidence["status"] == "checked", evidence
         checks = evidence["checks"]
@@ -69,6 +71,7 @@ def test_five_turns(tmp_path):
 
     client._agent_request = Mock(
         side_effect=[
+            route(),
             reply(READ, edit('"bore_d", 30.0', '"bore_d", 34.0'), RUN),
             reply(text="Done"),
         ]
@@ -125,7 +128,9 @@ def test_benchmark_replay(tmp_path, monkeypatch, isolated):
     ]
     client._agent_request = Mock(
         side_effect=[
-            r for ops in operations for r in (reply(*ops, RUN), reply(text="Done"))
+            r
+            for ops in operations
+            for r in (route(), reply(*ops, RUN), reply(text="Done"))
         ]
     )
     summary = run(client, tmp_path, mode="scripted")

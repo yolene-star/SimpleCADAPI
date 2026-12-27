@@ -70,6 +70,10 @@ fields for the isolated reviewer) but never certifies its own renders.
 (a subagent if the host offers one); Role 3 still never certifies renders in the context that generated them, so the
 check reads only the artifacts and the criteria. The verdict is quoted and listed as not independent in the report.
 
+<!-- skill:if localagent -->
+Apply the Local Agent notebook checks in `workflows/single-part-modeling/role-3-host-bindings.md` to the
+stage's DIM identifiers. Record missing sheet, roundtrip or visual evidence as unresolved.
+<!-- skill:endif -->
 <!-- skill:if omp -->
 
 ### Host binding: persistent REPL and TODO state machine (omp)

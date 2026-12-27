@@ -44,7 +44,12 @@ Do not switch to interactive because a step is hard. In unattended mode the only
 | A choice between design directions | Take the one that meets the stated requirements and is easier to change later; record the other in the plan |
 | A missing prerequisite (file, tool, input): name it and stop that route | Record the blocker in the report, do the strongest work the available evidence supports (say which parts it supports), and go on. Never invent the missing input |
 | An independent review (isolated reviewer, second pair of eyes) | A fresh-context check of your own against a written checklist, quoting what you observed; use a subagent if the host offers one. If neither is possible, the report says the review was not independent |
+<!-- skill:if !localagent -->
 | Asking the person to look at a render | Look at it yourself: name the views, what you looked for, and quote the observation |
+<!-- skill:endif -->
+<!-- skill:if localagent -->
+| Asking the person to look at a render | Record the visual review as unavailable. Leave any required visual verdict pending |
+<!-- skill:endif -->
 | Conflicting information | Measured evidence over prose, prose over inference; record the conflict and the choice |
 | A closing message to the person | The report (below) |
 

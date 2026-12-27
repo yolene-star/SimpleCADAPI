@@ -12,8 +12,8 @@ are checked by `python tools/skillbuild.py --check` (see "Checks"), so a page th
    lines and 20 files.)
 3. **One home for each rule.** A rule is stated once, with its reason; other pages link to it.
 4. **Two modes.** Every workflow runs interactive or unattended (`references/discipline/operating-modes.md`).
-5. **Four curated targets.** The skill compiles to seven harness targets; `zcode`, `opencode`, `claudecode` and `codex` are
-   written for. `omp`, `dsh` and `kimicode` are compiled from the same sources and must pass the checks, with generic wording.
+5. **Five curated targets.** The skill supports eight hosts. `localagent`, `zcode`, `opencode`, `claudecode` and `codex`
+   have dedicated bindings. `omp`, `dsh` and `kimicode` use generic wording. All targets pass the same checks.
 
 ## The layers
 
@@ -77,8 +77,27 @@ The router tells the agent to read a batch in one go. How is per target (compile
 - `codex`: one shell command that prints the batch: `cd <skill dir> && tail -n +1 a.md b.md c.md` (each file is preceded by a
   `==> name <==` header).
 - `omp`, `dsh`, `kimicode`: the generic sentence ("request the whole batch together if your tools allow it").
+- The local modeling Agent uses `read_skill` to fetch a complete workflow batch or up to eight named pages.
 
 Pages that name API pages for a step list them as one batch too (`Read now` / a `Read when` row), never "read as needed".
+
+## Local modeling Agent
+
+The direct modeling host compiles the bundled source in memory for `localagent`. Restart the process after changing
+the skill. Run `tools/sca-local.ps1 doctor` on Windows to verify the installed routes offline. The regular chat path
+does not send this skill. Both local and Docker modeling use the same host code.
+
+After any required input clarification, each modeling turn starts in unattended mode with the router and both
+always-read pages. The model chooses a workflow from the router. The host withholds edits and execution until
+the next provider request, when the selected batch is in context. Selection counts towards the 32-request loop.
+The host expands nested workflow links, supplies each page once per turn and attaches the repair page on the
+first build failure. Task logs record the page names. A loaded page is evidence of delivery to the model only.
+
+The local bindings adapt notebook verification to `run_model`. A printed `FAIL` line blocks delivery. Up to 16
+short `PASS` lines remain diagnostic and cannot satisfy host measurements. Component runs never certify delivery.
+The host does not provide an independent visual reviewer or a shell. In Docker, include the report in the reply
+because Markdown notes live only in the temporary turn directory. The available workflows describe procedures,
+and each still requires its named inputs and tools.
 
 ## Splitting and merging rules (no loss)
 

@@ -34,6 +34,8 @@ def inspect(base=None, model=None):
     import simplecadapi as scad
     from simplecadapi._cpp import _native
     from simplecadapi.editor import direct_chat, local_agent, server
+    from simplecadapi.editor.modeling_skill import TARGET, ModelingSkill
+    from simplecadapi.editor.physpace import CloudError
 
     source = ROOT / "src/simplecadapi"
     for module in (scad, _native, direct_chat, local_agent, server):
@@ -55,6 +57,10 @@ def inspect(base=None, model=None):
             raise ValueError("Supply a non-empty Model ID.")
     if abs(scad.make_box_rsolid(1.0, 1.0, 1.0).get_volume() - 1.0) > 1e-8:
         raise ValueError("Native solid volume check failed")
+    try:
+        skill = ModelingSkill()
+    except CloudError as error:
+        raise ValueError("Check skillproj.toml and the bundled docs/skill resources.") from error
     return {
         "ok": True,
         "python": sys.version.split()[0],
@@ -69,6 +75,7 @@ def inspect(base=None, model=None):
         "native": Path(_native.__file__).name,
         "assets": assets(server.DIST_DIR),
         "agent_api": "/chat/completions (stream + tools)",
+        "modeling_skill": {"target": TARGET, "workflows": list(skill.routes)},
         "provider_contacted": False,
     }
 

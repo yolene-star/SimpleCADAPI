@@ -22,7 +22,7 @@ def make_project(tmp_path, files, targets=("omp", "generic"), outputs=None):
     for relative, content in files.items():
         target = source / relative
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(content, encoding="utf-8")
+        target.write_bytes(content.encode("utf-8"))
     output_table = outputs or {name: f"out/{name}" for name in targets}
     output_lines = "\n".join(
         f'{name} = "{value}"' for name, value in output_table.items()

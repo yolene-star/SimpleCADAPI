@@ -82,8 +82,17 @@ For the current stage:
    and repeat Role 3/4 for the same stage. Start the next stage only after the
    current stage's `model` and `run verifier` items are both complete.
 
+<!-- skill:if !localagent -->
 **Unattended:** the visual verdict is the fresh-context check Role 3 planned, with the observation quoted
 (`workflows/single-part-modeling/verifier-contract-patterns.md`); the stage passes only when it is recorded. A failure still reopens the owning artifact.
+<!-- skill:endif -->
+<!-- skill:if localagent -->
+### Host binding for the Local Agent
+
+Use disposable notebooks under `scratch/` for probes. Keep them out of the model's dependencies. Call the
+prepared verifier in the real notebook on its actual result, then execute it with `run_model`. Record which
+checks ran, including any failure. Mark visual review unavailable and leave any required visual gate pending.
+<!-- skill:endif -->
 
 <!-- skill:if omp -->
 

@@ -44,6 +44,32 @@ Print the whole batch with one shell command from this skill's directory, for ex
 <!-- skill:if omp,dsh,kimicode -->
 Request the whole batch together if your tools allow several reads in one step.
 <!-- skill:endif -->
+<!-- skill:if localagent -->
+This host is **unattended**. The router, core rules and operating modes are already loaded.
+Choose the row for the requested deliverable. Use the workflow filename without the directory or extension.
+For a mechanism, `read_skill(workflow="assembly-product-build")` loads the complete first batch in one call.
+Only queries and file reads are available until this succeeds. Select nested workflows the same way.
+Batch up to eight additional pages per call, e.g. `read_skill(pages=["discipline/feature-tree-convention.md", "discipline/notebook-cell-design.md"])`.
+The `references/` prefix is optional. Use `api_reference` for SDK lookup.
+
+## Local Agent host bindings
+
+These bindings take precedence over instructions for other hosts throughout all routes.
+
+- Use the unattended replacements for every question and approval. Keep role switches in the working notes.
+  Record decisions in `REQUIREMENTS.md`, the checklist and evidence in `BUILD_PLAN.md`, and the result in
+  `report.md`. Include the report in your final answer. In Docker these Markdown files last only for this turn.
+- There is no shell, Git, renderer, subagent or standalone script runner. Use project file tools for notebooks and
+  Markdown. In place of standalone verifier scripts, run assertions on measured geometry inside the notebook
+  via `run_model`. Use script examples as measurement references only. Leave package capture and export to the host.
+  Report missing inputs, unsupported output formats, visual reviews and other checks you could not perform.
+- Run intermediate notebooks with `component_only=true`. Finish with `run_model` on the top-level notebook using
+  `component_only=false`. Report only artifacts and checks confirmed by the tools. A component run cannot deliver.
+- Use the output convention in `discipline/verifier-scripts.md`. Print short measured facts as
+  `print("PASS", name, detail)` after a successful assertion. The host returns up to 16 such lines in
+  `report.notebook_checks`. A `FAIL ` line fails the run. Never raise an error just to display measurements.
+  Host bounds are ordered xmin, ymin, zmin, xmax, ymax, zmax. The first failed run includes the repair page.
+<!-- skill:endif -->
 
 ## Routes
 

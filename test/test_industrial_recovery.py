@@ -7,7 +7,7 @@ from unittest.mock import Mock
 import pytest
 from industrial_cases import EDITS, PROMPTS, notebooks
 from industrial_oracle import check_step
-from test_model_acceptance import outcome, reply
+from test_model_acceptance import outcome, reply, route
 from test_model_worker import source
 from test_plate_requirements import send, setup
 
@@ -66,7 +66,7 @@ def _initial(case, files):
     # Advance to the last allowed request without repeating expensive CAD runs.
     return [
         reply(*create, _RUN),
-        *[reply(_LIST) for _ in range(30)],
+        *[reply(_LIST) for _ in range(29)],
         reply(("edit_file", change), final),
     ]
 
@@ -74,6 +74,7 @@ def _initial(case, files):
 def _turn(client, thread, prompt, mid, replies):
     logs = task_trace.directory(client.root)
     before = set(logs.glob("*.jsonl"))
+    replies = [route("assembly-product-build"), *replies]
     client._agent_request = Mock(side_effect=replies)
     result = outcome(send(client, thread, prompt, mid))
     assert client._agent_request.call_count == len(replies)
@@ -140,8 +141,9 @@ def test_verified_assembly_survives_trials_and_plain_followup(
             reply(text="Done"),
         ],
     )
-    assert calls[0]["name"] == "list_files" and set(calls[0]["result"]) == set(files)
-    assert calls[1]["result"] == files["main.py"]
+    assert calls[0]["name"] == "read_skill"
+    assert calls[1]["name"] == "list_files" and set(calls[1]["result"]) == set(files)
+    assert calls[2]["result"] == files["main.py"]
     assert second["status"] == "checked", second
     placement = second["placement"]
     assert placement["static_match"] and placement["step_match"]

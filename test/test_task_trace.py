@@ -5,7 +5,7 @@ import zipfile
 from unittest.mock import Mock
 
 import pytest
-from test_model_acceptance import reply
+from test_model_acceptance import reply, route
 from test_plate_requirements import plate_source, send, setup
 
 from simplecadapi.cli import run
@@ -27,6 +27,7 @@ def test_retries_and_export(tmp_path):
     client._agent_request = Mock(
         side_effect=[
             CloudError("INCOMPLETE_RESPONSE"),
+            route(),
             reply(("write_file", dict(path, content=content)), ("run_model", path)),
             reply(
                 ("read_file", path),
@@ -46,7 +47,7 @@ def test_retries_and_export(tmp_path):
     task = by_id["one"]["task"]
     events = read(tmp_path, task)
     assert events[-1]["repairs"] == events[-1]["failed_runs"] == 1
-    assert [e["attempt"] for e in events if e["event"] == "provider"] == [1, 2, 1, 1]
+    assert [e["attempt"] for e in events if e["event"] == "provider"] == [1, 2, 1, 1, 1]
     model = tmp_path / "plate.py"
     check(model, tmp_path / "replay")
     store = Store(tmp_path, "plate.py")
@@ -95,6 +96,7 @@ def test_failed_tool_restart(tmp_path):
     client, thread = setup(tmp_path)
     client._agent_request = Mock(
         side_effect=[
+            route(),
             reply(("write_file", {"path": "bad.py", "content": "x = ("})),
             reply(text="Done"),
         ]
@@ -103,7 +105,9 @@ def test_failed_tool_restart(tmp_path):
     setup(tmp_path)
     tasks = run(["evidence", "--workspace", str(tmp_path)])[0]["tasks"]
     assert tasks[0]["status"] == "failed"
-    event = next(e for e in read(tmp_path, tasks[0]["task"]) if e["event"] == "tool")
+    events = [e for e in read(tmp_path, tasks[0]["task"]) if e["event"] == "tool"]
+    assert [e["name"] for e in events] == ["read_skill", "write_file"]
+    event = events[1]
     assert not event["result"]["ok"] and event["arguments"]["path"] == "bad.py"
     with pytest.raises(ValueError):
         read(tmp_path, "../other")

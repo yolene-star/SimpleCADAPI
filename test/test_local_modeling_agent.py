@@ -1,14 +1,16 @@
-import json
 import io
-from pathlib import Path
+import json
 import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import Mock, patch
+
+from test_model_acceptance import route
+from test_notebook_runtime import cell, notebook_text
 
 from simplecadapi.editor.direct_chat import DirectChat
 from simplecadapi.editor.local_agent import LocalTools, completion
 from simplecadapi.editor.physpace import CloudError
-from test_notebook_runtime import cell, notebook_text
 
 
 class LocalAgentTests(unittest.TestCase):
@@ -48,6 +50,7 @@ class LocalAgentTests(unittest.TestCase):
         client = DirectChat(self.root, "https://example.com/v1", "test-model", "fixture-key")
         thread = client.execute("create", {"title": "Test"})["id"]
         replies = iter([
+            route(),
             {"choices": [{"message": {"role": "assistant", "content": None, "tool_calls": [
                 {"id": "write-1", "type": "function", "function": {"name": "write_file", "arguments": json.dumps({"path": "agent.py", "content": "generated_by_agent = True\n"})}}
             ]}}]},
@@ -58,12 +61,21 @@ class LocalAgentTests(unittest.TestCase):
         self.assertTrue((self.root / "agent.py").is_file())
         self.assertTrue(chunks[-1]["done"])
         self.assertTrue(any("tool" in c for c in chunks))
-        self.assertEqual(chunks[-1]["items"][-1]["parts"][1]["state"], "completed")
+        actions = chunks[-1]["items"][-1]["parts"][1:3]
+        self.assertEqual(
+            [(a["content"]["name"], a["state"]) for a in actions],
+            [("read_skill", "completed"), ("write_file", "completed")],
+        )
 
     def test_retries_only_incomplete_completions(self):
         client = DirectChat(self.root, "https://example.com/v1", "test-model", "fixture-key")
         thread = client.execute("create", {"title": "Retry"})["id"]
-        body = dict(thread=thread, client_message_id="first", text="Check", agent_mode=True)
+        body = {
+            "thread": thread,
+            "client_message_id": "first",
+            "text": "Check",
+            "agent_mode": True,
+        }
         client._agent_request = Mock(side_effect=[
             CloudError("INCOMPLETE_RESPONSE"),
             {"choices": [{"message": {"role": "assistant", "content": "Ready"}}]},

@@ -60,7 +60,7 @@ owner.
 
 <!-- skill:endif -->
 
-<!-- skill:if zcode,claudecode,codex,dsh,kimicode -->
+<!-- skill:if zcode,claudecode,codex,dsh,kimicode,localagent -->
 
 ### Host binding: plan and checklist state
 

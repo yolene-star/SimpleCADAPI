@@ -48,7 +48,12 @@ Nothing in this workflow waits for a person except the places below; each binds 
 | Step 2: a choice between decompositions or subassembly boundaries | Take the one that meets the stated requirements and is easier to change; record the other in the plan |
 | Step 4: each custom part's own consent and verifier gates (`workflows/single-part-modeling.md`) | Run the unattended rows of that workflow; every part still passes its single-part gates before assembly |
 | Step 6: unknown joint type or ground choice | Record the choice and its evidence in the ledger; ground only what the evidence says is fixed |
+<!-- skill:if !localagent -->
 | Step 8: a person looks at placement renders | Look yourself: name the views, what you looked for, quote the observation; the QL placement checks still run |
+<!-- skill:endif -->
+<!-- skill:if localagent -->
+| Step 8: placement renders | Record the unavailable visual review and perform QL placement checks |
+<!-- skill:endif -->
 | A second reviewer of the assembly | A fresh-context checklist pass quoting observations (subagent if offered); otherwise the report says the review was not independent |
 | Constraint failure or placement error twice for the same cause | Change the constraint graph or the datum, or redefine the check in the report; do not retry (`discipline/failure-and-repair.md`) |
 | Closing message to the person | `report.md`: assumptions, what was built and omitted, checks run and not run, reproduce commands (`discipline/operating-modes.md`) |
@@ -109,6 +114,10 @@ repair_routes:
    `make_placement_connector_rconnector`, ...) at mating datums
    (`discipline/assembly-positioning.md`).
    **Unattended:** use the unattended rows of `workflows/single-part-modeling.md`; each part still passes its gates.
+<!-- skill:if localagent -->
+   Load `read_skill(workflow="single-part-modeling")` once for the custom parts. Verify each notebook with
+   `run_model` and `component_only=true` before composing the assembly.
+<!-- skill:endif -->
 5. **Compose the assembly** in the assembly notebook: bring each part or
    subassembly notebook in with `scad.use("part.py", **overrides)` (or call a
    `@scad.part` / `@scad.assemble` library builder inside a cell);
@@ -128,12 +137,20 @@ repair_routes:
 8. **Validate positioning**: component placements realized as intended;
    mating faces flush or offset as specified; axes aligned. Use QL queries on
    the solved assembly, not eyeballing.
+<!-- skill:if !localagent -->
    **Unattended:** look at the renders yourself and quote what you saw.
 9. **Capture** (`domains/assembly-and-product.md`):
    `sca run <assembly>.py --out out/<product>.scadpkg`, or
    `capture(run.definition, ...)` from `run_notebook` — the single delivery
    boundary.
 10. **Export** (`domains/export-and-translation.md`) only after validation.
+<!-- skill:endif -->
+<!-- skill:if localagent -->
+   Measure static placement separately from motion previews. Check interference at specified poses when requested.
+9. **Validate the whole assembly** with `run_model` on the top notebook with `component_only=false`.
+10. **Report delivery** using the actual run result, including the static STEP checks when available.
+    Report missing package or export evidence explicitly.
+<!-- skill:endif -->
 
 ## API pages to read
 
@@ -179,6 +196,11 @@ workflow:** `discipline/feature-tree-convention.md` — the block-structured
 sketch → basic body op → bool → modifier convention, its mandatory boundary
 comments, and the sketch/geometry/primitive tier rules. Every part source
 is a marimo notebook, one block per cell
+<!-- skill:if !localagent -->
 (`references/docs/guides/notebook-runtime.md`): run it with `sca run`, and
 load its product from verification scripts with
 `simplecadapi.runtime.run_notebook(...)`.
+<!-- skill:endif -->
+<!-- skill:if localagent -->
+(`references/docs/guides/notebook-runtime.md`). Run its checks with `run_model`.
+<!-- skill:endif -->

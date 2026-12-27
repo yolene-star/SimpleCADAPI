@@ -6,7 +6,7 @@ from unittest.mock import Mock
 import pytest
 import test_isolated_drafts as drafts
 from test_isolated_drafts import LIST, READ, edit, fake_worker, write
-from test_model_acceptance import outcome, reply
+from test_model_acceptance import outcome, reply, route
 from test_model_worker import RUN, source
 from test_plate_requirements import send
 
@@ -30,8 +30,10 @@ def test_final_failure_keeps_newest_verified_build_and_separate_draft(
     client, thread, history = isolated
     client._agent_request = Mock(
         side_effect=[
+            route(),
             reply(write(source()), RUN),
             reply(text="Done"),
+            route(),
             reply(
                 READ,
                 edit("10,20,5", "11,20,5"),
@@ -41,7 +43,7 @@ def test_final_failure_keeps_newest_verified_build_and_separate_draft(
                 edit("12,20,5", "13,20,5"),
                 ("run_model", {"path": "panel.py", "component_only": True}),
             ),
-            *[reply(LIST)] * 31,
+            *[reply(LIST)] * 30,
         ]
     )
     old = outcome(send(client, thread, "新建支架", "start"))
@@ -64,6 +66,7 @@ def test_interruption_saves_a_verified_copy_without_promotion(isolated, tmp_path
     client, thread, history = isolated
     client._agent_request = Mock(
         side_effect=[
+            route(),
             reply(write(source()), RUN, edit("10,20,5", "12,20,5")),
             *[CloudError("INCOMPLETE_RESPONSE")] * 3,
         ]
@@ -80,6 +83,7 @@ def test_component_cannot_create_verified_copy(isolated):
     client, thread, history = isolated
     client._agent_request = Mock(
         side_effect=[
+            route(),
             reply(
                 write(source()),
                 ("run_model", {"path": "panel.py", "component_only": True}),
@@ -95,6 +99,7 @@ def test_component_cannot_create_verified_copy(isolated):
 def _failed(client, thread):
     client._agent_request = Mock(
         side_effect=[
+            route(),
             reply(write(source()), RUN, edit("10,20,5", "13,20,5")),
             reply(text="Done"),
         ]
@@ -111,6 +116,7 @@ def test_restart_prefers_verified_version(isolated, tmp_path, command):
     client = client.for_workspace(tmp_path)
     client._agent_request = Mock(
         side_effect=[
+            route(),
             reply(LIST, READ, edit("10,20,5", "12,20,5"), RUN),
             reply(text="Done"),
         ]
@@ -177,8 +183,10 @@ def test_first_failure_continues_draft_without_claiming_a_measured_baseline(isol
     client, thread, history = isolated
     client._agent_request = Mock(
         side_effect=[
+            route(),
             reply(write(source())),
             reply(text="Done"),
+            route(),
             reply(READ, edit("10,20,5", "12,20,5"), RUN),
             reply(text="Done"),
         ]
@@ -217,10 +225,13 @@ def test_retry_checks_motion_from_the_original_start_not_the_saved_end(
     monkeypatch.setattr(model_worker, "execute", measure)
     client._agent_request = Mock(
         side_effect=[
+            route("assembly-product-build"),
             reply(write(source()), RUN),
             reply(text="Done"),
+            route("assembly-product-build"),
             reply(READ, edit("10,20,5", "11,20,5"), RUN, edit("11,20,5", "13,20,5")),
             reply(text="Done"),
+            route("assembly-product-build"),
             reply(RUN),
             reply(text="Done"),
         ]
@@ -235,12 +246,14 @@ def test_verified_probe_stays_disposable_in_a_restored_draft(isolated, tmp_path)
     client, thread, _ = isolated
     client._agent_request = Mock(
         side_effect=[
+            route(),
             reply(
                 write(source(), "probe.py"),
                 ("run_model", {"path": "probe.py", "component_only": True}),
                 write(source()),
             ),
             reply(text="Done"),
+            route(),
             reply(RUN),
             reply(text="Done"),
         ]
@@ -256,6 +269,7 @@ def test_another_project_supersedes_the_automatic_resume_target(isolated):
     _failed(client, thread)
     client._agent_request = Mock(
         side_effect=[
+            route(),
             reply(write(source(), "different.py")),
             reply(text="Done"),
             reply(LIST),

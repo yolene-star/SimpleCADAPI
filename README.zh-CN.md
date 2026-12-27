@@ -87,7 +87,9 @@ docs/api · stdlib · core  400+ 页自动生成的签名；没有页面的方�
 
 - **阅读预算很小。** 任何路线的第一批最多 1,200 行；每页只做一件事，每条规则只有一个家。构建检查会在页面违反约定时让 skill 构建失败。
 - **两种模式。** 每个工作流都分交互式（有人可以回答）和无人值守（没人回答）。模式改变的是谁来决定，而不是检查什么。
-- **一份源码，七个 harness。** 同一批页面可编译给 Claude Code、Codex、OpenCode、ZCode、OMP、DSH 和 Kimi Code。
+- **一份源码，八个运行环境。** 同一批页面可编译给本地直连 Agent、Claude Code、Codex、OpenCode、ZCode、OMP、DSH 和 Kimi Code。
+
+本地直连建模默认使用 `localagent`，无需手动安装 Skill。运行 `./tools/sca-local.ps1 doctor` 可离线核对七条工作流。模型用 `read_skill` 选择流程并取得必读页后，下一次请求才可编辑或运行模型。选流程计入每轮对话的 32 次模型调用上限。普通问答不加载建模流程。详见[本地接入与验证](docs/skill-design.md#local-modeling-agent)。
 
 ```bash
 sca skill targets            # 支持的 harness

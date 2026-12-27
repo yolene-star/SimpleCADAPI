@@ -6,7 +6,7 @@ source = "docs/skill"
 enabled = true   # docs/skill-design.md: page limits, headers, read sets, read budget
 
 [build]
-targets = ["omp", "opencode", "zcode", "claudecode", "codex", "dsh", "kimicode"]
+targets = ["omp", "opencode", "zcode", "claudecode", "codex", "dsh", "kimicode", "localagent"]
 
 [build.output]
 omp = "skills/simplecadapi-omp"
@@ -16,3 +16,4 @@ claudecode = "skills/simplecadapi-claudecode"
 codex = "skills/simplecadapi-codex"
 dsh = "skills/simplecadapi-dsh"
 kimicode = "skills/simplecadapi-kimicode"
+localagent = "skills/simplecadapi-localagent"

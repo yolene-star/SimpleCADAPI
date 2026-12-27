@@ -83,7 +83,7 @@ docs/api · stdlib · core  400+ generated signature pages; a method with no pag
 
 - **Small reading budget.** The first batch of any route is at most 1,200 lines. Every page has one job, and every rule has one home. A build check fails the skill if a page breaks the contract.
 - **Two modes.** Every workflow runs interactive (a person can answer) or unattended (nobody will). The mode changes who decides, never what is checked.
-- **One source, seven harnesses.** The same pages compile for Claude Code, Codex, OpenCode, ZCode, OMP, DSH and Kimi Code.
+- **One source, eight harnesses.** The same pages compile for the [local modeling Agent](docs/skill-design.md#local-modeling-agent), Claude Code, Codex, OpenCode, ZCode, OMP, DSH and Kimi Code.
 
 ```bash
 sca skill targets            # the harnesses

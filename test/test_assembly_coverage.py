@@ -1,6 +1,6 @@
 """Coverage is independent of the legacy task completion flag."""
 
-from test_model_acceptance import conversation, outcome, reply
+from test_model_acceptance import conversation, outcome, reply, route
 from test_notebook_runtime import cell, notebook_text
 
 
@@ -45,6 +45,7 @@ def test_scope_and_snapshot_survive_delivery(tmp_path, monkeypatch):
     parts = conversation(
         tmp_path,
         "组装两座中心 X=±80，共2件，检查干涉",
+        route("assembly-product-build"),
         reply(*pair()),
         reply(text="Done"),
     )
@@ -61,6 +62,7 @@ def test_bad_geometry_identifies_failure(tmp_path, monkeypatch):
     parts = conversation(
         tmp_path,
         "组装两座中心 X=±80，共2件，检查干涉",
+        route("assembly-product-build"),
         reply(*pair(50)),
         reply(text="Done"),
     )

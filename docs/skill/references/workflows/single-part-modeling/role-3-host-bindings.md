@@ -2,6 +2,18 @@
 
 **Read when:** Role 3 starts a stage (the hypothesis loop and the TODO state machine for the Verifier Planner).
 
+<!-- skill:if localagent -->
+### Host binding for the Local Agent
+
+1. Write a check function for the current stage. Compare measurements of the actual geometry with the
+   requirement and tolerance, including a useful failure message with expected and measured values.
+2. Exercise it on a small good and deliberately wrong example in a disposable notebook under `scratch/`.
+   Use `run_model` with `component_only=true`. Confirm the bad example fails for the intended reason.
+   Record the function, contract and observed results in `BUILD_PLAN.md` before marking `plan verifier` done.
+3. Have Role 4 call the same check in the real notebook on the stage output. Review the run before marking
+   `run verifier` done. A successful build alone cannot establish a dimension the function never measured.
+   Record unperformed checks explicitly. A failed check reopens its owner.
+<!-- skill:endif -->
 <!-- skill:if omp -->
 
 ### Host binding: persistent REPL and TODO state machine for Verifier Planner (omp)

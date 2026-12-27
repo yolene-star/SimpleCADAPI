@@ -6,7 +6,7 @@ from unittest.mock import Mock
 import pytest
 from industrial_cases import ALTERNATES, EDITS, PROMPTS, notebooks
 from industrial_oracle import check_step
-from test_model_acceptance import outcome, reply
+from test_model_acceptance import outcome, reply, route
 from test_plate_requirements import send, setup
 
 from simplecadapi.editor import task_trace
@@ -77,12 +77,16 @@ def _turn(client, thread, text, case, turn, *, faulty=False):
             ("edit_file", {**_ENTRY, "old": old, "new": new}),
         ]
     client._agent_request = Mock(
-        side_effect=[reply(*calls, ("run_model", _ENTRY)), reply(text="Done")]
+        side_effect=[
+            route("assembly-product-build"),
+            reply(*calls, ("run_model", _ENTRY)),
+            reply(text="Done"),
+        ]
     )
     logs = task_trace.directory(client.root)
     before = set(logs.glob("*.jsonl"))
     parts = send(client, thread, text, str(turn))
-    assert client._agent_request.call_count == 2
+    assert client._agent_request.call_count == 3
     # The chat's short tool preview can end mid-JSON. Use the actual run record.
     (log,) = set(logs.glob("*.jsonl")) - before
     (result,) = [

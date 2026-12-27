@@ -45,12 +45,21 @@ out/product.scadpkg`, or `capture(result, "out/product.scadpkg")`) and is never 
 **R10. Standard parts first.** Before hand-modelling a gear, ring gear, rack, cycloidal disc or bearing, check
 `scad.std.gear` / `scad.std.bearing`.
 
+<!-- skill:if !localagent -->
 **R11. Run with `sca run`;** `sca edit` opens the editor for a person. Never enable marimo's
 `[tool.marimo.runtime] cache_cells`, never commit `__marimo__/`.
 
 **R12. Manage the project like software.** Put the workspace under git from the first file; commit at verified milestones
 (a passed verification, not a clock) with messages that say what changed and why; use a branch per design direction when
 alternatives are on the table. `__marimo__/`, `.sca-editor/` and `out/` go in `.gitignore`.
+<!-- skill:endif -->
+<!-- skill:if localagent -->
+**R11. Run notebooks with `run_model`.** This host supports notebooks only. Treat CLI examples and one-shot scripts
+as descriptions of the operation. Never enable marimo's `cache_cells` or write `__marimo__/`.
+
+**R12. Track verified milestones.** Record the tested entry and the actual result in the plan. Leave versioning
+and artifact storage to the host.
+<!-- skill:endif -->
 
 **R13. An API that is not on its page does not exist.** Before the first call of any API read its exact page
 (`docs/api/<name>.md`, `docs/stdlib/<name>.md`, `docs/core/<type>.md`) in one batch with the others for that step. Never
