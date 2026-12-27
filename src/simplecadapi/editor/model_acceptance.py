@@ -6,7 +6,7 @@ import math
 import re
 from pathlib import Path
 
-from .assembly_requirements import assembly_request
+from .assembly_requirements import assembly_request, assembly_targets
 
 _NUMBER = r"(\d+(?:\.\d+)?)"
 _UNIT = r"\s*(mm|毫米|cm|厘米|m\b|米|inches\b|inch\b|英寸)?"
@@ -80,7 +80,7 @@ def requirements(text):
         re.IGNORECASE,
     )
     if assembly_request(prompt):
-        targets = {"assembly": {"labelled": targets}}
+        targets = {"assembly": assembly_targets(prompt, targets)}
     if not tolerance and inline_tolerances:
         tolerance = inline_tolerances[0]
     if tolerance and targets:
@@ -135,8 +135,8 @@ def _cylinders(body):
         yield x, y, 2 * r, inner, through
 
 
-def measure(product, bounds, targets):
-    """Measure a Z-axis part with a concentric, evenly spaced bolt circle in mm."""
+def measure(product, bounds, targets, *, scene=None):
+    """Measure placed occurrences or an individual vertical part in mm."""
     import simplecadapi as scad
 
     targets = targets.get("flange", targets)
@@ -166,6 +166,13 @@ def measure(product, bounds, targets):
             )
         )
 
+    if "assembly" in targets:
+        from simplecadapi.scene.preview import compile_preview
+
+        from .assembly_geometry import measure_assembly
+
+        measure_assembly(scene or compile_preview(product), targets["assembly"], check)
+        return results
     if "plate" in targets:
         spec = targets["plate"]
         for i, key in enumerate(("length", "width", "thickness")):
@@ -211,8 +218,7 @@ def measure(product, bounds, targets):
         return results
     if "height" in targets:
         check("height", bounds[5] - bounds[2], targets["height"])
-    # Assembly labels belong to occurrences, never to one vertical solid.
-    features = targets.keys() - {"height", "tolerance", "assembly"}
+    features = targets.keys() - {"height", "tolerance"}
     if not features:
         return results
     if not isinstance(product, scad.Part):
@@ -388,13 +394,26 @@ def rebuild(path, targets, *, step=None):
     if any(len(pair) != 2 or not pair.issubset(ids) for pair in allowed):
         raise ValueError("Allowed fit requires two distinct existing node IDs")
     inspect_pairs = targets.pop("interference", False)
-    checks = measure(run.product, geometry["bounds"], targets)
+    change = targets.pop("placement_change", None)
+    checks = measure(run.product, geometry["bounds"], targets, scene=scene)
     if inspect_pairs:
         for pose in [None, *poses]:
             checks.extend(
                 interference(scene, geometry["parts"], pose=pose, allowed=allowed)
             )
 
+    extra = {}
+    if change or scene.motion or len(ids) > 1:
+        from .placement_change import check_placement
+
+        extra["placement"] = check_placement(scene, geometry, poses, change, checks)
+    if "assembly" in targets:
+        unverified = targets["assembly"]["unverified"]
+        status = "partial" if unverified or not checks else "full"
+        extra["coverage"] = {
+            "status": status if all(c["ok"] for c in checks) else "failed",
+            "unverified": unverified,
+        }
     root = Path.cwd()
     sources = sorted(
         {
@@ -413,6 +432,7 @@ def rebuild(path, targets, *, step=None):
         "volume": geometry["volume"],
         "step_valid": step is not None,
         "checks": checks,
+        **extra,
     }
 
 

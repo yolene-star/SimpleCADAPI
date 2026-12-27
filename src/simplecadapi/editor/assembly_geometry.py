@@ -1,0 +1,155 @@
+"""Measure explicit assembly features on placed solids, independent of node names."""
+
+from __future__ import annotations
+
+import math
+from itertools import product
+
+_AXES = "xyz"
+
+
+def _center(bounds, axis):
+    i = _AXES.index(axis)
+    return (bounds[i] + bounds[i + 3]) / 2
+
+
+def _size(bounds, axis):
+    i = _AXES.index(axis)
+    return bounds[i + 3] - bounds[i]
+
+
+def _score(bounds, dimensions, centers):
+    return sum(abs(_size(bounds, k) - v) for k, v in dimensions.items()) + sum(
+        abs(_center(bounds, k) - v) for k, v in centers.items()
+    )
+
+
+def _cylinder_checks(group, body, emit):
+    import simplecadapi as scad
+
+    from .model_acceptance import _cylinders
+
+    axis = group.get("axis", "z")
+    if axis != "z":
+        # Align the requested axis with +Z before testing the actual walls.
+        shift = (_AXES.index(axis) + 1) % 3
+        rotation = [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0]]
+        body = scad.transform_rsolid(
+            body, rotation[shift:] + rotation[:shift] + [[0, 0, 0, 1]]
+        )
+    bounds = body._bounds()
+    cx, cy = _center(bounds, "x"), _center(bounds, "y")
+    inner = []
+    outer = []
+    holes = {}
+    for x, y, d, inside, through in _cylinders(body):
+        x, y = x - cx, y - cy
+        if math.hypot(x, y) < 1e-5 and (
+            "bore" in group or "pcd" in group or "diameter" in group
+        ):
+            if through:
+                inner.append(d)
+            if not inside:
+                outer.append(d)
+        elif inside:
+            # A counterbore has two concentric walls but only one hole.
+            key = round(x, 6), round(y, 6)
+            if key not in holes or holes[key][0] > d:
+                holes[key] = (d, through)
+    if "bore" in group:
+        emit("bore", min(inner, default=None), group["bore"], axis=axis)
+    if "diameter" in group:
+        emit("diameter", max(outer, default=None), group["diameter"], axis=axis)
+    if "holes" in group:
+        emit("holes", len(holes), group["holes"], tolerance=0)
+    if "pcd" in group and not holes:
+        emit("pcd", None, group["pcd"], reason="No off-axis cylindrical walls")
+    for (x, y), (d, through) in holes.items():
+        point = [x + cx, y + cy]
+        if "pcd" in group:
+            emit("pcd", 2 * math.hypot(x, y), group["pcd"], center=point)
+        if "hole_diameter" in group:
+            emit("hole_diameter", d, group["hole_diameter"], center=point)
+        if group.get("through"):
+            emit("through", int(through), 1, tolerance=0, center=point)
+    if group.get("pcd") and group.get("holes") and len(holes) > 1:
+        angles = sorted(math.atan2(y, x) for x, y in holes)
+        pitch = math.tau / group["holes"]
+        for i, angle in enumerate(angles):
+            gap = (angle - angles[i - 1]) % math.tau
+            emit("pitch_error", abs(gap - pitch) * group["pcd"] / 2, 0)
+
+
+def measure_assembly(scene, spec, check):
+    """Assign each requested occurrence at most once using its dimensions and centre."""
+    from simplecadapi.versioning.geometry import _world_body
+
+    if "instances" in spec:
+        check("instances", len(scene.nodes), spec["instances"], 0)
+    if not spec["groups"]:
+        return
+    bodies = {
+        n.node_id: _world_body(scene.solids[n.part_key], n.placement)
+        for n in scene.nodes
+    }
+    remaining = {key: body._bounds() for key, body in bodies.items()}
+    for group in spec["groups"]:
+        role = group["role"]
+        centers = group["centers"]
+        dimensions = dict(group["dimensions"])
+        if group.get("diameter"):
+            for axis in _AXES:
+                if axis != group["axis"]:
+                    dimensions[axis] = group["diameter"]
+        search = {**group.get("hint", {}), **dimensions}
+        matched = []
+        for target in product(*centers.values()):
+            point = dict(zip(centers, target))
+            if not remaining:
+                check(f"{role}.occurrence", 0, 1, 0, reason="Missing occurrence")
+                continue
+            scores = {k: _score(b, search, point) for k, b in remaining.items()}
+            best = min(scores.values())
+            candidates = [
+                k for k, v in scores.items() if math.isclose(v, best, abs_tol=1e-6)
+            ]
+            key = candidates[0]
+            # Tied envelopes (or an isolated PCD target) cannot be resolved by
+            # declaration order. Use measured cylindrical walls to break ties.
+            if len(candidates) > 1 and group.keys() & {
+                "bore",
+                "diameter",
+                "holes",
+                "pcd",
+            }:
+                minimum = math.inf
+                for candidate in candidates:
+                    errors = []
+
+                    def error(_, actual, expected, *, errors=errors, **meta):
+                        errors.append(
+                            abs(actual - expected) if actual is not None else math.inf
+                        )
+
+                    _cylinder_checks(group, bodies[candidate], error)
+                    total = sum(errors)
+                    if total < minimum:
+                        minimum, key = total, candidate
+                    if minimum < 1e-7:
+                        break
+            bounds = remaining.pop(key)
+            matched.append(bounds)
+
+            def emit(feature, actual, expected, *, node=key, role=role, **meta):
+                check(f"{role}.{feature}", actual, expected, node=node, **meta)
+
+            for axis, value in group["dimensions"].items():
+                emit(f"size_{axis}", _size(bounds, axis), value)
+            for axis, value in point.items():
+                emit(f"center_{axis}", _center(bounds, axis), value)
+            if group.keys() & {"bore", "diameter", "holes", "pcd"}:
+                _cylinder_checks(group, bodies[key], emit)
+        for axis, values in centers.items():
+            if len(values) == 2 and len(matched) == 2:
+                actual = abs(_center(matched[0], axis) - _center(matched[1], axis))
+                check(f"{role}.spacing_{axis}", actual, values[1] - values[0])

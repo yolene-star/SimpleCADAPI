@@ -345,9 +345,11 @@ class ModelOutcome:
             if not result.get("ok"):
                 self.failure_details = {
                     k: result[k]
-                    for k in ("path", "revision", "failures")
+                    for k in ("path", "revision", "failures", "missing", "code", "line", "diagnostic")
                     if k in result
                 }
+                if coverage := result.get("report", {}).get("coverage"):
+                    self.failure_details["coverage"] = coverage
                 self.failure = (
                     "当前入口未覆盖本轮修改的所有 Python 文件。"
                     if result.get("missing")
@@ -402,6 +404,10 @@ class ModelOutcome:
                 revision=good["revision"],
                 checks=good["report"]["checks"],
             )
+            if not reason:
+                for field in ("coverage", "placement"):
+                    if field in good["report"]:
+                        evidence[field] = good["report"][field]
         if not reason and "step" in good["report"]:
             evidence.update(step=good["report"]["step"], step_sha256=good["report"]["step_sha256"])
         if reason and "flange" in tools.targets and not tools.targets["flange"].get("angles"):
@@ -450,6 +456,9 @@ class ModelOutcome:
             text += " 干涉仅覆盖已记录的姿态，未验证连续运动。"
         if not reason and "step" in evidence:
             text += " 已在隔离环境重开 STEP，交付路径见验收记录。"
+        if evidence.get("coverage", {}).get("status") == "partial":
+            pending = evidence["coverage"]["unverified"] or ["尚无可核对的明确尺寸或装配关系"]
+            text += " 部分验收通过。未验收项目包括" + "、".join(pending) + "。"
         if not reason and reply:
             text += "\n\n" + reply
         yield {"text": text + "\n"}
