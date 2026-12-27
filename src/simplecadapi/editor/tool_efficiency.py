@@ -7,12 +7,94 @@ import json
 import os
 import re
 import subprocess
+from collections import OrderedDict
 
-from . import model_worker
+from . import api_help, model_worker
 
 
 def _enabled():
     return os.environ.get("SCA_AGENT_EFFICIENCY") != "0"
+
+
+class ReferenceCache:
+    """Reuse SDK introspection within one turn, never cache a tool failure."""
+
+    def __init__(self):
+        self._docs = OrderedDict()
+
+    def _lookup(self, name, full):
+        key = api_help.canonical_name(name)
+        if not key:
+            raise ValueError("Specify an SDK name, partial name or notebook")
+        if not _enabled():
+            return api_help.reference(key)
+        if key not in self._docs:
+            value = api_help.reference(key)
+            if len(self._docs) >= 64:
+                self._docs.popitem(last=False)
+            self._docs[key] = value
+        self._docs.move_to_end(key)
+        value = self._docs[key]
+        if isinstance(value, list):
+            value = value.copy()
+        return value if full else api_help.brief(key, value)
+
+    def query(self, arguments):
+        full = arguments.get("full", False)
+        names = arguments.get("names", [arguments.get("name")])
+        if (
+            not isinstance(full, bool)
+            or ("name" in arguments and "names" in arguments)
+            or not isinstance(names, list)
+            or not 1 <= len(names) <= 8
+            or not all(isinstance(n, str) and n.strip() for n in names)
+        ):
+            raise ValueError("Supply name or 1-8 non-empty names")
+        if "names" not in arguments:
+            return self._lookup(names[0], full)
+        return {n: self._lookup(n, full) for n in dict.fromkeys(names)}
+
+
+def _compact_reference(outgoing, latest, index, arguments, result):
+    """Use individual names so overlapping batches and single calls can share docs."""
+    try:
+        request = json.loads(arguments)
+    except (TypeError, ValueError):
+        return
+    if not isinstance(request, dict):
+        return
+    if isinstance(result, dict):
+        names = request.get("names")
+        if (
+            not isinstance(names, list)
+            or not all(isinstance(n, str) for n in names)
+            or set(names) != set(result)
+        ):
+            return
+        items = result.items()
+    else:
+        items = [(request.get("name"), result)]
+    for key, value in items:
+        if not isinstance(key, str) or not isinstance(value, (str, list)):
+            continue
+        body = json.dumps(value, ensure_ascii=False)
+        if len(body) < 128:
+            continue
+        signature = api_help.canonical_name(key), body
+        previous = latest.get(signature)
+        if previous is not None:
+            earlier, batch_key = previous
+            original = outgoing[earlier]
+            if batch_key is None:
+                replacement = {"duplicate": "See later identical api_reference result."}
+            else:
+                replacement = json.loads(original["content"])
+                replacement[batch_key] = "See later identical api_reference result."
+            outgoing[earlier] = {
+                **original,
+                "content": json.dumps(replacement, ensure_ascii=False),
+            }
+        latest[signature] = (index, key if isinstance(result, dict) else None)
 
 
 def compact_messages(messages):
@@ -21,6 +103,7 @@ def compact_messages(messages):
     if not _enabled():
         return outgoing
     latest = {}
+    references = {}
     pending = {}
     version = 0
     for i, message in enumerate(messages):
@@ -52,8 +135,10 @@ def compact_messages(messages):
             result.get("ok") is False or "error" in result
         ):
             continue
-        scope = None if name == "api_reference" else version
-        signature = (scope, name, call["arguments"], content)
+        if name == "api_reference":
+            _compact_reference(outgoing, references, i, call["arguments"], result)
+            continue
+        signature = (version, name, call["arguments"], content)
         older = latest.get(signature)
         if older is not None:
             outgoing[older] = {

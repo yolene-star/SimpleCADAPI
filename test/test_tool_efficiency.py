@@ -63,6 +63,48 @@ def test_only_compact_identical_successes_within_a_project_revision(monkeypatch)
     assert compact_messages(messages) == snapshot
 
 
+def test_compact_overlapping_batch_entries_and_single_sdk_names():
+    left, right, shared = ("left" * 60, "right" * 60, "shared" * 60)
+    batch = exchange(
+        "api_reference",
+        {"names": ["left", "shared", "right"]},
+        {"left": left, "shared": shared, "right": right},
+    )
+    single = exchange("api_reference", {"name": "scad.shared"}, shared)
+    next_batch = exchange(
+        "api_reference",
+        {"names": ["right", "simplecadapi.shared"]},
+        {"right": right, "simplecadapi.shared": shared},
+    )
+    failed = exchange("api_reference", {"name": "left"}, {"ok": False, "error": left})
+    complete = exchange("api_reference", {"name": "left", "full": True}, left + "more")
+    history = batch + single + next_batch + failed * 2 + complete
+    snapshot = copy.deepcopy(history)
+    compact = compact_messages(history)
+    assert history == snapshot
+    assert compact[4:] == snapshot[4:]
+    assert compact[::2] == snapshot[::2]
+    old = json.loads(compact[1]["content"])
+    assert old["left"] == left
+    assert "later" in old["shared"] and "later" in old["right"]
+    assert "later" in compact[3]["content"]
+    assert compact_messages(compact) == compact
+
+
+def test_batched_duplicate_preserves_unrelated_and_unparseable_lookups():
+    matches = [f"make_{n}" for n in range(24)]
+    batch = exchange(
+        "api_reference", {"names": ["a", "b"]}, {"a": matches, "b": matches}
+    )
+    malformed = exchange("api_reference", {"name": "b"}, matches)
+    malformed[0]["tool_calls"][0]["function"]["arguments"] = "{"
+    history = batch + malformed + exchange("api_reference", {"name": "a"}, matches)
+    compact = compact_messages(history)
+    assert compact[2:] == history[2:]
+    first = json.loads(compact[1]["content"])
+    assert first["b"] == matches and "later" in first["a"]
+
+
 def test_compact_only_outbound_messages_and_preserve_tool_trace(tmp_path):
     client, thread = setup(tmp_path)
     call = ("api_reference", {"name": "add_component_rassembly"})

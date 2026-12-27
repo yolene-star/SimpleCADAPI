@@ -16,7 +16,7 @@ from .flange_edits import flange_request
 from .model_acceptance import requirements
 from .physpace import CloudError
 from .plate_requirements import plate_request, question
-from .tool_efficiency import ComponentCache, compact_messages
+from .tool_efficiency import ComponentCache, ReferenceCache, compact_messages
 
 
 def _tool(name, description, properties, required=()):
@@ -31,8 +31,9 @@ TOOLS = [
           {k: {"type": "string"} for k in ("path", "old", "new")}, ["path", "old", "new"]),
     _tool("write_file", "Write a complete UTF-8 Python or Markdown project file. Read existing files before changing them.",
           {"path": {"type": "string"}, "content": {"type": "string"}}, ["path", "content"]),
-    _tool("api_reference", "Inspect one SDK name or batch up to 8 names. Partial names list matches.",
-          {"name": {"type": "string"}, "names": {"type": "array", "items": {"type": "string"},
+    _tool("api_reference", "Inspect one SDK name or batch up to 8. Signatures and examples first. Query notebook for a valid file header.",
+          {"full": {"type": "boolean", "description": "Return full documentation or up to 100 partial-name matches (default 12)."},
+           "name": {"type": "string"}, "names": {"type": "array", "items": {"type": "string"},
            "minItems": 1, "maxItems": 8, "description": "Use names instead of name for a batch."}}),
     _tool("run_model", "Execute a project notebook, validate its product and motion targets, and open the successful result in the editor.",
           {"path": {"type": "string"},
@@ -82,6 +83,7 @@ class LocalTools:
         self.on_model = on_model
         self.read = set()
         self.component_cache = ComponentCache()
+        self.reference_cache = ReferenceCache()
 
     def path(self, relative):
         if not isinstance(relative, str) or not relative or any(p.startswith(".") for p in Path(relative).parts):
@@ -104,14 +106,7 @@ class LocalTools:
                         return files
             return files
         if name == "api_reference":
-            from .api_help import reference
-            if "names" not in arguments:
-                return reference(str(arguments.get("name", "")))
-            names = arguments["names"]
-            if ("name" in arguments or not isinstance(names, list) or not 1 <= len(names) <= 8
-                    or not all(isinstance(item, str) and item.strip() for item in names)):
-                raise ValueError("Supply name or 1-8 non-empty names")
-            return {item: reference(item) for item in dict.fromkeys(names)}
+            return self.reference_cache.query(arguments)
         path = self.path(arguments.get("path"))
         if name == "read_file":
             if path.stat().st_size > 120000:
