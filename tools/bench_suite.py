@@ -176,14 +176,14 @@ def score(name, row, events, volumes):
     }
 
 
-def run_task(client, path, name):
+def run_task(client, path, name, *, prompts=None):
     from simplecadapi.editor import task_trace
     from simplecadapi.editor.physpace import CloudError
 
     thread = client.execute("create", {"title": name})["id"]
     logs = task_trace.directory(client.root)
     rows = []
-    for turn, prompt in enumerate(PROMPTS[name], 1):
+    for turn, prompt in enumerate(prompts or PROMPTS[name], 1):
         dest = path / f"v{turn}"
         dest.mkdir()
         before = set(logs.glob("*.jsonl"))

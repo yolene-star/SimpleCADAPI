@@ -1,4 +1,5 @@
-param([switch]$Suite)
+param([switch]$Suite, [switch]$Repair)
+if ($Suite -and $Repair) { throw "Choose one benchmark." }
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $previousPath = $env:PYTHONPATH
@@ -11,7 +12,11 @@ try {
     $out = Join-Path $root '.tools/rubric26/live18'
     & docker image inspect sca-agent-worker:local --format '{{.Id}}' | Out-Null
     if ($LASTEXITCODE -ne 0) { throw 'Build the worker with tools/model-worker/build.py first.' }
-    if ($Suite) {
+    if ($Repair) {
+        $bench = Join-Path $root 'tools/bench_repair.py'
+        $out = Join-Path $root '.tools/rubric26/live14'
+        Write-Host 'SimpleCAD #14 + #18 | DeepSeek | four-bar repair and five-turn flange'
+    } elseif ($Suite) {
         $bench = Join-Path $root 'tools/bench_suite.py'
         $out = Join-Path $root '.tools/rubric26/live21'
         Write-Host 'SimpleCAD #21 | DeepSeek | plate, assembly, five-turn flange'

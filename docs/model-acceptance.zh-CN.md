@@ -124,7 +124,8 @@ $env:PYTHONPATH = (Resolve-Path src).Path
 .venv\Scripts\python.exe -m pytest -q test/test_model_acceptance.py test/test_plate_requirements.py test/test_local_modeling_agent.py test/test_direct_chat.py test/test_version_geometry.py test/test_design_history.py
 ~~~
 
-测试使用脚本化供应商回复和真实 SCA 运行时，不需要外部密钥。法兰和四杆机构来自仓库样例副本。将副本中的 LAYER_PITCH 设为 0 可复现四杆机构的 5 对杆件交叠及 9 对杆销交叠。默认层距 4.3 mm、杆厚 4 mm，分层后当前姿态没有体积交叠。复核了 40、20、50、35 mm 四组轴距、销轴与孔轴的位置以及 STEP 重开。四杆样例未声明联动动画，离散运动测试使用带移动关节的独立双零件装配。真实模型在新任务上的自主修复能力需单独实测。
+测试使用脚本化供应商回复和真实 SCA 运行时，不需要外部密钥。法兰和四杆机构来自仓库样例副本。将副本中的 LAYER_PITCH 设为 0 可复现四杆机构的 5 对杆件交叠及 9 对杆销交叠。默认层距 4.3 mm、杆厚 4 mm，分层后当前姿态没有体积交叠。复核了 40、20、50、35 mm 四组轴距、销轴与孔轴的位置以及 STEP 重开。四杆样例采用闭环装配约束。另见[四杆机构五个姿态的实测记录](evidence/linkage/poses.zh-CN.md)。独立双零件装配用于覆盖移动关节与允许过盈的分类。
+
 ## 五轮法兰真实调用记录
 
 本次从空项目开始，在 Windows、Python 3.12.13、Linux amd64 隔离容器中实测。服务端返回的模型 ID 是 `deepseek-flash`，未报告可独立确认的后端版本。每轮最多 32 次模型调用，五轮共用一个会话。以下为修复首次失败后约束丢失之前的脱敏结果。

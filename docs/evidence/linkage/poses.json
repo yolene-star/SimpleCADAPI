@@ -1,0 +1,1482 @@
+{
+  "coplanar": {
+    "interference": [
+      {
+        "feature": "interference",
+        "pair": [
+          "node/four_bar_linkage/ground",
+          "node/four_bar_linkage/crank"
+        ],
+        "actual": 452.54267254945864,
+        "unit": "mm\u00b3",
+        "expected": 0,
+        "deviation": 452.54267254945864,
+        "tolerance": 1e-06,
+        "relation": "overlap",
+        "pose": "current",
+        "ok": false
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/four_bar_linkage/ground",
+          "node/four_bar_linkage/rocker"
+        ],
+        "actual": 254.3401226697868,
+        "unit": "mm\u00b3",
+        "expected": 0,
+        "deviation": 254.3401226697868,
+        "tolerance": 1e-06,
+        "relation": "overlap",
+        "pose": "current",
+        "ok": false
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/four_bar_linkage/ground",
+          "node/four_bar_linkage/coupler"
+        ],
+        "actual": 127.7244024263675,
+        "unit": "mm\u00b3",
+        "expected": 0,
+        "deviation": 127.7244024263675,
+        "tolerance": 1e-06,
+        "relation": "overlap",
+        "pose": "current",
+        "ok": false
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/four_bar_linkage/ground",
+          "node/four_bar_linkage/bolt_a"
+        ],
+        "actual": 36.674500541548795,
+        "unit": "mm\u00b3",
+        "expected": 0,
+        "deviation": 36.674500541548795,
+        "tolerance": 1e-06,
+        "relation": "overlap",
+        "pose": "current",
+        "ok": false
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/four_bar_linkage/ground",
+          "node/four_bar_linkage/bolt_d"
+        ],
+        "actual": 36.67450054154881,
+        "unit": "mm\u00b3",
+        "expected": 0,
+        "deviation": 36.67450054154881,
+        "tolerance": 1e-06,
+        "relation": "overlap",
+        "pose": "current",
+        "ok": false
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/four_bar_linkage/ground",
+          "node/four_bar_linkage/bolt_b"
+        ],
+        "actual": 50.345610446143986,
+        "unit": "mm\u00b3",
+        "expected": 0,
+        "deviation": 50.345610446143986,
+        "tolerance": 1e-06,
+        "relation": "overlap",
+        "pose": "current",
+        "ok": false
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/four_bar_linkage/crank",
+          "node/four_bar_linkage/coupler"
+        ],
+        "actual": 255.9444905897351,
+        "unit": "mm\u00b3",
+        "expected": 0,
+        "deviation": 255.9444905897351,
+        "tolerance": 1e-06,
+        "relation": "overlap",
+        "pose": "current",
+        "ok": false
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/four_bar_linkage/crank",
+          "node/four_bar_linkage/bolt_a"
+        ],
+        "actual": 36.674500541548795,
+        "unit": "mm\u00b3",
+        "expected": 0,
+        "deviation": 36.674500541548795,
+        "tolerance": 1e-06,
+        "relation": "overlap",
+        "pose": "current",
+        "ok": false
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/four_bar_linkage/crank",
+          "node/four_bar_linkage/bolt_b"
+        ],
+        "actual": 36.67450054154876,
+        "unit": "mm\u00b3",
+        "expected": 0,
+        "deviation": 36.67450054154876,
+        "tolerance": 1e-06,
+        "relation": "overlap",
+        "pose": "current",
+        "ok": false
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/four_bar_linkage/rocker",
+          "node/four_bar_linkage/coupler"
+        ],
+        "actual": 305.24857235935247,
+        "unit": "mm\u00b3",
+        "expected": 0,
+        "deviation": 305.24857235935247,
+        "tolerance": 1e-06,
+        "relation": "overlap",
+        "pose": "current",
+        "ok": false
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/four_bar_linkage/rocker",
+          "node/four_bar_linkage/bolt_d"
+        ],
+        "actual": 36.6745005415488,
+        "unit": "mm\u00b3",
+        "expected": 0,
+        "deviation": 36.6745005415488,
+        "tolerance": 1e-06,
+        "relation": "overlap",
+        "pose": "current",
+        "ok": false
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/four_bar_linkage/rocker",
+          "node/four_bar_linkage/bolt_c"
+        ],
+        "actual": 36.67450054154881,
+        "unit": "mm\u00b3",
+        "expected": 0,
+        "deviation": 36.67450054154881,
+        "tolerance": 1e-06,
+        "relation": "overlap",
+        "pose": "current",
+        "ok": false
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/four_bar_linkage/coupler",
+          "node/four_bar_linkage/bolt_d"
+        ],
+        "actual": 0,
+        "unit": "mm\u00b3",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/four_bar_linkage/coupler",
+          "node/four_bar_linkage/bolt_b"
+        ],
+        "actual": 36.67450054154878,
+        "unit": "mm\u00b3",
+        "expected": 0,
+        "deviation": 36.67450054154878,
+        "tolerance": 1e-06,
+        "relation": "overlap",
+        "pose": "current",
+        "ok": false
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/four_bar_linkage/coupler",
+          "node/four_bar_linkage/bolt_c"
+        ],
+        "actual": 36.67450054154883,
+        "unit": "mm\u00b3",
+        "expected": 0,
+        "deviation": 36.67450054154883,
+        "tolerance": 1e-06,
+        "relation": "overlap",
+        "pose": "current",
+        "ok": false
+      }
+    ],
+    "step_volume": 4223.6156242656125
+  },
+  "-30": {
+    "pins": {
+      "a": {
+        "center": [
+          0.0,
+          0.0
+        ],
+        "diameter": 4.0,
+        "head_span": 6.8,
+        "bottom": -2.1,
+        "top": 9.0
+      },
+      "b": {
+        "center": [
+          17.320508075688775,
+          -9.999999999999998
+        ],
+        "diameter": 4.0,
+        "head_span": 6.8,
+        "bottom": 2.2,
+        "top": 13.3
+      },
+      "c": {
+        "center": [
+          39.13696232711534,
+          34.98935789601149
+        ],
+        "diameter": 4.0,
+        "head_span": 6.8,
+        "bottom": 2.2,
+        "top": 13.3
+      },
+      "d": {
+        "center": [
+          40.0,
+          0.0
+        ],
+        "diameter": 4.0,
+        "head_span": 6.8,
+        "bottom": -2.1,
+        "top": 9.0
+      }
+    },
+    "links": {
+      "ground": {
+        "ends": {
+          "a": {
+            "bore": 4.1,
+            "axis_error": 0.0,
+            "radial_gap": 0.05
+          },
+          "d": {
+            "bore": 4.1,
+            "axis_error": 0.0,
+            "radial_gap": 0.05
+          }
+        },
+        "spacing": 40.0,
+        "bottom": -2.0,
+        "top": 2.0
+      },
+      "crank": {
+        "ends": {
+          "a": {
+            "bore": 4.1,
+            "axis_error": 0.0,
+            "radial_gap": 0.05
+          },
+          "b": {
+            "bore": 4.1,
+            "axis_error": 0.0,
+            "radial_gap": 0.05
+          }
+        },
+        "spacing": 20.0,
+        "bottom": 2.3,
+        "top": 6.3
+      },
+      "coupler": {
+        "ends": {
+          "b": {
+            "bore": 4.1,
+            "axis_error": 0.0,
+            "radial_gap": 0.05
+          },
+          "c": {
+            "bore": 4.1,
+            "axis_error": 0.0,
+            "radial_gap": 0.05
+          }
+        },
+        "spacing": 50.0,
+        "bottom": 6.6,
+        "top": 10.6
+      },
+      "rocker": {
+        "ends": {
+          "d": {
+            "bore": 4.1,
+            "axis_error": 0.0,
+            "radial_gap": 0.05
+          },
+          "c": {
+            "bore": 4.1,
+            "axis_error": 0.0,
+            "radial_gap": 0.05
+          }
+        },
+        "spacing": 35.0,
+        "bottom": 2.3,
+        "top": 6.3
+      }
+    },
+    "interference": [
+      {
+        "feature": "interference",
+        "pair": [
+          "node/four_bar_linkage/ground",
+          "node/four_bar_linkage/bolt_a"
+        ],
+        "actual": 0,
+        "unit": "mm\u00b3",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/four_bar_linkage/ground",
+          "node/four_bar_linkage/bolt_d"
+        ],
+        "actual": 0,
+        "unit": "mm\u00b3",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/four_bar_linkage/crank",
+          "node/four_bar_linkage/bolt_a"
+        ],
+        "actual": 0,
+        "unit": "mm\u00b3",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/four_bar_linkage/crank",
+          "node/four_bar_linkage/bolt_b"
+        ],
+        "actual": 0,
+        "unit": "mm\u00b3",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/four_bar_linkage/rocker",
+          "node/four_bar_linkage/bolt_d"
+        ],
+        "actual": 0,
+        "unit": "mm\u00b3",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/four_bar_linkage/rocker",
+          "node/four_bar_linkage/bolt_c"
+        ],
+        "actual": 0,
+        "unit": "mm\u00b3",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/four_bar_linkage/coupler",
+          "node/four_bar_linkage/bolt_d"
+        ],
+        "actual": 0,
+        "unit": "mm\u00b3",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/four_bar_linkage/coupler",
+          "node/four_bar_linkage/bolt_b"
+        ],
+        "actual": 0,
+        "unit": "mm\u00b3",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/four_bar_linkage/coupler",
+          "node/four_bar_linkage/bolt_c"
+        ],
+        "actual": 0,
+        "unit": "mm\u00b3",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": "current",
+        "ok": true
+      }
+    ],
+    "step_volume": 4213.5625277741265,
+    "layer_gap": 0.3
+  },
+  "-15": {
+    "pins": {
+      "a": {
+        "center": [
+          0.0,
+          0.0
+        ],
+        "diameter": 4.0,
+        "head_span": 6.8,
+        "bottom": -2.1,
+        "top": 9.0
+      },
+      "b": {
+        "center": [
+          19.318516525781366,
+          -5.176380902050415
+        ],
+        "diameter": 4.0,
+        "head_span": 6.8,
+        "bottom": 2.2,
+        "top": 13.3
+      },
+      "c": {
+        "center": [
+          51.56830159308502,
+          33.03292899897656
+        ],
+        "diameter": 4.0,
+        "head_span": 6.8,
+        "bottom": 2.2,
+        "top": 13.3
+      },
+      "d": {
+        "center": [
+          40.0,
+          0.0
+        ],
+        "diameter": 4.0,
+        "head_span": 6.8,
+        "bottom": -2.1,
+        "top": 9.0
+      }
+    },
+    "links": {
+      "ground": {
+        "ends": {
+          "a": {
+            "bore": 4.1,
+            "axis_error": 0.0,
+            "radial_gap": 0.05
+          },
+          "d": {
+            "bore": 4.1,
+            "axis_error": 0.0,
+            "radial_gap": 0.05
+          }
+        },
+        "spacing": 40.0,
+        "bottom": -2.0,
+        "top": 2.0
+      },
+      "crank": {
+        "ends": {
+          "a": {
+            "bore": 4.1,
+            "axis_error": 0.0,
+            "radial_gap": 0.05
+          },
+          "b": {
+            "bore": 4.1,
+            "axis_error": 0.0,
+            "radial_gap": 0.05
+          }
+        },
+        "spacing": 20.0,
+        "bottom": 2.3,
+        "top": 6.3
+      },
+      "coupler": {
+        "ends": {
+          "b": {
+            "bore": 4.1,
+            "axis_error": 0.0,
+            "radial_gap": 0.05
+          },
+          "c": {
+            "bore": 4.1,
+            "axis_error": 0.0,
+            "radial_gap": 0.05
+          }
+        },
+        "spacing": 50.0,
+        "bottom": 6.6,
+        "top": 10.6
+      },
+      "rocker": {
+        "ends": {
+          "d": {
+            "bore": 4.1,
+            "axis_error": 0.0,
+            "radial_gap": 0.05
+          },
+          "c": {
+            "bore": 4.1,
+            "axis_error": 0.0,
+            "radial_gap": 0.05
+          }
+        },
+        "spacing": 35.0,
+        "bottom": 2.3,
+        "top": 6.3
+      }
+    },
+    "interference": [
+      {
+        "feature": "interference",
+        "pair": [
+          "node/four_bar_linkage/ground",
+          "node/four_bar_linkage/bolt_a"
+        ],
+        "actual": 0,
+        "unit": "mm\u00b3",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/four_bar_linkage/ground",
+          "node/four_bar_linkage/bolt_d"
+        ],
+        "actual": 0,
+        "unit": "mm\u00b3",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/four_bar_linkage/crank",
+          "node/four_bar_linkage/bolt_a"
+        ],
+        "actual": 0,
+        "unit": "mm\u00b3",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/four_bar_linkage/crank",
+          "node/four_bar_linkage/bolt_b"
+        ],
+        "actual": 0,
+        "unit": "mm\u00b3",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/four_bar_linkage/rocker",
+          "node/four_bar_linkage/bolt_d"
+        ],
+        "actual": 0,
+        "unit": "mm\u00b3",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/four_bar_linkage/rocker",
+          "node/four_bar_linkage/bolt_c"
+        ],
+        "actual": 0,
+        "unit": "mm\u00b3",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/four_bar_linkage/coupler",
+          "node/four_bar_linkage/bolt_d"
+        ],
+        "actual": 0,
+        "unit": "mm\u00b3",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/four_bar_linkage/coupler",
+          "node/four_bar_linkage/bolt_b"
+        ],
+        "actual": 0,
+        "unit": "mm\u00b3",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/four_bar_linkage/coupler",
+          "node/four_bar_linkage/bolt_c"
+        ],
+        "actual": 0,
+        "unit": "mm\u00b3",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": "current",
+        "ok": true
+      }
+    ],
+    "step_volume": 4213.562527774126,
+    "layer_gap": 0.3
+  },
+  "0": {
+    "pins": {
+      "a": {
+        "center": [
+          0.0,
+          0.0
+        ],
+        "diameter": 4.0,
+        "head_span": 6.8,
+        "bottom": -2.1,
+        "top": 9.0
+      },
+      "b": {
+        "center": [
+          20.0,
+          0.0
+        ],
+        "diameter": 4.0,
+        "head_span": 6.8,
+        "bottom": 2.2,
+        "top": 13.3
+      },
+      "c": {
+        "center": [
+          61.875,
+          27.321866242992993
+        ],
+        "diameter": 4.0,
+        "head_span": 6.8,
+        "bottom": 2.2,
+        "top": 13.3
+      },
+      "d": {
+        "center": [
+          40.0,
+          0.0
+        ],
+        "diameter": 4.0,
+        "head_span": 6.8,
+        "bottom": -2.1,
+        "top": 9.0
+      }
+    },
+    "links": {
+      "ground": {
+        "ends": {
+          "a": {
+            "bore": 4.1,
+            "axis_error": 0.0,
+            "radial_gap": 0.05
+          },
+          "d": {
+            "bore": 4.1,
+            "axis_error": 0.0,
+            "radial_gap": 0.05
+          }
+        },
+        "spacing": 40.0,
+        "bottom": -2.0,
+        "top": 2.0
+      },
+      "crank": {
+        "ends": {
+          "a": {
+            "bore": 4.1,
+            "axis_error": 0.0,
+            "radial_gap": 0.05
+          },
+          "b": {
+            "bore": 4.1,
+            "axis_error": 0.0,
+            "radial_gap": 0.05
+          }
+        },
+        "spacing": 20.0,
+        "bottom": 2.3,
+        "top": 6.3
+      },
+      "coupler": {
+        "ends": {
+          "b": {
+            "bore": 4.1,
+            "axis_error": 0.0,
+            "radial_gap": 0.05
+          },
+          "c": {
+            "bore": 4.1,
+            "axis_error": 0.0,
+            "radial_gap": 0.05
+          }
+        },
+        "spacing": 50.0,
+        "bottom": 6.6,
+        "top": 10.6
+      },
+      "rocker": {
+        "ends": {
+          "d": {
+            "bore": 4.1,
+            "axis_error": 0.0,
+            "radial_gap": 0.05
+          },
+          "c": {
+            "bore": 4.1,
+            "axis_error": 0.0,
+            "radial_gap": 0.05
+          }
+        },
+        "spacing": 35.0,
+        "bottom": 2.3,
+        "top": 6.3
+      }
+    },
+    "interference": [
+      {
+        "feature": "interference",
+        "pair": [
+          "node/four_bar_linkage/ground",
+          "node/four_bar_linkage/bolt_a"
+        ],
+        "actual": 0,
+        "unit": "mm\u00b3",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/four_bar_linkage/ground",
+          "node/four_bar_linkage/bolt_d"
+        ],
+        "actual": 0,
+        "unit": "mm\u00b3",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/four_bar_linkage/crank",
+          "node/four_bar_linkage/bolt_a"
+        ],
+        "actual": 0,
+        "unit": "mm\u00b3",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/four_bar_linkage/crank",
+          "node/four_bar_linkage/bolt_b"
+        ],
+        "actual": 0,
+        "unit": "mm\u00b3",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/four_bar_linkage/rocker",
+          "node/four_bar_linkage/bolt_d"
+        ],
+        "actual": 0,
+        "unit": "mm\u00b3",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/four_bar_linkage/rocker",
+          "node/four_bar_linkage/bolt_c"
+        ],
+        "actual": 0,
+        "unit": "mm\u00b3",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/four_bar_linkage/coupler",
+          "node/four_bar_linkage/bolt_d"
+        ],
+        "actual": 0,
+        "unit": "mm\u00b3",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/four_bar_linkage/coupler",
+          "node/four_bar_linkage/bolt_b"
+        ],
+        "actual": 0,
+        "unit": "mm\u00b3",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/four_bar_linkage/coupler",
+          "node/four_bar_linkage/bolt_c"
+        ],
+        "actual": 0,
+        "unit": "mm\u00b3",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": "current",
+        "ok": true
+      }
+    ],
+    "step_volume": 4213.562527774126,
+    "layer_gap": 0.3
+  },
+  "15": {
+    "pins": {
+      "a": {
+        "center": [
+          0.0,
+          0.0
+        ],
+        "diameter": 4.0,
+        "head_span": 6.8,
+        "bottom": -2.1,
+        "top": 9.0
+      },
+      "b": {
+        "center": [
+          19.318516525781366,
+          5.176380902050415
+        ],
+        "diameter": 4.0,
+        "head_span": 6.8,
+        "bottom": 2.2,
+        "top": 13.3
+      },
+      "c": {
+        "center": [
+          65.76519365543044,
+          23.688706083240746
+        ],
+        "diameter": 4.0,
+        "head_span": 6.8,
+        "bottom": 2.2,
+        "top": 13.3
+      },
+      "d": {
+        "center": [
+          40.0,
+          0.0
+        ],
+        "diameter": 4.0,
+        "head_span": 6.8,
+        "bottom": -2.1,
+        "top": 9.0
+      }
+    },
+    "links": {
+      "ground": {
+        "ends": {
+          "a": {
+            "bore": 4.1,
+            "axis_error": 0.0,
+            "radial_gap": 0.05
+          },
+          "d": {
+            "bore": 4.1,
+            "axis_error": 0.0,
+            "radial_gap": 0.05
+          }
+        },
+        "spacing": 40.0,
+        "bottom": -2.0,
+        "top": 2.0
+      },
+      "crank": {
+        "ends": {
+          "a": {
+            "bore": 4.1,
+            "axis_error": 0.0,
+            "radial_gap": 0.05
+          },
+          "b": {
+            "bore": 4.1,
+            "axis_error": 0.0,
+            "radial_gap": 0.05
+          }
+        },
+        "spacing": 20.0,
+        "bottom": 2.3,
+        "top": 6.3
+      },
+      "coupler": {
+        "ends": {
+          "b": {
+            "bore": 4.1,
+            "axis_error": 0.0,
+            "radial_gap": 0.05
+          },
+          "c": {
+            "bore": 4.1,
+            "axis_error": 0.0,
+            "radial_gap": 0.05
+          }
+        },
+        "spacing": 50.0,
+        "bottom": 6.6,
+        "top": 10.6
+      },
+      "rocker": {
+        "ends": {
+          "d": {
+            "bore": 4.1,
+            "axis_error": 0.0,
+            "radial_gap": 0.05
+          },
+          "c": {
+            "bore": 4.1,
+            "axis_error": 0.0,
+            "radial_gap": 0.05
+          }
+        },
+        "spacing": 35.0,
+        "bottom": 2.3,
+        "top": 6.3
+      }
+    },
+    "interference": [
+      {
+        "feature": "interference",
+        "pair": [
+          "node/four_bar_linkage/ground",
+          "node/four_bar_linkage/bolt_a"
+        ],
+        "actual": 0,
+        "unit": "mm\u00b3",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/four_bar_linkage/ground",
+          "node/four_bar_linkage/bolt_d"
+        ],
+        "actual": 0,
+        "unit": "mm\u00b3",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/four_bar_linkage/crank",
+          "node/four_bar_linkage/bolt_a"
+        ],
+        "actual": 0,
+        "unit": "mm\u00b3",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/four_bar_linkage/crank",
+          "node/four_bar_linkage/bolt_b"
+        ],
+        "actual": 0,
+        "unit": "mm\u00b3",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/four_bar_linkage/rocker",
+          "node/four_bar_linkage/bolt_d"
+        ],
+        "actual": 0,
+        "unit": "mm\u00b3",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/four_bar_linkage/rocker",
+          "node/four_bar_linkage/bolt_c"
+        ],
+        "actual": 0,
+        "unit": "mm\u00b3",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/four_bar_linkage/coupler",
+          "node/four_bar_linkage/bolt_d"
+        ],
+        "actual": 0,
+        "unit": "mm\u00b3",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/four_bar_linkage/coupler",
+          "node/four_bar_linkage/bolt_b"
+        ],
+        "actual": 0,
+        "unit": "mm\u00b3",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/four_bar_linkage/coupler",
+          "node/four_bar_linkage/bolt_c"
+        ],
+        "actual": 0,
+        "unit": "mm\u00b3",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": "current",
+        "ok": true
+      }
+    ],
+    "step_volume": 4213.562527774126,
+    "layer_gap": 0.3
+  },
+  "30": {
+    "pins": {
+      "a": {
+        "center": [
+          0.0,
+          0.0
+        ],
+        "diameter": 4.0,
+        "head_span": 6.8,
+        "bottom": -2.1,
+        "top": 9.0
+      },
+      "b": {
+        "center": [
+          17.320508075688775,
+          9.999999999999998
+        ],
+        "diameter": 4.0,
+        "head_span": 6.8,
+        "bottom": 2.2,
+        "top": 13.3
+      },
+      "c": {
+        "center": [
+          65.25103486194067,
+          24.236031820433347
+        ],
+        "diameter": 4.0,
+        "head_span": 6.8,
+        "bottom": 2.2,
+        "top": 13.3
+      },
+      "d": {
+        "center": [
+          40.0,
+          0.0
+        ],
+        "diameter": 4.0,
+        "head_span": 6.8,
+        "bottom": -2.1,
+        "top": 9.0
+      }
+    },
+    "links": {
+      "ground": {
+        "ends": {
+          "a": {
+            "bore": 4.1,
+            "axis_error": 0.0,
+            "radial_gap": 0.05
+          },
+          "d": {
+            "bore": 4.1,
+            "axis_error": 0.0,
+            "radial_gap": 0.05
+          }
+        },
+        "spacing": 40.0,
+        "bottom": -2.0,
+        "top": 2.0
+      },
+      "crank": {
+        "ends": {
+          "a": {
+            "bore": 4.1,
+            "axis_error": 0.0,
+            "radial_gap": 0.05
+          },
+          "b": {
+            "bore": 4.1,
+            "axis_error": 0.0,
+            "radial_gap": 0.05
+          }
+        },
+        "spacing": 20.0,
+        "bottom": 2.3,
+        "top": 6.3
+      },
+      "coupler": {
+        "ends": {
+          "b": {
+            "bore": 4.1,
+            "axis_error": 0.0,
+            "radial_gap": 0.05
+          },
+          "c": {
+            "bore": 4.1,
+            "axis_error": 0.0,
+            "radial_gap": 0.05
+          }
+        },
+        "spacing": 50.0,
+        "bottom": 6.6,
+        "top": 10.6
+      },
+      "rocker": {
+        "ends": {
+          "d": {
+            "bore": 4.1,
+            "axis_error": 0.0,
+            "radial_gap": 0.05
+          },
+          "c": {
+            "bore": 4.1,
+            "axis_error": 0.0,
+            "radial_gap": 0.05
+          }
+        },
+        "spacing": 35.0,
+        "bottom": 2.3,
+        "top": 6.3
+      }
+    },
+    "interference": [
+      {
+        "feature": "interference",
+        "pair": [
+          "node/four_bar_linkage/ground",
+          "node/four_bar_linkage/bolt_a"
+        ],
+        "actual": 0,
+        "unit": "mm\u00b3",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/four_bar_linkage/ground",
+          "node/four_bar_linkage/bolt_d"
+        ],
+        "actual": 0,
+        "unit": "mm\u00b3",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/four_bar_linkage/crank",
+          "node/four_bar_linkage/bolt_a"
+        ],
+        "actual": 0,
+        "unit": "mm\u00b3",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/four_bar_linkage/crank",
+          "node/four_bar_linkage/bolt_b"
+        ],
+        "actual": 0,
+        "unit": "mm\u00b3",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/four_bar_linkage/rocker",
+          "node/four_bar_linkage/bolt_d"
+        ],
+        "actual": 0,
+        "unit": "mm\u00b3",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/four_bar_linkage/rocker",
+          "node/four_bar_linkage/bolt_c"
+        ],
+        "actual": 0,
+        "unit": "mm\u00b3",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/four_bar_linkage/coupler",
+          "node/four_bar_linkage/bolt_b"
+        ],
+        "actual": 0,
+        "unit": "mm\u00b3",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/four_bar_linkage/coupler",
+          "node/four_bar_linkage/bolt_c"
+        ],
+        "actual": 0,
+        "unit": "mm\u00b3",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": "current",
+        "ok": true
+      }
+    ],
+    "step_volume": 4213.5625277741265,
+    "layer_gap": 0.3
+  }
+}
