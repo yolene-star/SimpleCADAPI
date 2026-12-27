@@ -28,7 +28,7 @@ def original_request(rows, request_id):
     return ""
 
 
-def _baseline(path, files):
+def baseline(path, files):
     # Bind even a first-turn draft to its own thread and original workspace.
     digest = hashlib.sha256(path.parent.name.encode())
     for name, data in sorted(files.items()):
@@ -40,7 +40,7 @@ def _baseline(path, files):
 def save(path, before, after, request_id):
     files = {name: data for name, data in after.items() if before.get(name) != data}
     if files:
-        draft = {"base": _baseline(path, before), "request": request_id, "files": files}
+        draft = {"base": baseline(path, before), "request": request_id, "files": files}
         atomic_write(path, json.dumps(draft).encode())
     return len(files)
 
@@ -50,7 +50,7 @@ def load(path: Path, before, stage, limit):
     if not path.is_file() or path.stat().st_size > 2 * limit:
         raise ValueError("Invalid draft size")
     draft = json.loads(path.read_bytes())
-    if not isinstance(draft, dict) or draft.get("base") != _baseline(path, before):
+    if not isinstance(draft, dict) or draft.get("base") != baseline(path, before):
         raise ValueError("Changed draft baseline")
     files = draft.get("files")
     if (

@@ -77,14 +77,98 @@ def _save_draft(path, before, stage, request_id, trace):
     return ""
 
 
-def _promote(stage, pointer, root, task_id, report):
-    artifact = safe_path(stage, report["step"])
-    if not artifact.is_file():
-        raise ValueError("Missing isolated STEP")
-    dest = pointer.parent / task_id
-    report["directory"] = dest.relative_to(root).as_posix()
-    stage.rename(dest)
-    atomic_write(pointer, task_id.encode("ascii"))
+def _materialize(folder, files):
+    for name, data in files.items():
+        atomic_write(safe_path(folder, name), base64.b64decode(data, validate=True))
+
+
+def _verify(folder, record):
+    from .local_agent import source_revision
+
+    if (
+        not safe_path(folder, record["entry"]).is_file()
+        or source_revision(folder) != record["revision"]
+    ):
+        raise ValueError("Isolated sources changed")
+    artifact = safe_path(folder, record["step"])
+    if (
+        artifact.suffix != ".step"
+        or artifact.stat().st_size > MAX_STEP
+        or hashlib.sha256(artifact.read_bytes()).hexdigest() != record["step_sha256"]
+    ):
+        raise ValueError("Isolated STEP changed")
+
+
+class _LatestBuild:
+    """Freeze the complete run before allowing another tool to edit the stage."""
+
+    def __init__(self, stage):
+        self.stage = stage
+        self.snapshot = None
+
+    def capture(self, result):
+        report = result["report"]
+        record = {
+            "entry": result["path"],
+            "revision": result["revision"],
+            **{
+                k: report[k]
+                for k in ("step", "step_sha256", "checks", "placement", "coverage")
+                if k in report
+            },
+        }
+        # The copy is hidden from both the file tools and the worker's source bundle.
+        snapshot = tempfile.TemporaryDirectory(prefix=".frozen-", dir=self.stage)
+        try:
+            folder = Path(snapshot.name)
+            _materialize(folder, sources(self.stage))
+            step = safe_path(self.stage, record["step"])
+            atomic_write(safe_path(folder, record["step"]), step.read_bytes())
+            _verify(folder, record)
+        except BaseException:
+            snapshot.cleanup()
+            raise
+        self.close()
+        self.snapshot = snapshot
+        self.record = record
+
+    def close(self):
+        if self.snapshot:
+            self.snapshot.cleanup()
+            self.snapshot = None
+
+    def publish(self, pointer, root, trace, before, request_id, report=None):
+        """Only a successful final result is allowed to advance current."""
+        if not self.snapshot:
+            raise ValueError("Missing verified isolated build")
+        dest = safe_path(pointer.parent, trace.id)
+        record = dict(self.record, directory=dest.relative_to(root).as_posix())
+        folder = Path(self.snapshot.name)
+        _verify(folder, record)
+        if report is not None and any(
+            report[k] != record[k] for k in ("revision", "entry", "step", "step_sha256")
+        ):
+            raise ValueError("Final acceptance does not match the last verified build")
+        folder.rename(dest)
+        self.close()
+        pending = safe_path(pointer.parent, "checkpoint.json")
+        if report is not None:
+            report["directory"] = record["directory"]
+            atomic_write(pointer, trace.id.encode("ascii"))
+            pending.unlink(missing_ok=True)
+        else:
+            saved = {
+                "task": trace.id,
+                "request": request_id,
+                "base": isolated_draft.baseline(pending, before),
+                "record": record,
+            }
+            atomic_write(pending, json.dumps(saved, allow_nan=False).encode())
+            trace.record("checkpoint", action="saved", revision=record["revision"])
+        return {
+            k: record[k]
+            for k in ("entry", "revision", "directory", "step", "step_sha256")
+        }
 
 
 def isolated_turn(client, thread, trace, rows, text):
@@ -143,13 +227,20 @@ def isolated_turn(client, thread, trace, rows, text):
             text = original + "\n已恢复失败草稿，请继续修复并重新验证。\n" + note
             trace.restored_sources = set(updates)
             trace.record("draft", action="restored", files=len(updates))
-        for name, data in (before | updates).items():
-            atomic_write(safe_path(stage, name), base64.b64decode(data, validate=True))
+        _materialize(stage, before | updates)
         trace.root = stage
+        verified = _LatestBuild(stage)
         dirty = False
         notice = ""
         try:
-            for chunk in generate(client, rows, text, trace=trace, stage=stage):
+            for chunk in generate(
+                client,
+                rows,
+                text,
+                trace=trace,
+                stage=stage,
+                on_verified=verified.capture,
+            ):
                 if "tool" not in chunk:
                     yield chunk
                     continue
@@ -162,20 +253,35 @@ def isolated_turn(client, thread, trace, rows, text):
                 if event["name"] == "model_acceptance":
                     report = json.loads(event["text"])
                     if report["status"] in {"built", "checked"}:
-                        _promote(stage, pointer, root, trace.id, report)
+                        verified.publish(
+                            pointer, root, trace, before, request_id, report
+                        )
                         if restore:
                             draft.unlink(missing_ok=True)
                             trace.record("draft", action="promoted")
-                        event["text"] = json.dumps(report, ensure_ascii=False)
-                        chunk = {"tool": json.dumps(event, ensure_ascii=False)}
-                    elif dirty:
-                        notice = _save_draft(draft, before, stage, request_id, trace)
+                    else:
+                        if verified.snapshot:
+                            report["checkpoint"] = verified.publish(
+                                pointer, root, trace, before, request_id
+                            )
+                            notice = "已保留本轮最后通过检查的整机和 STEP，未替换正式版本。\n"
+                        if dirty:
+                            notice += _save_draft(
+                                draft, before, stage, request_id, trace
+                            )
+                    event["text"] = json.dumps(report, ensure_ascii=False)
+                    chunk = {"tool": json.dumps(event, ensure_ascii=False)}
                     dirty = False
                 yield chunk
             if notice:
                 yield {"text": notice}
         finally:
             # Interrupted replies may have written useful sources but no acceptance event.
+            if verified.snapshot:
+                try:
+                    verified.publish(pointer, root, trace, before, request_id)
+                finally:
+                    verified.close()
             if dirty and stage.is_dir():
                 _save_draft(draft, before, stage, request_id, trace)
 

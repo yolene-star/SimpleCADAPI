@@ -498,7 +498,7 @@ class ModelOutcome:
         yield {"text": text + "\n"}
 
 
-def generate(client, rows, text, *, trace=None, stage=None):
+def generate(client, rows, text, *, trace=None, stage=None, on_verified=None):
     from .placement_change import placement_request
 
     tools = LocalTools(stage or client.root, client.on_model, prompt=text)
@@ -614,6 +614,9 @@ def generate(client, rows, text, *, trace=None, stage=None):
                 if not isinstance(arguments, dict):
                     raise TypeError("Expected tool arguments")
                 result = tools.execute(name, arguments)
+                if (on_verified and name == "run_model" and result.get("ok")
+                        and not result["component_only"]):
+                    on_verified(result)
             except (
                 OSError,
                 ValueError,
