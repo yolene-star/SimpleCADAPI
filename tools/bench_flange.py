@@ -75,6 +75,37 @@ def verify_turn(evidence, turn, volumes):
     return errors
 
 
+def collect(client, thread, turn, prompt, row):
+    from simplecadapi.editor import task_trace
+
+    evidence = {}
+    for chunk in client.stream(
+        {
+            "thread": thread,
+            "client_message_id": str(turn),
+            "text": prompt,
+            "agent_mode": True,
+        }
+    ):
+        if "text" in chunk:
+            row["answer"] = row.get("answer", "") + task_trace.sanitize(
+                chunk["text"], client._key
+            )
+        if "model" in chunk:
+            row["model"] = chunk["model"]
+        if "tool" not in chunk:
+            continue
+        event = json.loads(chunk["tool"])
+        if event["state"] == "running":
+            continue
+        row["tools"].append([event["name"], event["state"]])
+        if event["name"] == "plate_requirements":
+            row["plate"] = json.loads(event["text"])
+        if event["name"] == "model_acceptance":
+            evidence = json.loads(event["text"])
+    return evidence
+
+
 def run(client, output, *, mode):
     from simplecadapi.editor import model_worker, task_trace
     from simplecadapi.editor.physpace import CloudError
@@ -94,28 +125,7 @@ def run(client, output, *, mode):
         dest = output / f"v{turn}"
         dest.mkdir()
         try:
-            for chunk in client.stream(
-                {
-                    "thread": thread,
-                    "client_message_id": str(turn),
-                    "text": prompt,
-                    "agent_mode": True,
-                }
-            ):
-                if "text" in chunk:
-                    row["answer"] = row.get("answer", "") + task_trace.sanitize(
-                        chunk["text"], client._key
-                    )
-                if "model" in chunk:
-                    row["model"] = chunk["model"]
-                if "tool" not in chunk:
-                    continue
-                event = json.loads(chunk["tool"])
-                if event["state"] == "running":
-                    continue
-                row["tools"].append([event["name"], event["state"]])
-                if event["name"] == "model_acceptance":
-                    evidence = json.loads(event["text"])
+            evidence = collect(client, thread, turn, prompt, row)
             row["errors"] = verify_turn(evidence, turn, volumes)
             if not row["errors"]:
                 src = dest / "src"
@@ -192,7 +202,11 @@ def run(client, output, *, mode):
             RuntimeError,
             subprocess.SubprocessError,
         ) as exc:
-            row["errors"].append(type(exc).__name__)
+            row["errors"].append(
+                "AGENT_STEP_LIMIT"
+                if str(exc) == "AGENT_STEP_LIMIT"
+                else type(exc).__name__
+            )
         for log in set(logs.glob("*.jsonl")) - before:
             events = task_trace.read(client.root, log.stem)
             if events[0]["thread"] == thread and events[0]["message"] == str(turn):

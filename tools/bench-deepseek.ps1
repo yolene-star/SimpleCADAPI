@@ -1,3 +1,4 @@
+param([switch]$Suite)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $previousPath = $env:PYTHONPATH
@@ -10,7 +11,13 @@ try {
     $out = Join-Path $root '.tools/rubric26/live18'
     & docker image inspect sca-agent-worker:local --format '{{.Id}}' | Out-Null
     if ($LASTEXITCODE -ne 0) { throw 'Build the worker with tools/model-worker/build.py first.' }
-    Write-Host 'SimpleCAD #18 | DeepSeek | five-turn live benchmark'
+    if ($Suite) {
+        $bench = Join-Path $root 'tools/bench_suite.py'
+        $out = Join-Path $root '.tools/rubric26/live21'
+        Write-Host 'SimpleCAD #21 | DeepSeek | plate, assembly, five-turn flange'
+    } else {
+        Write-Host 'SimpleCAD #18 | DeepSeek | five-turn live benchmark'
+    }
     Write-Host 'API key input is hidden. Press Ctrl+C to cancel. This run uses your API credits.'
     & $python $bench --live --isolated --base https://api.deepseek.com --model deepseek-flash --out $out
     $status = $LASTEXITCODE
