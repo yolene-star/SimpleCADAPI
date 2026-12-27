@@ -16,6 +16,7 @@ from .flange_edits import flange_request
 from .model_acceptance import requirements
 from .physpace import CloudError
 from .plate_requirements import plate_request, question
+from .scratch import Scratch
 from .tool_efficiency import ComponentCache, ReferenceCache, compact_messages
 
 
@@ -29,7 +30,7 @@ TOOLS = [
     _tool("read_file", "Read one project source file.", {"path": {"type": "string"}}, ["path"]),
     _tool("edit_file", "Replace one unique literal substring in a previously read file. Read the updated file after external changes.",
           {k: {"type": "string"} for k in ("path", "old", "new")}, ["path", "old", "new"]),
-    _tool("write_file", "Write a complete UTF-8 Python or Markdown project file. Read existing files before changing them.",
+    _tool("write_file", "Write a complete UTF-8 Python or Markdown file. Read existing files first. Put disposable component_only trials under scratch/.",
           {"path": {"type": "string"}, "content": {"type": "string"}}, ["path", "content"]),
     _tool("api_reference", "Inspect one SDK name or batch up to 8. Signatures and examples first. Query notebook for a valid file header.",
           {"full": {"type": "boolean", "description": "Return full documentation or up to 100 partial-name matches (default 12)."},
@@ -84,6 +85,7 @@ class LocalTools:
         self.read = set()
         self.component_cache = ComponentCache()
         self.reference_cache = ReferenceCache()
+        self.scratch = Scratch()
 
     def path(self, relative):
         if not isinstance(relative, str) or not relative or any(p.startswith(".") for p in Path(relative).parts):
@@ -122,7 +124,8 @@ class LocalTools:
                 raise ValueError("Expected one unique literal match")
             return self.execute("write_file", {"path": arguments["path"], "content": source.replace(old, new)})
         if name == "write_file":
-            if path.exists() and path not in self.read:
+            existed = path.exists()
+            if existed and path not in self.read:
                 raise ValueError("Read the existing file before editing it")
             content = arguments.get("content")
             if not isinstance(content, str) or len(content.encode("utf-8")) > 120000:
@@ -138,7 +141,9 @@ class LocalTools:
                 temporary.unlink(missing_ok=True)
             self.read.add(path)
             if path.suffix == ".py":
-                self.changed.add(path.relative_to(self.root).as_posix())
+                relative = path.relative_to(self.root).as_posix()
+                self.changed.add(relative)
+                self.scratch.wrote(relative, created=not existed)
             return {"written": str(path.relative_to(self.root))}
         if name == "run_model":
             if path.suffix != ".py" or not path.is_file():
@@ -173,6 +178,7 @@ class LocalTools:
             if cached is not None:
                 if source_revision(self.root) != revision:
                     raise ValueError("Project changed during rebuild")
+                self.scratch.run(path.relative_to(self.root).as_posix(), component)
                 return cached
             step = None
             if mode == "docker":
@@ -214,9 +220,17 @@ class LocalTools:
                     "failures": failed,
                     "report": report,
                 }
-            if not component and self.changed.difference(report["sources"]):
+            relative = path.relative_to(self.root).as_posix()
+            self.scratch.run(relative, component)
+            ignored = set() if component else self.scratch.unused(report["sources"])
+            missing = self.changed.difference(report["sources"], ignored)
+            if not component and missing:
                 return {"ok": False, "error": "Entry does not include all edited Python files",
-                        "missing": sorted(self.changed.difference(report["sources"]))}
+                        "missing": sorted(missing)}
+            if ignored and mode == "docker":
+                # A probe could still affect Python imports. Validate the exact
+                # deliverable in a clean copy, with no trials or earlier STEP files.
+                return self._without_trials(arguments, revision, ignored)
             if step is not None and not component:
                 from ..versioning.store import atomic_write
 
@@ -237,6 +251,29 @@ class LocalTools:
                 "report": report,
             })
         raise ValueError("Unknown local tool")
+
+    def _without_trials(self, arguments, revision, ignored):
+        from ..versioning.store import atomic_write, safe_path
+        from . import model_worker
+
+        with tempfile.TemporaryDirectory(prefix=".delivery-", dir=self.root) as tmp:
+            folder = Path(tmp)
+            model_worker._materialize(folder, {
+                k: v for k, v in model_worker.sources(self.root).items() if k not in ignored
+            })
+            clean = LocalTools(folder, prompt=self.prompt)
+            clean.targets = self.targets.copy()
+            clean.changed = self.changed.difference(ignored)
+            result = clean.execute("run_model", arguments)
+            self.run_error = clean.run_error
+            if source_revision(self.root) != revision:
+                raise ValueError("Project changed during rebuild")
+            if result["ok"]:
+                step = result["report"]["step"]
+                atomic_write(safe_path(self.root, step), safe_path(folder, step).read_bytes())
+                result["working_revision"] = revision
+                result["excluded_trials"] = sorted(ignored)
+            return result
 
 
 def notebook_error(detail):
@@ -400,7 +437,7 @@ class ModelOutcome:
         reason = self.failure
         if limit:
             reason = "已达到 32 轮上限。" + (reason or "")
-        elif good and not reason and source_revision(tools.root) != good["revision"]:
+        elif good and not reason and source_revision(tools.root) != good.get("working_revision", good["revision"]):
             reason = "运行后源码发生变化，请重新验证。"
         evidence = {
             "status": "failed"

@@ -121,7 +121,10 @@ class _LatestBuild:
         snapshot = tempfile.TemporaryDirectory(prefix=".frozen-", dir=self.stage)
         try:
             folder = Path(snapshot.name)
-            _materialize(folder, sources(self.stage))
+            files = sources(self.stage)
+            for name in result.get("excluded_trials", ()):
+                del files[name]
+            _materialize(folder, files)
             step = safe_path(self.stage, record["step"])
             atomic_write(safe_path(folder, record["step"]), step.read_bytes())
             _verify(folder, record)
