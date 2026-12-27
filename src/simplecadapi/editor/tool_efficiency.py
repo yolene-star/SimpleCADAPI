@@ -97,17 +97,21 @@ def _compact_reference(outgoing, latest, index, arguments, result):
         latest[signature] = (index, key if isinstance(result, dict) else None)
 
 
-def compact_messages(messages):
-    """Shorten redundant successful reads only in the outgoing provider copy."""
+def compact_messages(messages, *, skill=None):
+    """Shorten successful reads only in the outgoing provider copy."""
     outgoing = messages.copy()
     if not _enabled():
         return outgoing
     latest = {}
     references = {}
     pending = {}
+    skill_reads = []
+    turn = 0
     version = 0
     for i, message in enumerate(messages):
         if message["role"] == "assistant":
+            if message.get("tool_calls"):
+                turn += 1
             # IDs are local to each assistant batch. Historical plain text rows
             # contain no calls and must not inherit another batch's labels.
             pending = {
@@ -119,6 +123,9 @@ def compact_messages(messages):
         if not call:
             continue
         name = call["name"]
+        if name == "read_skill" and skill is not None:
+            skill_reads.append((i, turn))
+            continue
         if name in {"write_file", "edit_file"}:
             version += 1
         content = message["content"]
@@ -148,6 +155,8 @@ def compact_messages(messages):
                 ),
             }
         latest[signature] = i
+    if skill is not None:
+        skill.compact(outgoing, skill_reads, turn)
     return outgoing
 
 

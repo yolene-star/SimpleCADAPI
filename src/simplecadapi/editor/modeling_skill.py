@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from functools import lru_cache
 from pathlib import PurePosixPath
 
@@ -9,11 +10,34 @@ from ..skill import SkillBuildError, collect_source_files, compile_text
 from ..skill.lint import ALWAYS_READ, workflow_batches
 from ..skill.runtime import bundled_project
 from .physpace import CloudError
+from .skill_context import REOPEN, fold_pages
 
 TARGET = "localagent"
 INITIAL = ("SKILL.md", *ALWAYS_READ)
 REPAIR = "references/discipline/failure-and-repair.md"
 MAX_PAGES = 8
+
+
+def _missing_page(pages, name, index):
+    """Suggest only compiled paths. Never echo arbitrary paths or inspect the workspace."""
+    if (
+        len(name) > 200
+        or ".." in name
+        or not re.fullmatch(r"references/[\w./-]+", name)
+    ):
+        return f"item {index} (invalid SDK path)"
+    filename = name.rsplit("/", 1)[-1]
+    symbol = filename.removesuffix(".md")
+    matches = [
+        p for p in pages if p.rsplit("/", 1)[-1].casefold() == filename.casefold()
+    ]
+    if not matches and re.fullmatch(r"\w{3,64}", symbol):
+        prefix = f"references/docs/api/make_{symbol.casefold()}_"
+        matches = [p for p in pages if p.startswith(prefix)]
+    hint = (
+        ", ".join(sorted(matches)[:2]) or "check api_reference or the Read when table"
+    )
+    return f"item {index} ({filename[:80]}) → {hint}"
 
 
 @lru_cache(maxsize=1)
@@ -57,7 +81,16 @@ class ModelingSkill:
             for path, required in self._batches.items()
         }
         self.selected = None
+        self._loaded_workflows = set()
         self._sent = set(INITIAL)
+        self._archived = set()
+        self.context_stats = {"folded_pages": 0, "saved_chars": 0}
+
+    def compact(self, outgoing, reads, current_round):
+        """Record which previously supplied pages need a fresh copy on request."""
+        pinned = {REPAIR, *self.routes.get(self.selected, ())}
+        self._archived, saved = fold_pages(outgoing, reads, current_round, pinned)
+        self.context_stats = {"folded_pages": len(self._archived), "saved_chars": saved}
 
     def instructions(self):
         return "\n\n".join(
@@ -69,8 +102,15 @@ class ModelingSkill:
 
     def read(self, arguments):
         """Expand a route's complete Read now row or batch its Read when pages."""
-        if not arguments or arguments.keys() - {"workflow", "pages"}:
+        if not arguments.keys() & {"workflow", "pages"} or arguments.keys() - {
+            "workflow",
+            "pages",
+            "full",
+        }:
             raise ValueError("Supply workflow or pages to read_skill")
+        full = arguments.get("full", False)
+        if not isinstance(full, bool):
+            raise TypeError("full must be a boolean")
         workflow = arguments.get("workflow")
         paths = arguments.get("pages", [])
         if "workflow" in arguments and (
@@ -84,28 +124,54 @@ class ModelingSkill:
         ):
             raise ValueError(f"Supply 1-{MAX_PAGES} skill page names")
 
+        workflows = {workflow} if workflow else set()
         requested = list(self.routes.get(workflow, ()))
-        for path in paths:
+        missing = []
+        for index, path in enumerate(paths, 1):
             name = (
                 path
                 if path.startswith("references/") or path == "SKILL.md"
                 else "references/" + path
             )
             if name not in self._pages:
-                raise ValueError(
-                    "Unknown skill page. Use a path from the skill's Read when table."
-                )
+                missing.append(_missing_page(self._pages, name, index))
+                continue
             # Assembly instructions link directly to the single-part workflow.
             # Following that link must also load its requirement template and gates.
             if name in self._batches:
                 requested.extend(self._batches[name])
-                workflow = workflow or PurePosixPath(name).stem
+                nested = PurePosixPath(name).stem
+                workflows.add(nested)
+                workflow = workflow or nested
             else:
                 requested.append(name)
         # Validate the entire batch before changing tool availability or deduplicating.
-        new = {name: self._pages[name] for name in requested if name not in self._sent}
-        already = [name for name in dict.fromkeys(requested) if name in self._sent]
+        if missing:
+            raise ValueError(
+                "Unknown skill page. No pages loaded. " + " | ".join(missing)
+            )
+        # A newly selected workflow must see its complete required batch even
+        # if one of its pages was previously read as optional and then folded.
+        required = {
+            path
+            for route in workflows - self._loaded_workflows
+            for path in self.routes[route]
+        }
+        visible = self._sent - self._archived
+        new, already, summarized = {}, [], []
+        for name in dict.fromkeys(requested):
+            if name in visible:
+                already.append(name)
+            elif name in self._archived and not full and name not in required:
+                summarized.append(name)
+            else:
+                new[name] = self._pages[name]
+        self._archived.difference_update(new)
         self._sent.update(new)
+        self._loaded_workflows.update(workflows)
         if workflow and self.selected is None:
             self.selected = workflow
-        return {"workflow": workflow, "pages": new, "already_read": already}
+        result = {"workflow": workflow, "pages": new, "already_read": already}
+        if summarized:
+            result.update(summarized=summarized, reopen=REOPEN)
+        return result

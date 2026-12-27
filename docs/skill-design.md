@@ -90,8 +90,17 @@ does not send this skill. Both local and Docker modeling use the same host code.
 After any required input clarification, each modeling turn starts in unattended mode with the router and both
 always-read pages. The model chooses a workflow from the router. The host withholds edits and execution until
 the next provider request, when the selected batch is in context. Selection counts towards the 32-request loop.
-The host expands nested workflow links, supplies each page once per turn and attaches the repair page on the
-first build failure. Task logs record the page names. A loaded page is evidence of delivery to the model only.
+The host expands nested workflow links and supplies the complete first batch. The repair page is included
+on the first build failure unless already loaded. Task logs record page names. Loading a page establishes
+only that its contents were delivered to the model.
+
+The router, always-read pages, selected route's required batch, workflow pages and repair guidance stay
+available in full. With the default efficiency settings, older supplemental pages may appear as headings
+and rule labels under `folded` in the outbound history. A repeated query lists these paths in `summarized`.
+Use `read_skill(pages=[path], full=true)` for missing details. Opening a new workflow always restores
+its required pages. Pages still visible are listed in `already_read`. This projection never edits the bundled
+source, saved task evidence, user instructions, assistant messages or execution reports. See the
+[context limits and offline checks](agent-efficiency.zh-CN.md).
 
 The local bindings adapt notebook verification to `run_model`. A printed `FAIL` line blocks delivery. Up to 16
 short `PASS` lines remain diagnostic and cannot satisfy host measurements. Component runs never certify delivery.

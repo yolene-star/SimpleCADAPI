@@ -611,8 +611,10 @@ def generate(client, rows, text, *, trace=None, stage=None, on_verified=None,
     read_skill = _tool(
         "read_skill",
         "Choose a workflow to receive its complete required batch before editing or running. "
-        "Request further bundled Read when or SDK pages in batches. Already supplied pages stay in context.",
+        "Batch relevant Read when or SDK pages. The first read is complete. "
+        "Use the retained rules instead of repeating a query.",
         {"workflow": {"type": "string", "enum": list(skill.routes)},
+         "full": {"type": "boolean", "description": "Reopen a folded page only if a specific detail is missing."},
          "pages": {"type": "array", "items": {"type": "string"}, "minItems": 1,
                    "maxItems": MAX_PAGES, "description": "Markdown paths relative to references/."}},
     )
@@ -639,7 +641,7 @@ def generate(client, rows, text, *, trace=None, stage=None, on_verified=None,
         allowed = {tool["function"]["name"] for tool in available}
         payload = {
             "model": client.model,
-            "messages": compact_messages(messages),
+            "messages": compact_messages(messages, skill=skill),
             "tools": available,
             "stream": True,
         }
@@ -651,12 +653,14 @@ def generate(client, rows, text, *, trace=None, stage=None, on_verified=None,
                 if trace:
                     trace.record("provider", attempt=attempt + 1,
                                  model=reply.get("model") or client.model,
+                                 skill_context=skill.context_stats,
                                  usage=token_usage(reply.get("usage")),
                                  seconds=round(time.monotonic() - started, 4))
                 break
             except CloudError as error:
                 if trace:
                     trace.record("provider", attempt=attempt + 1, error=str(error), usage=None,
+                                 skill_context=skill.context_stats,
                                  seconds=round(time.monotonic() - started, 4))
                 if str(error) != "INCOMPLETE_RESPONSE" or attempt == 2:
                     raise
