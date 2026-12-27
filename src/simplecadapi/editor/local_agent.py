@@ -456,6 +456,13 @@ class ModelOutcome:
             text += " 干涉仅覆盖已记录的姿态，未验证连续运动。"
         if not reason and "step" in evidence:
             text += " 已在隔离环境重开 STEP，交付路径见验收记录。"
+        placement = evidence.get("placement", {})
+        if placement.get("has_motion"):
+            text += " 关节采样与静态建模位姿分开记录。"
+            if "step" in evidence:
+                text += " STEP 保存的是静态建模位姿。"
+            if placement.get("sample_match") and not placement.get("static_match"):
+                text += " 采样已达到指定位移，静态模型仍未到达目标位置。"
         if evidence.get("coverage", {}).get("status") == "partial":
             pending = evidence["coverage"]["unverified"] or ["尚无可核对的明确尺寸或装配关系"]
             text += " 部分验收通过。未验收项目包括" + "、".join(pending) + "。"
@@ -465,8 +472,12 @@ class ModelOutcome:
 
 
 def generate(client, rows, text, *, trace=None, stage=None):
+    from .placement_change import placement_request
+
     tools = LocalTools(stage or client.root, client.on_model, prompt=text)
     tools.changed.update(getattr(trace, "restored_sources", ()))
+    if change := placement_request(rows, text):
+        tools.targets["placement_change"] = change
     spec = plate_request(rows, text)
     if spec:
         yield {
