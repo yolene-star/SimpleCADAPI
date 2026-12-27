@@ -133,10 +133,10 @@ def find_product(
     """Return the value in *values* (top-level names) with the notebook id.
 
     A ``PartBuildResult``/``AssemblyBuildResult`` counts as its value; one
-    object bound to several names counts once.  An assembly built up over
-    several cells has the notebook id in every cell; of several such
-    values, the ones another cell reads (*read*: the names the cells
-    reference) are intermediates, and the product is the one left.
+    object bound to several names counts once, preferring an unread name.
+    An assembly built over several cells has the notebook id in each cell.
+    When several objects match, only those whose names are all in *read*
+    are intermediates. The remaining object must be unique.
     """
 
     matches: dict[int, tuple[str, Product]] = {}
@@ -146,7 +146,9 @@ def find_product(
         if product is None:
             continue
         if _product_id(product) == config.id:
-            matches.setdefault(id(product), (name, product))
+            key = id(product)
+            if key not in matches or (matches[key][0] in read and name not in read):
+                matches[key] = (name, product)
         else:
             others.append(f"{name} (id {_product_id(product)!r})")
     if len(matches) > 1:
