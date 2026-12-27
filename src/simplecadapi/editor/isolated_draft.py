@@ -65,6 +65,39 @@ def original_request(rows, request_id):
     return ""
 
 
+def failed_drawing_id(rows, *, before=None):
+    """Only the adjacent failed build can supply a drawing without a draft.
+
+    Old checkpoints may identify the edit but predate the drawing field.
+    Never scan past an intervening conversation, dismissal or unrelated task.
+    """
+    from .assembly_requirements import assembly_request
+
+    if before is not None:
+        index = next(
+            (
+                i
+                for i in reversed(range(len(rows)))
+                if rows[i]["role"] == "user"
+                and prompt_id(rows[i]["parts"][0]["content"]["text"]) == before
+            ),
+            0,
+        )
+        rows = rows[:index]
+    if len(rows) < 2 or rows[-2]["role"] != "user" or rows[-1]["role"] != "assistant":
+        return None
+    text = rows[-2]["parts"][0]["content"]["text"]
+    if not assembly_request(text):
+        return None
+    for part in rows[-1]["parts"]:
+        content = part["content"]
+        if part["type"] == "tool" and content.get("name") == "model_acceptance":
+            event = json.loads(content["text"])
+            if event.get("status") == "failed" and not event.get("resumed_from"):
+                return prompt_id(text)
+    return None
+
+
 def baseline(path, files):
     # Bind even a first-turn draft to its own thread and original workspace.
     digest = hashlib.sha256(path.parent.name.encode())
@@ -74,10 +107,12 @@ def baseline(path, files):
     return digest.hexdigest()
 
 
-def save(path, before, after, request_id, *, probe_task=None):
+def save(path, before, after, request_id, *, probe_task=None, drawing_id=None):
     files = {name: data for name, data in after.items() if before.get(name) != data}
     if files:
         draft = {"base": baseline(path, before), "request": request_id, "files": files}
+        if drawing_id and drawing_id != request_id:
+            draft["drawing"] = drawing_id
         if probe_task and "probe.py" in files and "probe.py" not in before:
             draft["probe_task"] = probe_task
         atomic_write(path, json.dumps(draft).encode())
@@ -114,4 +149,9 @@ def load(path: Path, before, stage, limit):
     merged = before | files
     if sum(len(base64.b64decode(d, validate=True)) for d in merged.values()) > limit:
         raise ValueError("Draft exceeds source limit")
-    return draft["request"], files, draft.get("probe_task")
+    return (
+        draft["request"],
+        files,
+        draft.get("probe_task"),
+        draft.get("drawing", draft["request"]),
+    )

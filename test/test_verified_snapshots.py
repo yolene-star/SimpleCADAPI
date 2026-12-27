@@ -219,6 +219,11 @@ def test_retry_checks_motion_from_the_original_start_not_the_saved_end(
                 "slide": [x, 0, 1, x + 10, 2, 3, 40, 88],
             }
         }
+        if "placement_change" in targets:
+            record["placement"].update(
+                static_match=True, step_matches_static=True, step_match=True
+            )
+            record["checks"] = [{"feature": "step_position", "ok": True}]
         result.stdout = "SCA_ACCEPTANCE " + json.dumps(record)
         return result, step
 
@@ -239,7 +244,7 @@ def test_retry_checks_motion_from_the_original_start_not_the_saved_end(
     send(client, thread, "新建导轨", "initial")
     send(client, thread, "导轨不动，滑块沿 +X 平移40 mm", "move")
     report = outcome(send(client, thread, "恢复已验证版本", "resume"))
-    assert report["status"] == "built" and previous_positions == [0, 0]
+    assert report["status"] == "checked" and previous_positions == [0, 0]
 
 
 def test_verified_probe_stays_disposable_in_a_restored_draft(isolated, tmp_path):

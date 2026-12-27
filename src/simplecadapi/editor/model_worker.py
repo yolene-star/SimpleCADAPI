@@ -70,7 +70,12 @@ def _save_draft(path, before, stage, request_id, trace):
         scratch = getattr(trace, "scratch", None)
         probe_task = trace.id if scratch and scratch.tested_probe() else None
         count = isolated_draft.save(
-            path, before, sources(stage), request_id, probe_task=probe_task
+            path,
+            before,
+            sources(stage),
+            request_id,
+            probe_task=probe_task,
+            drawing_id=trace.drawing_id,
         )
     except (OSError, ValueError) as error:
         trace.record("draft", action="save_failed", error=type(error).__name__)
@@ -179,6 +184,8 @@ class _LatestBuild:
                 "record": record,
                 "previous": self.previous,
             }
+            if trace.drawing_id and trace.drawing_id != request_id:
+                saved["drawing"] = trace.drawing_id
             data = json.dumps(saved, allow_nan=False).encode()
             atomic_write(pending, data)
             trace.saved_checkpoint = True
@@ -222,12 +229,18 @@ def _load_verified(pending, before, root):
     if not _recorded(root, task, "checkpoint", data):
         raise ValueError("Unverified checkpoint")
     _verify(folder, record)
-    return saved["request"], record, sources(folder), saved["previous"]
+    return (
+        saved["request"],
+        record,
+        sources(folder),
+        saved["previous"],
+        saved.get("drawing", saved["request"]),
+    )
 
 
 def isolated_turn(client, thread, trace, rows, text):
     """Only promote a complete, accepted turn. Never edit the live notebook."""
-    from .local_agent import generate
+    from .local_agent import POSITION_EDIT, generate
 
     root = Path(client.root).resolve()
     key = hashlib.sha256(thread.encode()).hexdigest()
@@ -276,11 +289,14 @@ def isolated_turn(client, thread, trace, rows, text):
             not (restore or resume) and isolated_draft.NEW_TASK.search(text)
         )
         trace.saved_checkpoint = False
+        # A retry has two separate inputs: the last edit and the initial drawing.
+        # Store only their IDs and resolve both from this conversation.
+        trace.drawing_id = None
         baseline = None
         resumed = None
         if resume or (auto and pending.exists()):
             try:
-                saved_id, record, files, previous_pose = _load_verified(
+                saved_id, record, files, previous_pose, drawing_id = _load_verified(
                     pending, before, root
                 )
             except (OSError, KeyError, TypeError, ValueError):
@@ -299,6 +315,8 @@ def isolated_turn(client, thread, trace, rows, text):
                     note = original
                     # Recheck the original displacement, never add it twice.
                     baseline = previous_pose
+                    if not baseline and not pointer.exists():
+                        trace.drawing_id = drawing_id
                 else:
                     note = "请重新运行已恢复的整机，报告实际验收范围。"
             text = note
@@ -313,7 +331,7 @@ def isolated_turn(client, thread, trace, rows, text):
             }
         elif restore or (auto and draft.exists() and not pointer.exists()):
             try:
-                saved_id, updates, probe_task = isolated_draft.load(
+                saved_id, updates, probe_task, drawing_id = isolated_draft.load(
                     draft, before, stage, MAX_SOURCE
                 )
                 if probe_task:
@@ -331,15 +349,37 @@ def isolated_turn(client, thread, trace, rows, text):
                     "text": "上轮请求中断，请发送“恢复失败草稿，……”并补充原建模要求。\n"
                 }
                 return
-            if original and (restore or isolated_draft.retry(note)):
+            if original and (
+                isolated_draft.retry(note)
+                or (restore and not POSITION_EDIT.search(note))
+            ):
                 request_id = saved_id
                 note = original + "\n已恢复失败草稿，请继续修复并重新验证。\n" + note
             text = note
             resumed = {"kind": "draft"}
             if not pointer.exists():
                 baseline = {}
+                trace.drawing_id = drawing_id
             trace.record("draft", action="restored", files=len(updates))
             yield {"text": "已从本会话隔离保存的失败草稿继续，草稿尚未通过验收。\n"}
+        elif auto and not pointer.exists() and POSITION_EDIT.search(text):
+            # A failed initial task can have a plan but no Python files.
+            trace.drawing_id = isolated_draft.failed_drawing_id(rows)
+            baseline = {}
+        drawing = (
+            isolated_draft.original_request(rows, trace.drawing_id)
+            if trace.drawing_id
+            else None
+        )
+        if (
+            drawing
+            and POSITION_EDIT.search(drawing)
+            and not isolated_draft.NEW_TASK.search(drawing)
+        ):
+            prior = isolated_draft.failed_drawing_id(rows, before=trace.drawing_id)
+            if prior:
+                trace.drawing_id = prior
+                drawing = isolated_draft.original_request(rows, prior)
         trace.restored_sources = set(updates)
         trace.restored_new = updates.keys() - before.keys()
         _materialize(stage, before | updates)
@@ -357,6 +397,7 @@ def isolated_turn(client, thread, trace, rows, text):
                 on_verified=verified.capture,
                 resumed=resumed,
                 baseline=baseline,
+                original=drawing,
             ):
                 if "tool" not in chunk:
                     yield chunk
@@ -384,7 +425,15 @@ def isolated_turn(client, thread, trace, rows, text):
                                 pointer, root, trace, before, request_id
                             )
                             notice = "已保留本轮最后通过检查的整机和 STEP，未替换正式版本。发送“恢复已验证版本”或直接提出修改要求即可继续。\n"
-                        if dirty:
+                        # An unchanged draft may have failed against a *new*
+                        # position. Retrying must recheck that edit as well.
+                        retry_move = (
+                            resumed
+                            and resumed["kind"] == "draft"
+                            and report.get("failed_run")
+                            and POSITION_EDIT.search(text)
+                        )
+                        if dirty or retry_move:
                             notice += _save_draft(
                                 draft, before, stage, request_id, trace
                             )

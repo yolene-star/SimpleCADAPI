@@ -21,6 +21,7 @@ def test_unavailable_reference_position_is_disclosed(tmp_path):
     )
     event, message = outcome.finish(tools, "")
     saved = json.loads(json.loads(event["tool"])["text"])
+    assert saved["status"] == "failed" and "step" not in saved
     assert saved["coverage"]["status"] == "partial"
     assert "位移" in message["text"]
 

@@ -12,13 +12,39 @@ import time
 import uuid
 from pathlib import Path
 
+from .assembly_progress import REFERENCES, AssemblyProgress
 from .flange_edits import flange_request
 from .model_acceptance import requirements
 from .modeling_skill import INITIAL, MAX_PAGES, REPAIR, TARGET, ModelingSkill
 from .physpace import CloudError
 from .plate_requirements import plate_request, question
+from .probe_budget import EXHAUSTED, ProbeBudget
 from .scratch import Scratch
 from .tool_efficiency import ComponentCache, ReferenceCache, compact_messages
+
+MAX_ROUNDS = 32
+POSITION_EDIT = re.compile(
+    r"沿\s*[+−-]?\s*[XYZ]\s*(?:方向)?\s*(?:平移|移动|进给)\s*\d|间距(?:从|由)\s*\d",
+    re.IGNORECASE,
+)
+UNVERIFIED_POSITION = "缺少可比的初始位置、明确的零件对应关系或目标位移实测记录，未核对位移。"
+
+
+def _position_verified(tools, report):
+    """A collision check alone cannot certify a requested displacement."""
+    change = tools.targets.get("placement_change")
+    if not change:
+        return not POSITION_EDIT.search(tools.prompt)
+    pose = report.get("placement", {})
+    exported = report.get("step_valid") or report.get("step")
+    if exported and pose.get("step_matches_static") is not True:
+        return False
+    if change["static_required"] and (
+        pose.get("static_match") is not True
+        or (exported and pose.get("step_match") is not True)
+    ):
+        return False
+    return not change.get("sample_required") or pose.get("sample_match") is not None
 
 
 def _tool(name, description, properties, required=()):
@@ -224,6 +250,17 @@ class LocalTools:
             if revision != source_revision(self.root):
                 raise ValueError("Project changed during rebuild")
             failed = [check for check in report["checks"] if not check["ok"]]
+            if not component and not failed and not _position_verified(self, report):
+                # Reject before capturing a checkpoint, even for an older worker
+                # that returned only collision measurements.
+                return {
+                    "ok": False,
+                    "code": "UNVERIFIED_POSITION",
+                    "error": UNVERIFIED_POSITION,
+                    "path": path.relative_to(self.root).as_posix(),
+                    "revision": revision,
+                    "report": report,
+                }
             if failed:
                 return {
                     "ok": False,
@@ -389,10 +426,17 @@ class ModelOutcome:
 
     def __init__(self):
         self.last_good = None
+        self.ended_with_whole = False
+        self.wrote_notes = False
         self.failure = None
         self.failure_details = {}
 
     def record(self, name, args, result):
+        self.ended_with_whole = False
+        if isinstance(result, dict) and result.get("code") == EXHAUSTED:
+            return  # No source change or model run took place.
+        if name in {"write_file", "edit_file"} and str(result.get("written", "")).endswith(".md"):
+            self.wrote_notes = True
         if name in {"write_file", "edit_file"} and str(args.get("path", "")).endswith(
             ".py"
         ):
@@ -428,9 +472,27 @@ class ModelOutcome:
             else:
                 self.last_good = result
                 self.failure = None
+                self.ended_with_whole = True
+
+    def _can_finish_at_limit(self):
+        """Only the final tool itself may complete a checked, isolated delivery."""
+        if not self.ended_with_whole:
+            return False
+        good = self.last_good
+        report = good["report"]
+        return bool(
+            not good["path"].startswith("scratch/")
+            and good["path"] != "probe.py"
+            and report.get("step_valid") is True
+            and report.get("step") and report.get("step_sha256")
+            and report["checks"] and all(c.get("ok") is True for c in report["checks"])
+            and report.get("coverage", {}).get("status", "full") == "full"
+        )
 
     def finish(self, tools, reply, *, limit=False):
         good = self.last_good
+        if limit and self.wrote_notes and not (self.failure or good):
+            self.failure = "仅写入了文档，尚未验证完整模型。"
         if not (self.failure or good):
             if limit:
                 raise CloudError("AGENT_STEP_LIMIT")
@@ -455,10 +517,17 @@ class ModelOutcome:
                 return
             self.failure = "本轮没有运行模型。"
         reason = self.failure
-        if limit:
-            reason = "已达到 32 轮上限。" + (reason or "")
-        elif good and not reason and source_revision(tools.root) != good.get("working_revision", good["revision"]):
+        missing_position = (
+            self.failure_details.get("code") == "UNVERIFIED_POSITION"
+            or any(c.get("feature") == "position_reference" for c in self.failure_details.get("failures", ()))
+            or (good and not reason and not _position_verified(tools, good["report"]))
+        )
+        if missing_position:
+            reason = UNVERIFIED_POSITION
+        if good and not reason and source_revision(tools.root) != good.get("working_revision", good["revision"]):
             reason = "运行后源码发生变化，请重新验证。"
+        if limit and (reason or not self._can_finish_at_limit()):
+            reason = f"已达到 {MAX_ROUNDS} 轮上限。" + (reason or "")
         evidence = {
             "status": "failed"
             if reason
@@ -473,20 +542,13 @@ class ModelOutcome:
                 checks=good["report"]["checks"],
             )
             if not reason:
+                if limit:
+                    evidence["finished_at_limit"] = True
                 for field in ("coverage", "placement"):
                     if field in good["report"]:
                         evidence[field] = good["report"][field]
-                # A new thread (or a failed first build) has no measured baseline.
-                if "static_match" not in evidence.get("placement", {}) and re.search(
-                    r"沿\s*[+−-]?\s*[XYZ]\s*(?:方向)?\s*(?:平移|移动|进给)\s*\d|间距(?:从|由)\s*\d",
-                    tools.prompt,
-                    re.IGNORECASE,
-                ):
-                    pending = evidence.get("coverage", {}).get("unverified", [])
-                    evidence["coverage"] = {
-                        "status": "partial",
-                        "unverified": [*pending, "缺少可比的基线或明确的零件对应关系，未核对位移"],
-                    }
+        if missing_position:
+            evidence["coverage"] = {"status": "partial", "unverified": ["目标位移"]}
         if not reason and "step" in good["report"]:
             evidence.update(step=good["report"]["step"], step_sha256=good["report"]["step_sha256"])
         if reason and "flange" in tools.targets and not tools.targets["flange"].get("angles"):
@@ -503,7 +565,7 @@ class ModelOutcome:
             if self.failure_details:
                 evidence["failed_run"] = self.failure_details
                 failures = self.failure_details.get("failures", [])
-                if failures:
+                if failures and failures[0]["feature"] != "position_reference":
                     first = failures[0]
                     if first.get("pair") and first["actual"] is not None:
                         reason += f" 有 {len(failures)} 项未通过。姿态 {first.get('pose')} 下，{' 与 '.join(first['pair'])} 重叠 {first['actual']:.3f} mm³。"
@@ -519,6 +581,8 @@ class ModelOutcome:
             text = f"{good['path']} 已重建，实体有效。尚未核对任务尺寸或特征。"
         else:
             text = f"{good['path']} 已重建，已通过 {len(evidence['checks'])} 项实测。仅验证工具记录中列出的项目。"
+        if evidence.get("finished_at_limit"):
+            text += f" 已在第 {MAX_ROUNDS} 轮完成整机验收。"
         yield {
             "tool": json.dumps(
                 {
@@ -557,7 +621,7 @@ class ModelOutcome:
 
 
 def generate(client, rows, text, *, trace=None, stage=None, on_verified=None,
-             resumed=None, baseline=None):
+             resumed=None, baseline=None, original=None):
     from .placement_change import placement_request
 
     tools = LocalTools(stage or client.root, client.on_model, prompt=text)
@@ -569,7 +633,7 @@ def generate(client, rows, text, *, trace=None, stage=None, on_verified=None,
             tools.scratch.run("probe.py", True)
     if stage is not None and trace is not None:
         trace.scratch = tools.scratch
-    if change := placement_request(rows, text, baseline=baseline):
+    if change := placement_request(rows, text, baseline=baseline, original=original):
         tools.targets["placement_change"] = change
     spec = plate_request(rows, text)
     if spec:
@@ -607,6 +671,8 @@ def generate(client, rows, text, *, trace=None, stage=None, on_verified=None,
             + json.dumps({k: v for k, v in flange.items() if k != "angles"})
         )
     outcome = ModelOutcome()
+    budget = ProbeBudget(tools, limit=MAX_ROUNDS)
+    progress = AssemblyProgress(text, resumed, MAX_ROUNDS)
     skill = ModelingSkill()
     read_skill = _tool(
         "read_skill",
@@ -632,16 +698,18 @@ def generate(client, rows, text, *, trace=None, stage=None, on_verified=None,
             context = "当前目录已载入本会话未通过验收的草稿。"
         text = context + "本轮需重新运行整机。\n" + text
     messages.append({"role": "user", "content": text})
-    for _ in range(32):
+    for step in range(1, MAX_ROUNDS + 1):
         # A write in the same response as the route choice cannot have used its instructions.
         available = [read_skill] + [
             tool for tool in TOOLS
             if skill.selected or tool["function"]["name"] in {"list_files", "read_file", "api_reference"}
         ]
+        outgoing = compact_messages(messages, skill=skill)
+        state = progress.prepare(skill.selected, step, outgoing, available)
         allowed = {tool["function"]["name"] for tool in available}
         payload = {
             "model": client.model,
-            "messages": compact_messages(messages, skill=skill),
+            "messages": outgoing,
             "tools": available,
             "stream": True,
         }
@@ -653,6 +721,7 @@ def generate(client, rows, text, *, trace=None, stage=None, on_verified=None,
                 if trace:
                     trace.record("provider", attempt=attempt + 1,
                                  model=reply.get("model") or client.model,
+                                 assembly_progress=state,
                                  skill_context=skill.context_stats,
                                  usage=token_usage(reply.get("usage")),
                                  seconds=round(time.monotonic() - started, 4))
@@ -660,6 +729,7 @@ def generate(client, rows, text, *, trace=None, stage=None, on_verified=None,
             except CloudError as error:
                 if trace:
                     trace.record("provider", attempt=attempt + 1, error=str(error), usage=None,
+                                 assembly_progress=state,
                                  skill_context=skill.context_stats,
                                  seconds=round(time.monotonic() - started, 4))
                 if str(error) != "INCOMPLETE_RESPONSE" or attempt == 2:
@@ -707,8 +777,15 @@ def generate(client, rows, text, *, trace=None, stage=None, on_verified=None,
                 if not isinstance(arguments, dict):
                     raise TypeError("Expected tool arguments")
                 if name not in allowed:
+                    if progress.paused and name in REFERENCES:
+                        raise ValueError("References paused for this reply only. Inspect or work on the actual model.")
                     raise ValueError("Tool unavailable. Call read_skill with the applicable workflow first.")
-                result = skill.read(arguments) if name == "read_skill" else tools.execute(name, arguments)
+                if name == "read_skill":
+                    result = skill.read(arguments)
+                    if result["workflow"] and (notice := budget.guidance(skill.selected)):
+                        result["probe_budget"] = notice
+                else:
+                    result = budget.execute(skill.selected, step, name, arguments)
                 if (on_verified and name == "run_model" and result.get("ok")
                         and not result["component_only"]):
                     on_verified(result, tools.targets.get("placement_change"))
@@ -722,13 +799,13 @@ def generate(client, rows, text, *, trace=None, stage=None, on_verified=None,
             ) as error:
                 full_error = str(error)
                 result = {"ok": False, "error": full_error[-2000:]}
-            # Keep the compiled pages in provider context. Store just the page list
+            # Keep the compiled pages in turn history. Store just the page list
             # in the persistent transcript and task log, not a second copy of the SDK.
             failed = isinstance(result, dict) and result.get("ok") is False
             feedback = result
             if name == "read_skill" and not failed:
                 result = dict(result, pages=list(result["pages"]))
-            elif (name == "run_model" and failed and skill.selected
+            elif (name == "run_model" and failed and result.get("code") != EXHAUSTED and skill.selected
                   and (pages := skill.read({"pages": [REPAIR]})["pages"])):
                 feedback = dict(result, skill_pages=pages)
                 if trace:
@@ -736,9 +813,10 @@ def generate(client, rows, text, *, trace=None, stage=None, on_verified=None,
             if trace:
                 detail = full_error or tools.run_error
                 trace.tool(call, arguments, dict(result, error=detail) if detail else result, started)
-            outcome.record(
-                name, arguments if isinstance(arguments, dict) else {}, result
-            )
+            args = arguments if isinstance(arguments, dict) else {}
+            if progress.active(skill.selected) and name in allowed:
+                progress.observe(step, name, args, result, tools)
+            outcome.record(name, args, result)
             content = json.dumps(feedback, ensure_ascii=False)
             preview = content if result is feedback else json.dumps(result, ensure_ascii=False)
             yield {
@@ -754,4 +832,7 @@ def generate(client, rows, text, *, trace=None, stage=None, on_verified=None,
             messages.append(
                 {"role": "tool", "tool_call_id": call["id"], "content": content}
             )
+    if progress.active(skill.selected) and not (outcome.last_good or outcome.failure or outcome.wrote_notes):
+        # Keep the unmet drawing in this thread even if the model only read documents.
+        outcome.failure = "尚未运行并验证整机。"
     yield from outcome.finish(tools, "", limit=True)

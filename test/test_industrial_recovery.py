@@ -5,7 +5,7 @@ from collections import Counter
 from unittest.mock import Mock
 
 import pytest
-from industrial_cases import EDITS, PROMPTS, notebooks
+from industrial_cases import EDITS, FAULTS, PROMPTS, notebooks
 from industrial_oracle import check_step
 from test_model_acceptance import outcome, reply, route
 from test_model_worker import source
@@ -95,6 +95,44 @@ def _verified(root, record, files, case, turn):
     check_step(folder / record["step"], case, turn)
 
 
+def test_early_whole_run_leaves_room_to_repair_measured_offset(tmp_path, monkeypatch):
+    """Fixed provider decisions, real worker and STEP checks for the 23-piece table."""
+    monkeypatch.setenv("SCA_AGENT_EXECUTION", "docker")
+    client, thread = setup(tmp_path)
+    wrong = notebooks("hsr", faulty=True)
+    create = [
+        ("write_file", {"path": name, "content": text}) for name, text in wrong.items()
+    ]
+    expected, fault = FAULTS["hsr"]
+    edit = ("edit_file", {**_ENTRY, "old": fault, "new": expected})
+    query = ("api_reference", {"name": "make_placement_rplacement"})
+    result, calls = _turn(
+        client,
+        thread,
+        PROMPTS["hsr"][0],
+        "early",
+        [
+            *[reply(query)] * 5,
+            reply(*create, _RUN),
+            reply(edit, _RUN),
+            reply(text="Done"),
+        ],
+    )
+    requests = [c.args[0] for c in client._agent_request.call_args_list]
+    refs = {"api_reference", "read_skill"}
+    assert refs.isdisjoint(t["function"]["name"] for t in requests[6]["tools"])
+    assert refs <= {t["function"]["name"] for t in requests[7]["tools"]}
+    first, fixed = [c["result"] for c in calls if c["name"] == "run_model"]
+    assert not first["ok"] and any(
+        item["feature"] == "table.center_x"
+        and item["actual"] == pytest.approx(10)
+        and item["expected"] == 0
+        for item in first["failures"]
+    )
+    assert fixed["ok"] and result["status"] == "checked"
+    _verified(tmp_path, result, notebooks("hsr"), "hsr", 1)
+
+
 @pytest.mark.parametrize("case", PROMPTS)
 def test_verified_assembly_survives_trials_and_plain_followup(
     tmp_path, monkeypatch, case
@@ -158,3 +196,64 @@ def test_verified_assembly_survives_trials_and_plain_followup(
     _verified(tmp_path, second, files, case, 2)
     assert verify_snapshot(tmp_path, baseline)
     assert baseline["revision"] == source_revision(tmp_path / baseline["directory"])
+
+
+@pytest.mark.parametrize("case", ["bnf", "hsr"])
+def test_failed_initial_draft_uses_original_drawing_on_last_round(
+    tmp_path, monkeypatch, case
+):
+    """Reproduce the two paid runs using local fixtures, never generated sources."""
+    monkeypatch.setenv("SCA_AGENT_EXECUTION", "docker")
+    client, thread = setup(tmp_path)
+    initial, move = PROMPTS[case]
+    files = notebooks(case)
+    scratch = ("write_file", {"path": "scratch/trial.py", "content": "x = 1"})
+    first, _ = _turn(
+        client, thread, initial, "draft", [reply(scratch), reply(text="Done")]
+    )
+    assert first["status"] == "failed" and "checkpoint" not in first
+    if case == "hsr":
+        files["main.py"] = files["main.py"].replace(*EDITS[case])
+    create = [
+        ("write_file", {"path": name, "content": content})
+        for name, content in files.items()
+    ]
+    result, calls = _turn(
+        client.for_workspace(tmp_path),
+        thread,
+        move,
+        "move",
+        [reply(*create), *[reply(_LIST)] * 29, reply(_RUN)],
+    )
+    assert result["resumed_from"]["kind"] == "draft"
+    pose = calls[-1]["result"]["report"]["placement"]
+    assert pose["reference"] == "drawing"
+    if case == "bnf":
+        assert not pose["static_match"] and not pose["step_match"]
+        assert result["status"] == "failed" and "checkpoint" not in result
+        assert "step" not in result
+        # A retry needs both the drawing from turn one and the edit from turn two.
+        old, new = EDITS[case]
+        result, _ = _turn(
+            client.for_workspace(tmp_path),
+            thread,
+            "继续",
+            "retry",
+            [
+                reply(
+                    ("read_file", _ENTRY),
+                    ("edit_file", {**_ENTRY, "old": old, "new": new}),
+                    _RUN,
+                ),
+                reply(text="Done"),
+            ],
+        )
+        files["main.py"] = files["main.py"].replace(old, new)
+    else:
+        assert result["finished_at_limit"]
+        assert calls[-1]["result"]["working_revision"] != result["revision"]
+    assert result["status"] == "checked"
+    assert result["placement"]["reference"] == "drawing"
+    assert result["placement"]["static_match"] and result["placement"]["step_match"]
+    assert Counter(result["placement"]["offsets_mm"].values()) == _OFFSETS[case]
+    _verified(tmp_path, result, files, case, 2)

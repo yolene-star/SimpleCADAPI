@@ -8,9 +8,15 @@ class Scratch:
         self._candidates: set[str] = set()
         self._temporary: set[str] = set()
 
+    def is_trial(self, name: str, *, created: bool = False) -> bool:
+        """Check the current revision or preview a new file without registering it."""
+        if created:
+            return name.startswith("scratch/") and name.endswith(".py")
+        return name in self._temporary
+
     def wrote(self, name: str, created: bool):
-        if created and name.endswith(".py"):
-            if name.startswith("scratch/"):
+        if created:
+            if self.is_trial(name, created=True):
                 self._temporary.add(name)
             elif name == "probe.py":
                 self._candidates.add(name)

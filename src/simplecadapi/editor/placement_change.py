@@ -6,6 +6,8 @@ import json
 import math
 import re
 
+from .assembly_requirements import _UNIT
+
 
 def _baseline(rows):
     for row in reversed(rows):
@@ -20,18 +22,30 @@ def _baseline(rows):
     return None
 
 
-def _offsets(previous, axis, text, distance):
+def _motion_scope(text):
     if re.search(r"整机整体|整机一起|所有零件|整个装配体", text):
-        return dict.fromkeys(previous, distance)
+        return "all"
     locked = re.search(
         r"(丝杠|丝杆|导轨|底座|机架|基座|轴)(?:保持)?(?:固定|不动|不变)", text
     )
     if not locked:
         return None
-    kind = locked[1]
-    if kind == "导轨":
+    if locked[1] == "导轨":
+        return "rail"
+    if locked[1] in {"底座", "机架", "基座"}:
+        return "base"
+    return "shaft"
+
+
+def _offsets(previous, axis, text, distance):
+    kind = _motion_scope(text)
+    if not kind:
+        return None
+    if kind == "all":
+        return dict.fromkeys(previous, distance)
+    if kind == "rail":
         names = r"rail|导轨"
-    elif kind in {"底座", "机架", "基座"}:
+    elif kind == "base":
         names = r"base|frame|底座|机架|基座"
     else:
         names = r"screw|shaft|axle|丝杠|丝杆"
@@ -39,7 +53,7 @@ def _offsets(previous, axis, text, distance):
         k for k in previous if re.search(names, k.rsplit("/", 1)[-1], re.IGNORECASE)
     }
     # Two equal, axial, longest rails may have neutral instance IDs ("left", "right").
-    if not fixed and kind == "导轨" and re.search(r"(?:两|2|双)条?导轨", text):
+    if not fixed and kind == "rail" and re.search(r"(?:两|2|双)条?导轨", text):
         spans = {k: v[axis + 3] - v[axis] for k, v in previous.items()}
         longest = max(spans.values())
         fixed = {k for k, v in spans.items() if math.isclose(v, longest, abs_tol=1e-6)}
@@ -80,20 +94,27 @@ def _delivery(text):
     return static, sample
 
 
-def placement_request(rows, text, *, baseline=None):
+def placement_request(rows, text, *, baseline=None, original=None):
     """Use the verified recovery snapshot when supplied, else the last accepted turn."""
     previous = _baseline(rows) if baseline is None else baseline
-    if not previous:
+    if not previous and baseline is None and original is None:
         return None
+    previous = previous or {}
+    distance = spacing = None
     text = text.replace("−", "-")
     span = re.search(
-        r"(?:两座|支座|轴承座)间距(?:从|由)\s*(\d+(?:\.\d+)?)\s*(?:mm|毫米)?\s*改为\s*(\d+(?:\.\d+)?)\s*(?:mm|毫米)?(?:[，,。 ]|$)",
+        r"(?:两座|支座|轴承座)间距(?:从|由)\s*(\d+(?:\.\d+)?)\s*(mm|毫米|cm|厘米)?\s*改为\s*(\d+(?:\.\d+)?)\s*(mm|毫米|cm|厘米)?(?:[，,。 ]|$)",
         text,
+        re.IGNORECASE,
     )
     sym = re.search(r"关于\s*([XYZ])\s*=\s*0\s*对称", text, re.IGNORECASE)
     if span and sym:
         axis = "XYZ".index(sym[1].upper())
-        old, new = (float(v) / 2 for v in span.groups())
+        old = float(span[1]) / 2 * _UNIT[(span[2] or span[4] or "mm").lower()]
+        new = float(span[3]) / 2 * _UNIT[(span[4] or span[2] or "mm").lower()]
+        if not math.isfinite(old + new):
+            return None
+        spacing = old, new
         offsets = {}
         for key, v in previous.items():
             center = (v[axis] + v[axis + 3]) / 2
@@ -102,7 +123,7 @@ def placement_request(rows, text, *, baseline=None):
                 if abs(abs(center) - old) < 0.1
                 else 0
             )
-        if not any(offsets.values()):
+        if previous and not any(offsets.values()):
             return None
         static, sample = True, False
     else:
@@ -117,29 +138,52 @@ def placement_request(rows, text, *, baseline=None):
         distance = float(move[4]) * (-1 if move[1] == "-" else 1)
         if move[5] == "圈":
             lead = re.search(
-                r"导程\s*(?:为|=)?\s*(\d+(?:\.\d+)?)\s*(?:mm|毫米)", text, re.IGNORECASE
+                r"导程\s*(?:为|=)?\s*(\d+(?:\.\d+)?)\s*(mm|毫米|cm|厘米)",
+                text,
+                re.IGNORECASE,
             )
             if not lead:
                 return None
-            distance *= float(lead[1])
-        elif move[5].lower() in {"cm", "厘米"}:
-            distance *= 10
+            distance *= float(lead[1]) * _UNIT[lead[2].lower()]
+        else:
+            distance *= _UNIT[move[5].lower()]
         if not math.isfinite(distance):
             return None
-        offsets = _offsets(previous, axis, text, distance)
-        if not offsets:
+        offsets = _offsets(previous, axis, text, distance) if previous else {}
+        if previous and not offsets:
             return None
         static, sample = _delivery(text)
-    return {
+    change = {
         "previous": previous,
         "axis": axis,
         "offsets": offsets,
         "static_required": static,
         "sample_required": sample,
     }
+    if not previous:
+        from .placement_reference import drawing_targets
+
+        change["drawing"] = drawing_targets(
+            original or "",
+            axis,
+            distance=distance,
+            span=spacing,
+            scope=_motion_scope(text),
+            text=text,
+        )
+    return change
 
 
-def _deviations(parts, change):
+def _deviations(parts, change, *, sampled=False):
+    if "drawing" in change:
+        from .placement_reference import drawing_errors, match_drawing
+
+        # A pitch can be smaller than the requested shift. Repeated fasteners
+        # nearest the drawn targets in a sample can differ from those at rest.
+        matched = (
+            match_drawing(parts, change["drawing"]) if sampled else change["matched"]
+        )
+        return drawing_errors(parts, matched)
     previous = change["previous"]
     if set(parts) != set(previous):
         return None
@@ -211,6 +255,16 @@ def check_placement(scene, geometry, poses, change, checks, *, readback=None):
     record["sample_required"] = change.get(
         "sample_required", not change["static_required"]
     )
+    if "drawing" in change:
+        from .placement_reference import match_drawing
+
+        matched = match_drawing(parts, change["drawing"])
+        record["reference"] = "drawing"
+        change = dict(
+            change,
+            matched=matched,
+            offsets={k: v["offset"] for k, v in (matched or {}).items()},
+        )
     errors = _deviations(parts, change)
     record["static_match"] = bool(errors and max(errors.values()) <= tol)
     record["axis"] = "XYZ"[change["axis"]]
@@ -219,7 +273,7 @@ def check_placement(scene, geometry, poses, change, checks, *, readback=None):
     best_sample = None
     if scene.motion:
         for pose in poses:
-            trial = _deviations(_sample(scene, parts, pose), change)
+            trial = _deviations(_sample(scene, parts, pose), change, sampled=True)
             if not trial:
                 continue
             error = max(trial.values())
@@ -243,7 +297,17 @@ def check_placement(scene, geometry, poses, change, checks, *, readback=None):
                 "Provide a valid joint pose reaching the requested displacement."
             )
         checks.append(sample_check)
-    if not errors:
+    if not errors and "drawing" in change:
+        checks.append(
+            {
+                "feature": "position_reference",
+                "ok": False,
+                "actual": None,
+                "expected": len(change["drawing"]) or None,
+                "reason": "Missing or ambiguous initial positions. Verify the complete assembly, initial coordinates and moving parts.",
+            }
+        )
+    elif not errors:
         checks.append(
             {
                 "feature": "unchanged_parts",
@@ -267,6 +331,10 @@ def check_placement(scene, geometry, poses, change, checks, *, readback=None):
                 "tolerance": tol,
                 "unit": "mm",
             }
+            if "drawing" in change:
+                target = change["matched"][key]
+                static_check["role"] = target["role"]
+                static_check["target_center_mm"] = target["centers"]
             if err > tol and record["sample_match"]:
                 static_check["reason"] = (
                     "The sample reaches the target. Move the modeled occurrence too: STEP exports the static placement."
