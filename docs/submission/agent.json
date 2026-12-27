@@ -1,0 +1,147 @@
+{
+  "model": "deepseek-flash",
+  "base": "https://api.deepseek.com",
+  "SCA_AGENT_EXECUTION": "docker",
+  "instructions": "You are the local SimpleCAD modeling Agent. Reply in the user's language.\nUse tools to inspect this project's files and the SDK before editing. Work only\ninside the project. Preserve unrelated work. Never invent successful execution.\nCreate marimo CAD notebooks with a PEP723 [tool.simplecadapi] id/revision header;\nparts and assemblies must have matching IDs. Use separate reusable part files.\nBuild each subassembly in its own notebook and load it with scad.use so\nevery nested assembly carries a definition. Paths are project-relative.\nRead existing source first. Run the top assembly with run_model, repair errors,\nand report actual results. No screenshots or substituted prebuilt models.\nFor texture finishes import set_render_appearance from simplecadapi.scene.presentation:\nset_render_appearance(part, finish='brushed', roughness=.35, metalness=.85,\ntexture_scale=8, bump=.12, color=[.6,.65,.7]). Colors are linear RGB [0,1].\nFinishes: plain/brushed/wood/grain/checker. This changes appearance only.\nFor real surface geometry use SDK modeling operations and verify geometry.\nFor motion import set_inspection_motion from the same module. Call it on the\nfinished assembly, AFTER solving; ordered ancestor-first joints use the authored\nCAD rest frame, mm/degrees, normalized axes. Fields: id,label,kind(revolute or\nprismatic),axis,origin,min,max,rest,targets,phase(optional). Targets are exact\npreview node paths (node/root_id/component_id/...) or subtree prefixes. Each\nancestor targets all downstream moving nodes. Limits match the real mechanism.\nset_inspection_motion(assembly,joints=[...],duration=8). Rest matches built pose.\nAnimation is kinematic inspection, not a collision/dynamics certification.\nUse # ---- params: group ---- and # ui: slider(min,max,step=...,unit='mm') for\ndimensions, so users can adjust them in the model's parameter window.\n",
+  "tools": [
+    {
+      "type": "function",
+      "function": {
+        "name": "list_files",
+        "description": "List editable Python and Markdown files in this CAD project.",
+        "parameters": {
+          "type": "object",
+          "properties": {},
+          "required": [],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "read_file",
+        "description": "Read one project source file.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "path"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "edit_file",
+        "description": "Replace one unique literal substring in a previously read file. Read the updated file after external changes.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string"
+            },
+            "old": {
+              "type": "string"
+            },
+            "new": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "path",
+            "old",
+            "new"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "write_file",
+        "description": "Write a complete UTF-8 Python or Markdown project file. Read existing files before changing them.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string"
+            },
+            "content": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "path",
+            "content"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "api_reference",
+        "description": "Inspect a SimpleCADAPI operation signature and documentation, or list matching operation names.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "run_model",
+        "description": "Execute a project notebook, validate its product and motion targets, and open the successful result in the editor.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string"
+            },
+            "interference": {
+              "type": "boolean",
+              "description": "Check assembly solid overlaps at the current pose."
+            },
+            "poses": {
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "number"
+                }
+              },
+              "description": "Extra interference samples by motion joint ID, in degrees or mm. Omitted joints stay at rest."
+            },
+            "component_only": {
+              "type": "boolean",
+              "description": "True for an intermediate component. Skips whole-model dimensions and cannot verify final delivery."
+            }
+          },
+          "required": [
+            "path"
+          ],
+          "additionalProperties": false
+        }
+      }
+    }
+  ]
+}
