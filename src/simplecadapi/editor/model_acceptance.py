@@ -385,16 +385,17 @@ def rebuild(path, targets, *, step=None):
                 if not any(n == target or n.startswith(target + "/") for n in ids):
                     raise ValueError("Missing motion target: " + target)
     geometry = inspect_product(run.product, scene)
+    change = targets.pop("placement_change", None)
+    readback = [] if change and step is not None else None
     if step is not None:
         from simplecadapi.versioning.geometry import export_checked_step
 
-        export_checked_step(run.definition, geometry, step)
+        export_checked_step(run.definition, geometry, step, readback_parts=readback)
     poses = targets.pop("poses", [])
     allowed = {frozenset(pair) for pair in targets.pop("allowed", [])}
     if any(len(pair) != 2 or not pair.issubset(ids) for pair in allowed):
         raise ValueError("Allowed fit requires two distinct existing node IDs")
     inspect_pairs = targets.pop("interference", False)
-    change = targets.pop("placement_change", None)
     checks = measure(run.product, geometry["bounds"], targets, scene=scene)
     if inspect_pairs:
         for pose in [None, *poses]:
@@ -406,7 +407,9 @@ def rebuild(path, targets, *, step=None):
     if change or scene.motion or len(ids) > 1:
         from .placement_change import check_placement
 
-        extra["placement"] = check_placement(scene, geometry, poses, change, checks)
+        extra["placement"] = check_placement(
+            scene, geometry, poses, change, checks, readback=readback
+        )
     if "assembly" in targets:
         unverified = targets["assembly"]["unverified"]
         status = "partial" if unverified or not checks else "full"

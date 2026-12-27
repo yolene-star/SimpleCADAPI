@@ -54,9 +54,35 @@ def _offsets(previous, axis, text, distance):
     return {k: 0 if k in fixed else distance for k in previous}
 
 
-def placement_request(rows, text):
-    """Only compare against the most recent accepted snapshot, never an assistant claim."""
-    previous = _baseline(rows)
+def _delivery(text):
+    """A feed is an edit unless the user explicitly asks for a demonstration."""
+    requested = re.sub(
+        r"(?:无需|不用|不需要|不要|不必|不做|不)(?:再|额外)?\s*"
+        r"(?:(?:导出|交付|保存)\s*(?:末态\s*)?(?:STEP)?|(?:制作|生成)?(?:STEP|动画|演示|预览|关节采样|运动采样))"
+        r"|STEP\s*(?:仍|继续)?(?:保持)?(?:原位|不变|不动|初始)",
+        "",
+        text,
+        flags=re.IGNORECASE,
+    )
+    sample = bool(
+        re.search(
+            r"预览|动画|演示|(?:关节|运动|姿态|位姿)采样|(?:只|仅)(?:需|要求|看|做)?(?:运动|关节|行程)",
+            requested,
+        )
+    )
+    static = not sample or bool(
+        re.search(
+            r"导出|交付|STEP|末态|最终位置|静态(?:模型|位姿|位置)?(?:也|必须)?(?:到达|移动|平移|进给|改为)",
+            requested,
+            re.IGNORECASE,
+        )
+    )
+    return static, sample
+
+
+def placement_request(rows, text, *, baseline=None):
+    """Use the verified recovery snapshot when supplied, else the last accepted turn."""
+    previous = _baseline(rows) if baseline is None else baseline
     if not previous:
         return None
     text = text.replace("−", "-")
@@ -78,7 +104,7 @@ def placement_request(rows, text):
             )
         if not any(offsets.values()):
             return None
-        static = True
+        static, sample = True, False
     else:
         move = re.search(
             r"沿\s*([+-]?)\s*([XYZ])\s*(?:方向)?\s*(进给|平移|移动)\s*(\d+(?:\.\d+)?)\s*(mm|毫米|cm|厘米|圈)",
@@ -103,14 +129,13 @@ def placement_request(rows, text):
         offsets = _offsets(previous, axis, text, distance)
         if not offsets:
             return None
-        static = bool(
-            re.search(r"末态|静态|最终位置|导出|step", text, re.IGNORECASE)
-        ) or (move[3] != "进给" and not re.search("关节|动画|演示|行程", text))
+        static, sample = _delivery(text)
     return {
         "previous": previous,
         "axis": axis,
         "offsets": offsets,
         "static_required": static,
+        "sample_required": sample,
     }
 
 
@@ -151,7 +176,29 @@ def _sample(scene, parts, pose):
     return result
 
 
-def check_placement(scene, geometry, poses, change, checks):
+def _step_positions(parts, readback):
+    """Match by measured volume and world bounds, never by STEP traversal order."""
+    if len(parts) != len(readback):
+        return None
+    remaining = list(readback)
+    measured = {}
+    for key, part in parts.items():
+        candidates = [
+            (max(abs(a - b) for a, b in zip(bounds, part[:6])), i)
+            for i, (bounds, volume) in enumerate(remaining)
+            if math.isclose(volume, part[6], rel_tol=1e-4, abs_tol=1e-5)
+        ]
+        if not candidates:
+            return None
+        error, index = min(candidates)
+        if error > 0.05:  # Same round-trip limit as the whole assembly.
+            return None
+        bounds, _ = remaining.pop(index)
+        measured[key] = [*bounds, *part[6:]]
+    return measured
+
+
+def check_placement(scene, geometry, poses, change, checks, *, readback=None):
     parts = {
         part["id"]: [*part["bounds"], part["volume"], part["area"]]
         for part in geometry["parts"]
@@ -160,44 +207,43 @@ def check_placement(scene, geometry, poses, change, checks):
     if not change:
         return record
     tol = 0.1
+    record["static_required"] = change["static_required"]
+    record["sample_required"] = change.get(
+        "sample_required", not change["static_required"]
+    )
     errors = _deviations(parts, change)
     record["static_match"] = bool(errors and max(errors.values()) <= tol)
     record["axis"] = "XYZ"[change["axis"]]
     record["offsets_mm"] = change["offsets"]
     record["sample_match"] = None
+    best_sample = None
     if scene.motion:
         for pose in poses:
             trial = _deviations(_sample(scene, parts, pose), change)
-            if trial and max(trial.values()) <= tol:
+            if not trial:
+                continue
+            error = max(trial.values())
+            if best_sample is None or error < best_sample:
+                best_sample = error
+            if error <= tol:
                 record["sample_match"] = pose
                 break
-    if not change["static_required"] and record["sample_match"]:
-        checks.append(
-            {
-                "feature": "sampled_position_error",
-                "ok": True,
-                "actual": max(trial.values()),
-                "expected": 0,
-                "pose": record["sample_match"],
-                "tolerance": tol,
-                "unit": "mm",
-            }
-        )
-    elif errors:
-        for key, err in errors.items():
-            checks.append(
-                {
-                    "feature": "static_position_error",
-                    "ok": err <= tol,
-                    "node": key,
-                    "actual": err,
-                    "expected": 0,
-                    "deviation": err,
-                    "tolerance": tol,
-                    "unit": "mm",
-                }
+    if record["sample_required"]:
+        sample_check = {
+            "feature": "sampled_position_error",
+            "ok": record["sample_match"] is not None,
+            "actual": best_sample,
+            "expected": 0,
+            "pose": record["sample_match"],
+            "tolerance": tol,
+            "unit": "mm",
+        }
+        if best_sample is None:
+            sample_check["reason"] = (
+                "Provide a valid joint pose reaching the requested displacement."
             )
-    else:
+        checks.append(sample_check)
+    if not errors:
         checks.append(
             {
                 "feature": "unchanged_parts",
@@ -205,6 +251,41 @@ def check_placement(scene, geometry, poses, change, checks):
                 "actual": None,
                 "expected": len(change["previous"]),
                 "reason": "The instance IDs, body volumes or surface areas changed.",
+            }
+        )
+    elif record["static_required"]:
+        for key, err in errors.items():
+            static_check = {
+                "feature": "static_position_error",
+                "ok": err <= tol,
+                "node": key,
+                "axis": record["axis"],
+                "offset_mm": change["offsets"][key],
+                "actual": err,
+                "expected": 0,
+                "deviation": err,
+                "tolerance": tol,
+                "unit": "mm",
+            }
+            if err > tol and record["sample_match"]:
+                static_check["reason"] = (
+                    "The sample reaches the target. Move the modeled occurrence too: STEP exports the static placement."
+                )
+            checks.append(static_check)
+    if readback is not None:
+        measured = _step_positions(parts, readback)
+        step_errors = _deviations(measured, change) if measured else None
+        record["step_matches_static"] = measured is not None
+        record["step_match"] = bool(step_errors and max(step_errors.values()) <= tol)
+        require_target = record["static_required"]
+        ok = record["step_match"] if require_target else record["step_matches_static"]
+        checks.append(
+            {
+                "feature": "step_position",
+                "target": "requested" if require_target else "static",
+                "ok": ok,
+                "actual": int(ok),
+                "expected": 1,
             }
         )
     return record
