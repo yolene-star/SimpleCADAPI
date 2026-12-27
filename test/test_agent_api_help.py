@@ -1,3 +1,5 @@
+import pytest
+
 import simplecadapi as scad
 from simplecadapi.editor.local_agent import LocalTools
 
@@ -21,3 +23,27 @@ def test_docs_show_reuse_and_returned_object(tmp_path):
     assert "add_component_rassembly" in tools.execute(
         "api_reference", {"name": "add_component"}
     )
+
+
+def test_batch_reference_preserves_signatures_and_limits(tmp_path):
+    tools = LocalTools(tmp_path)
+    names = [
+        "add_component_rassembly",
+        "add_linear_pattern",
+        "mate_component",
+        "move_components",
+        "add_circular_pattern",
+    ]
+    batch = tools.execute("api_reference", {"names": names + names[:1]})
+    assert list(batch) == names
+    for name in names:
+        assert batch[name].startswith(name + "(")
+        assert batch[name] == tools.execute("api_reference", {"name": name})
+    for args in [
+        {"names": []},
+        {"names": ["use"] * 9},
+        {"names": [None]},
+        {"name": "use", "names": names},
+    ]:
+        with pytest.raises(ValueError):
+            tools.execute("api_reference", args)

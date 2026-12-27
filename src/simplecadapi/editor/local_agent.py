@@ -16,6 +16,7 @@ from .flange_edits import flange_request
 from .model_acceptance import requirements
 from .physpace import CloudError
 from .plate_requirements import plate_request, question
+from .tool_efficiency import ComponentCache, compact_messages
 
 
 def _tool(name, description, properties, required=()):
@@ -30,8 +31,9 @@ TOOLS = [
           {k: {"type": "string"} for k in ("path", "old", "new")}, ["path", "old", "new"]),
     _tool("write_file", "Write a complete UTF-8 Python or Markdown project file. Read existing files before changing them.",
           {"path": {"type": "string"}, "content": {"type": "string"}}, ["path", "content"]),
-    _tool("api_reference", "Inspect a SimpleCADAPI operation signature and documentation, or list matching operation names.",
-          {"name": {"type": "string"}}, ["name"]),
+    _tool("api_reference", "Inspect one SDK name or batch up to 8 names. Partial names list matches.",
+          {"name": {"type": "string"}, "names": {"type": "array", "items": {"type": "string"},
+           "minItems": 1, "maxItems": 8, "description": "Use names instead of name for a batch."}}),
     _tool("run_model", "Execute a project notebook, validate its product and motion targets, and open the successful result in the editor.",
           {"path": {"type": "string"},
            "interference": {"type": "boolean", "description": "Check assembly solid overlaps at the current pose."},
@@ -79,6 +81,7 @@ class LocalTools:
         self.root = Path(root).resolve()
         self.on_model = on_model
         self.read = set()
+        self.component_cache = ComponentCache()
 
     def path(self, relative):
         if not isinstance(relative, str) or not relative or any(p.startswith(".") for p in Path(relative).parts):
@@ -102,7 +105,13 @@ class LocalTools:
             return files
         if name == "api_reference":
             from .api_help import reference
-            return reference(str(arguments.get("name", "")))
+            if "names" not in arguments:
+                return reference(str(arguments.get("name", "")))
+            names = arguments["names"]
+            if ("name" in arguments or not isinstance(names, list) or not 1 <= len(names) <= 8
+                    or not all(isinstance(item, str) and item.strip() for item in names)):
+                raise ValueError("Supply name or 1-8 non-empty names")
+            return {item: reference(item) for item in dict.fromkeys(names)}
         path = self.path(arguments.get("path"))
         if name == "read_file":
             if path.stat().st_size > 120000:
@@ -163,6 +172,13 @@ class LocalTools:
             from . import model_worker
 
             mode = os.environ.get("SCA_AGENT_EXECUTION", "local")
+            key, cached = self.component_cache.lookup(
+                self.root, path, revision, mode, component, targets, self.targets
+            )
+            if cached is not None:
+                if source_revision(self.root) != revision:
+                    raise ValueError("Project changed during rebuild")
+                return cached
             step = None
             if mode == "docker":
                 try:
@@ -218,13 +234,13 @@ class LocalTools:
                 report["step_sha256"] = hashlib.sha256(step).hexdigest()
             if mode == "local" and self.on_model and not component:
                 self.on_model(str(path.relative_to(self.root)))
-            return {
+            return self.component_cache.store(key, {
                 "ok": True,
                 "path": path.relative_to(self.root).as_posix(),
                 "revision": revision,
                 "component_only": component,
                 "report": report,
-            }
+            })
         raise ValueError("Unknown local tool")
 
 
@@ -523,7 +539,7 @@ def generate(client, rows, text, *, trace=None, stage=None):
     for _ in range(32):
         payload = {
             "model": client.model,
-            "messages": messages,
+            "messages": compact_messages(messages),
             "tools": TOOLS,
             "stream": True,
         }
