@@ -416,6 +416,12 @@ from simplecadapi._glue.session import GraphSession
 from .operators import render_screenshot_rpath
 from .product.bodies import BodyMass, MassReport, measure_part_mass_rmassreport
 from .product.placement import Placement
+from .assembly_patterns import (
+    add_circular_pattern,
+    add_linear_pattern,
+    mate_component,
+    move_components,
+)
 from .product.capture import CaptureResult, capture
 from .product.packages import (
     PRODUCT_PACKAGE_SCHEMA_VERSION,
@@ -640,6 +646,10 @@ __all__ = [
     "assign_material_rpart",
     "make_assembly_rassembly",
     "add_component_rassembly",
+    "add_circular_pattern",
+    "add_linear_pattern",
+    "mate_component",
+    "move_components",
     "place_component_rassembly",
     "explode_rassembly",
     "make_compound_from_assembly_rcompound",
