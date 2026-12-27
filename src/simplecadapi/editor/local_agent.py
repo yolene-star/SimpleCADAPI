@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import hashlib
-import inspect
 import json
 import os
 import re
@@ -102,18 +101,8 @@ class LocalTools:
                         return files
             return files
         if name == "api_reference":
-            import simplecadapi as scad
-
-            from ..scene import presentation
-            name = str(arguments.get("name", ""))
-            value = getattr(scad, name, None) or getattr(presentation, name, None)
-            if value is None:
-                return [n for n in dir(scad) if name.lower() in n.lower() and not n.startswith("_")][:100]
-            try:
-                signature = str(inspect.signature(value))
-            except (ValueError, TypeError):
-                signature = ""
-            return name + signature + "\n" + (inspect.getdoc(value) or "")[:16000]
+            from .api_help import reference
+            return reference(str(arguments.get("name", "")))
         path = self.path(arguments.get("path"))
         if name == "read_file":
             if path.stat().st_size > 120000:
