@@ -139,6 +139,10 @@ class LocalTools:
         if name == "run_model":
             if path.suffix != ".py" or not path.is_file():
                 raise ValueError("Choose a Python CAD notebook")
+            from .preflight import diagnose
+            if issue := diagnose(self.root, path):
+                self.run_error = issue["error"]
+                return issue
             # Load the verifier from this checkout before importing project code.
             script = (
                 "import sys,runpy; sys.path.pop(0) if sys.path[0] == '' else None; "
