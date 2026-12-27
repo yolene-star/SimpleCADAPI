@@ -424,6 +424,17 @@ class ModelOutcome:
                 for field in ("coverage", "placement"):
                     if field in good["report"]:
                         evidence[field] = good["report"][field]
+                # A new thread (or a failed first build) has no measured baseline.
+                if "static_match" not in evidence.get("placement", {}) and re.search(
+                    r"沿\s*[+−-]?\s*[XYZ]\s*(?:方向)?\s*(?:平移|移动|进给)\s*\d|间距(?:从|由)\s*\d",
+                    tools.prompt,
+                    re.IGNORECASE,
+                ):
+                    pending = evidence.get("coverage", {}).get("unverified", [])
+                    evidence["coverage"] = {
+                        "status": "partial",
+                        "unverified": [*pending, "缺少可比的基线或明确的零件对应关系，未核对位移"],
+                    }
         if not reason and "step" in good["report"]:
             evidence.update(step=good["report"]["step"], step_sha256=good["report"]["step_sha256"])
         if reason and "flange" in tools.targets and not tools.targets["flange"].get("angles"):
@@ -481,7 +492,7 @@ class ModelOutcome:
                 text += " 采样已达到指定位移，静态模型仍未到达目标位置。"
         if evidence.get("coverage", {}).get("status") == "partial":
             pending = evidence["coverage"]["unverified"] or ["尚无可核对的明确尺寸或装配关系"]
-            text += " 部分验收通过。未验收项目包括" + "、".join(pending) + "。"
+            text += " 验收范围有限。未验收项目包括" + "、".join(pending) + "。"
         if not reason and reply:
             text += "\n\n" + reply
         yield {"text": text + "\n"}
