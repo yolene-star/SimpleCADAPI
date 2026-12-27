@@ -233,6 +233,16 @@ class LocalTools:
         raise ValueError("Unknown local tool")
 
 
+def token_usage(value):
+    """Keep provider counters only. Missing or malformed usage is not zero."""
+    if not isinstance(value, dict):
+        return None
+    keys = ("prompt_tokens", "completion_tokens", "total_tokens")
+    if any(type(value.get(k)) is not int or value[k] < 0 for k in keys):
+        return None
+    return {k: value[k] for k in keys}
+
+
 def completion(response):
     """Collect streamed chat tool calls without depending on an idle HTTP body.
 
@@ -242,12 +252,14 @@ def completion(response):
     from .direct_chat import _events
     message = {"role": "assistant", "content": ""}
     calls, finished, model = {}, False, None
+    usage = None
     for event in _events(response):
         if event.get("type") == "response.completed":
             event = event["response"]
         if event.get("error"):
             raise CloudError("INVALID_RESPONSE")
         model = event.get("model") or model
+        usage = token_usage(event.get("usage")) or usage
         for choice in event.get("choices", [])[:1]:
             if "message" in choice:
                 return event
@@ -269,7 +281,7 @@ def completion(response):
         raise CloudError("INCOMPLETE_RESPONSE")
     if calls:
         message["tool_calls"] = [calls[i] for i in sorted(calls)]
-    return {"model": model, "choices": [{"message": message}]}
+    return {"model": model, "choices": [{"message": message}], "usage": usage}
 
 
 def source_revision(root):
@@ -489,11 +501,12 @@ def generate(client, rows, text, *, trace=None, stage=None):
                 if trace:
                     trace.record("provider", attempt=attempt + 1,
                                  model=reply.get("model") or client.model,
+                                 usage=token_usage(reply.get("usage")),
                                  seconds=round(time.monotonic() - started, 4))
                 break
             except CloudError as error:
                 if trace:
-                    trace.record("provider", attempt=attempt + 1, error=str(error),
+                    trace.record("provider", attempt=attempt + 1, error=str(error), usage=None,
                                  seconds=round(time.monotonic() - started, 4))
                 if str(error) != "INCOMPLETE_RESPONSE" or attempt == 2:
                     raise

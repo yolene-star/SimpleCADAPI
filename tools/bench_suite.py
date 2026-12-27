@@ -82,12 +82,34 @@ def validate(name, result, turn, volumes):
     return errors
 
 
+def usage_metrics(events):
+    attempts = [e.get("usage") for e in events if e["event"] == "provider"]
+    missing = attempts.count(None)
+    keys = ("prompt_tokens", "completion_tokens", "total_tokens")
+    return {
+        "usage_by_request": attempts,
+        "missing_usage": missing,
+        "tokens": {k: sum(a[k] for a in attempts) for k in keys}
+        if attempts and not missing
+        else None,
+    }
+
+
 def score(name, row, events, volumes):
     runs = [
         e["result"]
         for e in events
         if e.get("name") == "run_model" and e["event"] == "tool"
     ]
+    times = [
+        e.get("elapsed_s")
+        for e in events
+        if e.get("name") == "run_model" and e["event"] == "tool"
+    ]
+    first_valid = next(
+        (t for t, r in zip(times, runs) if not validate(name, r, row["turn"], volumes)),
+        None,
+    )
     evidence = row["evidence"]
     errors = list(row["errors"])
     last = runs[-1] if runs else {}
@@ -141,6 +163,8 @@ def score(name, row, events, volumes):
         "errors": errors,
         "failure": failure,
         "attempts": len(runs),
+        "first_valid_run_s": first_valid,
+        **usage_metrics(events),
         "tool_calls": sum(e["event"] == "tool" for e in events),
         "provider_calls": sum(e["event"] == "provider" for e in events),
         "repairs": row.get("repairs", 0),
@@ -246,6 +270,10 @@ def summarize(path, mode, environment):
         "environment": environment,
         "clarified": clarified,
         "turns": scores,
+        "missing_usage": sum(r["missing_usage"] for r in scores),
+        "tokens": {k: sum(r["tokens"][k] for r in scores) for k in scores[0]["tokens"]}
+        if all(r["tokens"] for r in scores)
+        else None,
         "first_rate": sum(s["first"] for s in scores) / len(scores),
         "final_rate": sum(s["final"] for s in scores) / len(scores),
         "repairs": sum(s["repairs"] for s in scores),
