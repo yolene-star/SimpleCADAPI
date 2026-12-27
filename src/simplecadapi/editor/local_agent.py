@@ -191,7 +191,7 @@ class LocalTools:
                 raise ValueError("Unknown SCA_AGENT_EXECUTION mode")
             if result.returncode:
                 self.run_error = result.stderr + result.stdout
-                return {"ok": False, "error": self.run_error[-12000:]}
+                return notebook_error(self.run_error)
             line = result.stdout.strip().splitlines()[-1:] or [""]
             if not line[0].startswith("SCA_ACCEPTANCE "):
                 raise ValueError("Missing model acceptance report")
@@ -231,6 +231,24 @@ class LocalTools:
                 "report": report,
             }
         raise ValueError("Unknown local tool")
+
+
+def notebook_error(detail):
+    """Explain common notebook format errors without altering the source or retrying."""
+    result = {"ok": False, "error": detail[-12000:]}
+    if "ArtifactValidationError: revision_invalid" in detail:
+        result["diagnostic"] = (
+            'The [tool.simplecadapi] revision must be a TOML string, e.g. '
+            '# revision = "r1". Use 1-128 ASCII characters, starting with a letter '
+            'or digit, followed by letters, digits, dots, underscores, + or -.'
+        )
+    elif "NonMarimoPythonScriptError:" in detail:
+        result["diagnostic"] = (
+            "The file was not recognized as a marimo notebook. A plain Python "
+            "script with a PEP 723 header alone is insufficient. Check for import "
+            "marimo, app = marimo.App() and @app.cell functions."
+        )
+    return result
 
 
 def token_usage(value):
