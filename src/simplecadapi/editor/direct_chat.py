@@ -66,33 +66,16 @@ def _connection_code(exc):
 
 
 def _events(response):
-    """Decode SSE by event, including multiline data. Some gateways return plain JSON."""
-    limit = 8_388_608
-    data = []
-    while True:
-        line = response.readline(limit + 1)
-        limit -= len(line)
-        if limit < 0:
-            raise CloudError("RESPONSE_TOO_LARGE")
-        if line.lstrip().startswith(b"{") and not data:
-            rest = response.read(limit + 1)
-            if len(rest) > limit:
-                raise CloudError("RESPONSE_TOO_LARGE")
-            yield {"type": "response.completed", "response": json.loads(line + rest)}
-            return
-        if line.startswith(b"data:"):
-            data.append(line[5:].strip())
-        elif not line.strip() and data:
-            raw = b"\n".join(data)
-            data.clear()
-            if raw == b"[DONE]":
-                return
-            yield json.loads(raw)
-        if not line:
-            return
+    from .response_stream import events
+    return events(response)
 
 
 def _deltas(response):
+    from .response_stream import bounded_deltas
+    return bounded_deltas(_raw_deltas(response))
+
+
+def _raw_deltas(response):
     text_seen = summary_seen = False
     for event in _events(response):
         kind = event.get("type")

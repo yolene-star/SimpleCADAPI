@@ -12,6 +12,7 @@ import time
 import uuid
 from pathlib import Path
 
+from . import response_stream
 from .assembly_progress import REFERENCES, AssemblyProgress
 from .flange_edits import flange_request
 from .model_acceptance import requirements
@@ -22,6 +23,9 @@ from .probe_budget import EXHAUSTED, ProbeBudget
 from .scratch import Scratch
 from .tool_efficiency import ComponentCache, ReferenceCache, compact_messages
 
+# Existing SDK callers and trace tools import these two helpers here.
+completion = response_stream.completion
+token_usage = response_stream.token_usage
 MAX_ROUNDS = 32
 POSITION_EDIT = re.compile(
     r"沿\s*[+−-]?\s*[XYZ]\s*(?:方向)?\s*(?:平移|移动|进给)\s*\d|间距(?:从|由)\s*\d",
@@ -344,57 +348,6 @@ def notebook_error(detail):
     return result
 
 
-def token_usage(value):
-    """Keep provider counters only. Missing or malformed usage is not zero."""
-    if not isinstance(value, dict):
-        return None
-    keys = ("prompt_tokens", "completion_tokens", "total_tokens")
-    if any(type(value.get(k)) is not int or value[k] < 0 for k in keys):
-        return None
-    return {k: value[k] for k in keys}
-
-
-def completion(response):
-    """Collect streamed chat tool calls without depending on an idle HTTP body.
-
-    Tool arguments can span many deltas. Execute only after a final finish_reason;
-    interrupted or truncated replies must never execute half-written arguments.
-    """
-    from .direct_chat import _events
-    message = {"role": "assistant", "content": ""}
-    calls, finished, model = {}, False, None
-    usage = None
-    for event in _events(response):
-        if event.get("type") == "response.completed":
-            event = event["response"]
-        if event.get("error"):
-            raise CloudError("INVALID_RESPONSE")
-        model = event.get("model") or model
-        usage = token_usage(event.get("usage")) or usage
-        for choice in event.get("choices", [])[:1]:
-            if "message" in choice:
-                return event
-            delta = choice.get("delta", {})
-            message["content"] += delta.get("content") or ""
-            if delta.get("reasoning_content"):
-                message["reasoning_content"] = message.get("reasoning_content", "") + delta["reasoning_content"]
-            for fragment in delta.get("tool_calls") or []:
-                index = fragment["index"]
-                call = calls.setdefault(index, {"id": "", "type": "function", "function": {"name": "", "arguments": ""}})
-                if fragment.get("id"):
-                    call["id"] = fragment["id"]
-                function = fragment.get("function") or {}
-                call["function"]["name"] += function.get("name") or ""
-                call["function"]["arguments"] += function.get("arguments") or ""
-            if choice.get("finish_reason") in {"stop", "tool_calls"}:
-                finished = True
-    if not finished:
-        raise CloudError("INCOMPLETE_RESPONSE")
-    if calls:
-        message["tool_calls"] = [calls[i] for i in sorted(calls)]
-    return {"model": model, "choices": [{"message": message}], "usage": usage}
-
-
 def source_revision(root):
     """Fingerprint project Python sources, excluding editor state and virtual environments."""
     digest = hashlib.sha256()
@@ -713,7 +666,8 @@ def generate(client, rows, text, *, trace=None, stage=None, on_verified=None,
             "tools": available,
             "stream": True,
         }
-        # Retry only the unfinished completion, never a tool already executed.
+        # A received HTTP response may already be billed, even if it ends
+        # before the first complete SSE event. Do not replay that request.
         for attempt in range(3):
             started = time.monotonic()
             try:
@@ -728,11 +682,13 @@ def generate(client, rows, text, *, trace=None, stage=None, on_verified=None,
                 break
             except CloudError as error:
                 if trace:
-                    trace.record("provider", attempt=attempt + 1, error=str(error), usage=None,
+                    trace.record("provider", attempt=attempt + 1, error=str(error),
+                                 usage=token_usage(getattr(error, "usage", None)),
                                  assembly_progress=state,
                                  skill_context=skill.context_stats,
                                  seconds=round(time.monotonic() - started, 4))
-                if str(error) != "INCOMPLETE_RESPONSE" or attempt == 2:
+                if (isinstance(error, response_stream.ResponseError)
+                        or str(error) != "INCOMPLETE_RESPONSE" or attempt == 2):
                     raise
         try:
             message = reply["choices"][0]["message"]
@@ -743,7 +699,7 @@ def generate(client, rows, text, *, trace=None, stage=None, on_verified=None,
             ):
                 raise ValueError()
             calls = message.get("tool_calls") or []
-            if not isinstance(calls, list) or len(calls) > 32:
+            if not isinstance(calls, list) or len(calls) > response_stream.MAX_CALLS:
                 raise ValueError()
             for call in calls:
                 if (

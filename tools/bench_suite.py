@@ -82,16 +82,25 @@ def validate(name, result, turn, volumes):
     return errors
 
 
+def _sum_reported(attempts):
+    known = [usage for usage in attempts if usage is not None]
+    if not known:
+        return None
+    return {
+        k: sum(a[k] for a in known)
+        for k in ("prompt_tokens", "completion_tokens", "total_tokens")
+    }
+
+
 def usage_metrics(events):
     attempts = [e.get("usage") for e in events if e["event"] == "provider"]
     missing = attempts.count(None)
-    keys = ("prompt_tokens", "completion_tokens", "total_tokens")
+    known = _sum_reported(attempts)
     return {
         "usage_by_request": attempts,
         "missing_usage": missing,
-        "tokens": {k: sum(a[k] for a in attempts) for k in keys}
-        if attempts and not missing
-        else None,
+        "known_tokens": known,
+        "tokens": known if not missing else None,
     }
 
 
@@ -271,6 +280,7 @@ def summarize(path, mode, environment):
         "clarified": clarified,
         "turns": scores,
         "missing_usage": sum(r["missing_usage"] for r in scores),
+        "known_tokens": _sum_reported(r["known_tokens"] for r in scores),
         "tokens": {k: sum(r["tokens"][k] for r in scores) for k in scores[0]["tokens"]}
         if all(r["tokens"] for r in scores)
         else None,

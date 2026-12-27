@@ -186,7 +186,9 @@ $env:PYTHONPATH = (Resolve-Path src).Path
 
 ## 用量与耗时（#23）
 
-Agent 的 provider 事件逐次记录供应商返回的 prompt_tokens、completion_tokens 和 total_tokens，包括重试。每条记录只取这三个非负整数字段。供应商没给完整用量或连接中断时标为 null。三类任务汇总中的 usage_by_request 保留请求顺序，missing_usage 统计缺失次数。只要有请求缺失用量，该组 tokens 即为 null。没有改变请求参数、提示词或工具选择逻辑。
+Agent 的 `provider` 事件逐次记录供应商返回的 `prompt_tokens`、`completion_tokens` 和 `total_tokens`，包括重试。每条记录只取这三个非负整数字段。即使解析或传输失败，已收到的完整用量仍会写入追踪。三类任务汇总中的 `usage_by_request` 保留请求顺序，`missing_usage` 统计缺失次数。只要有请求缺失用量，该组 `tokens` 即为 null。`known_tokens` 只合计有记录的请求，全部缺失时也为 null。
+
+直连流式回复按三个范围限制大小。整个传输最多 64 MiB，单个 SSE 事件或普通 JSON 回复最多 8 MiB，正文、推理内容和工具参数等解码后的累计 UTF-8 内容最多 8 MiB。只有完整结束并且整批参数都能解析时，工具调用才会交给执行器。达到内容上限、异常终止或已读到响应事件后中断时，不会自动重发该次请求。多行事件、用量尾包及中断测试见 `test/test_provider_stream.py`。
 
 first_valid_run_s 取请求开始至首次通过本轮几何及 STEP 检查的 run_model 记录时间，未通过为 null。它不包括后续回复及独立重建，最终验收以 final 为准。上面的真实样本在接入用量记录前运行，离线复核得到四孔板 46.985 秒、装配 51.421 秒、法兰依次为未通过、30.562、17.563、19.515、12.937 秒。102 次请求均无历史 Token 记录，无法据此判断节省比例。尚需相同模型、镜像、任务和缓存初态下的多组对照实测。
 

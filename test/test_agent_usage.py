@@ -59,4 +59,7 @@ def test_metrics_count_all_requests():
     metrics = usage_metrics(events)
     assert metrics["missing_usage"] == 1
     assert metrics["tokens"] is None
+    assert metrics["known_tokens"] == {k: v * 2 for k, v in USAGE.items()}
     assert metrics["usage_by_request"] == [None, USAGE, USAGE]
+    assert usage_metrics(events[:1])["known_tokens"] is None
+    assert usage_metrics([])["known_tokens"] is None
