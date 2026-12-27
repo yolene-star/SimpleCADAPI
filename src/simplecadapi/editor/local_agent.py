@@ -48,7 +48,9 @@ inside the project. Preserve unrelated work. Never invent successful execution.
 Create marimo CAD notebooks with a PEP723 [tool.simplecadapi] id/revision header;
 parts and assemblies must have matching IDs. Use separate reusable part files.
 Build each subassembly in its own notebook and load it with scad.use so
-every nested assembly carries a definition. Paths are project-relative.
+every nested assembly carries a definition. File tools and run_model take paths
+from the project root. scad.use paths are relative to the calling notebook:
+in assemblies/unit.py use scad.use("../parts/piece.py") for parts/piece.py.
 Read existing source first. Run the top assembly with run_model, repair errors,
 and report actual results. No screenshots or substituted prebuilt models.
 For texture finishes import set_render_appearance from simplecadapi.scene.presentation:
