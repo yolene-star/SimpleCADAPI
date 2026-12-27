@@ -457,6 +457,7 @@ class ModelOutcome:
 
 def generate(client, rows, text, *, trace=None, stage=None):
     tools = LocalTools(stage or client.root, client.on_model, prompt=text)
+    tools.changed.update(getattr(trace, "restored_sources", ()))
     spec = plate_request(rows, text)
     if spec:
         yield {

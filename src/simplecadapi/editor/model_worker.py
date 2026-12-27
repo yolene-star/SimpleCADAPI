@@ -14,6 +14,7 @@ import uuid
 from pathlib import Path
 
 from ..versioning.store import atomic_write, safe_path
+from . import isolated_draft
 
 IMAGE = "sca-agent-worker:local"
 MAX_SOURCE = 16 * 1024 * 1024
@@ -64,6 +65,28 @@ def sources(root):
     return result
 
 
+def _save_draft(path, before, stage, request_id, trace):
+    try:
+        count = isolated_draft.save(path, before, sources(stage), request_id)
+    except (OSError, ValueError) as error:
+        trace.record("draft", action="save_failed", error=type(error).__name__)
+        return "本轮草稿未能保存，正式版本未变。\n"
+    if count:
+        trace.record("draft", action="saved", files=count)
+        return "已隔离保存本轮 Python 改动。发送“恢复失败草稿”继续，或发送“丢弃失败草稿”清除。\n"
+    return ""
+
+
+def _promote(stage, pointer, root, task_id, report):
+    artifact = safe_path(stage, report["step"])
+    if not artifact.is_file():
+        raise ValueError("Missing isolated STEP")
+    dest = pointer.parent / task_id
+    report["directory"] = dest.relative_to(root).as_posix()
+    stage.rename(dest)
+    atomic_write(pointer, task_id.encode("ascii"))
+
+
 def isolated_turn(client, thread, trace, rows, text):
     """Only promote a complete, accepted turn. Never edit the live notebook."""
     from .local_agent import generate
@@ -74,6 +97,17 @@ def isolated_turn(client, thread, trace, rows, text):
     if history.resolve() != history:
         raise ValueError("Linked isolated directory")
     history.mkdir(parents=True, exist_ok=True)
+    draft = safe_path(history, "draft.json")
+    restore = isolated_draft.RESTORE.fullmatch(text.strip())
+    discard = isolated_draft.DISCARD.fullmatch(text.strip())
+    if (restore or discard) and not draft.exists():
+        yield {"text": "本会话没有待恢复的失败草稿。\n"}
+        return
+    if discard:
+        draft.unlink()
+        trace.record("draft", action="discarded")
+        yield {"text": "已丢弃本会话的失败草稿，正式版本未变。\n"}
+        return
     pointer = safe_path(history, "current")
     base = root
     if pointer.exists():
@@ -85,26 +119,65 @@ def isolated_turn(client, thread, trace, rows, text):
             raise ValueError("Missing isolated revision")
     with tempfile.TemporaryDirectory(dir=history) as tmp:
         stage = Path(tmp).resolve()
-        for name, data in sources(base).items():
-            atomic_write(safe_path(stage, name), base64.b64decode(data))
+        before = sources(base)
+        request_id = isolated_draft.prompt_id(text)
+        updates = {}
+        if restore:
+            try:
+                saved_id, updates = isolated_draft.load(
+                    draft, before, stage, MAX_SOURCE
+                )
+            except (OSError, ValueError):
+                trace.record("draft", action="rejected")
+                yield {"text": "草稿损坏或基础源码已变化，无法恢复。正式版本未变。\n"}
+                return
+            original = isolated_draft.original_request(rows, saved_id)
+            note = (restore[1] or "").strip()
+            if not original and not note:
+                yield {
+                    "text": "上轮请求中断，请发送“恢复失败草稿，……”并补充原建模要求。\n"
+                }
+                return
+            if original:
+                request_id = saved_id
+            text = original + "\n已恢复失败草稿，请继续修复并重新验证。\n" + note
+            trace.restored_sources = set(updates)
+            trace.record("draft", action="restored", files=len(updates))
+        for name, data in (before | updates).items():
+            atomic_write(safe_path(stage, name), base64.b64decode(data, validate=True))
         trace.root = stage
-        for chunk in generate(client, rows, text, trace=trace, stage=stage):
-            if "tool" in chunk:
+        dirty = False
+        notice = ""
+        try:
+            for chunk in generate(client, rows, text, trace=trace, stage=stage):
+                if "tool" not in chunk:
+                    yield chunk
+                    continue
                 event = json.loads(chunk["tool"])
+                if (
+                    event["name"] in {"write_file", "edit_file"}
+                    and event["state"] == "completed"
+                ):
+                    dirty = True
                 if event["name"] == "model_acceptance":
                     report = json.loads(event["text"])
                     if report["status"] in {"built", "checked"}:
-                        artifact = safe_path(stage, report["step"])
-                        if not artifact.is_file():
-                            raise ValueError("Missing isolated STEP")
-                        report["directory"] = (
-                            (history / trace.id).relative_to(root).as_posix()
-                        )
-                        stage.rename(history / trace.id)
-                        atomic_write(pointer, trace.id.encode("ascii"))
+                        _promote(stage, pointer, root, trace.id, report)
+                        if restore:
+                            draft.unlink(missing_ok=True)
+                            trace.record("draft", action="promoted")
                         event["text"] = json.dumps(report, ensure_ascii=False)
                         chunk = {"tool": json.dumps(event, ensure_ascii=False)}
-            yield chunk
+                    elif dirty:
+                        notice = _save_draft(draft, before, stage, request_id, trace)
+                    dirty = False
+                yield chunk
+            if notice:
+                yield {"text": notice}
+        finally:
+            # Interrupted replies may have written useful sources but no acceptance event.
+            if dirty and stage.is_dir():
+                _save_draft(draft, before, stage, request_id, trace)
 
 
 def command(name):
