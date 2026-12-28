@@ -1,6 +1,32 @@
 # Project 3 · CAD 智能体实验报告
 
-[77 秒字幕演示](demonstration.webm) · [法兰源码](flange/flange.py) · [最终 STEP](flange/model.step) · [提示词及工具配置](agent.json) · [部署记录](../design-history.zh-CN.md)
+[77 秒字幕演示](demonstration.webm) · [36 秒工作台操作](plate-workbench.webm) · [法兰源码](flange/flange.py) · [最终 STEP](flange/model.step) · [提示词及工具配置](agent.json) · [部署记录](../design-history.zh-CN.md)
+
+## 助教快速复核
+
+下表列出三类结构。每套文件的来源和 SHA-256 见[作品索引](../evidence/cases.json)。历史失败也保留在后文，避免把多次重试合并成一次成功。
+
+| 作品 | 来源与要求 | 修改前后证据 |
+|---|---|---|
+| 法兰 | 空目录真实建模。厚度 10→12 mm，增删 Ø4 孔，PCD 84.5→82 mm，保留中心孔和八孔阵 | [初版](../evidence/cases/flange/before.step) · [最终](flange/model.step) · [五轮测量](../evidence/flange-live.json) |
+| 四杆机构 | 已有装配的参数实验。销轴 Ø4→5 mm、八个孔 Ø4.1→5.1 mm，径向间隙 0.05 mm，层间隙 0.3 mm | [初版](../evidence/cases/linkage/before.step) · [修改版](../evidence/cases/linkage/after.step) · [联动测量](../evidence/linkage/README.md) |
+| 双导轨工作台 | 空目录真实建模。共 23 件，沿 +X 平移 40 mm，保持 2 条导轨不动，台面、4 块滑块和 16 根销随动 | [初版](../evidence/cases/hsr/before.step) · [最终](../evidence/cases/hsr/after.step) · [测量及工具记录](../evidence/cases/hsr/measurements.json) |
+
+在第 5 节所述环境完成准备后，从包根目录运行以下命令。运行器将每版源码发送至本机断网容器，逐件重开 STEP，比对数量和双向差体积，单件阈值 0.001 mm³。该检查用于判断文件能否重建，尺寸和需求是否满足由各自的测量表核对。在本次归档中，三组共六个版本的逐件最大差体积均为 0 mm³。
+
+~~~powershell
+$env:PYTHONPATH = (Resolve-Path src).Path
+.venv/Scripts/python.exe -m tools.check_cases
+.venv/Scripts/python.exe -m tools.compare_infra
+~~~
+
+四杆另有[同会话付费改径实测](../evidence/linkage/README.md#同会话真实模型改径复测)。两轮 50 次请求，3,699,865 Token，总计 1,262.922 秒。Agent 将销径改到 5 mm 后，运行时没有测完所有条件。另用独立参考核对 8 件，双向差体积均为零。该组基于已有四杆示例，不能算作空目录初建。
+
+## 近期开发与验证
+
+- 工具封装复用 SDK 工作流，另加入配合需求确认。轴径 20 mm、内径 18 mm 和径向间隙 0.1 mm 冲突时先建议内径 20.2 mm，用户确认前不写源码或调用模型。
+- 执行器按实际剩余尝试数调度。模型已完成整机验证但只留下快照的历史样本单独计为未交付。最后一轮必须完整覆盖、可重开且版本一致才允许自动交付。
+- 结果校验增加沉孔深度、轴孔偏心、槽方向及残留材料。双支座的通槽故意保留 0.5 mm 材料后触发错误，按原始条件修正、重建并独立比对 5 个实体通过。此项采用脚本化回复、真实 CAD 内核。未覆盖的局部约束仍保留在验收记录中。
 
 ## 摘要
 
@@ -49,10 +75,14 @@ Windows 11、Python 3.12.13、SimpleCADAPI 2.3.0.post1、marimo 0.25.2。模型�
 
 [五姿态复核](../evidence/linkage/poses.zh-CN.md)在基准副本上覆盖 −30° 至 30° 的五个曲柄角，轴距为 40、20、50、35 mm，无体积交叠。未验证连续扫掠。[联动改径](../evidence/linkage/README.md)将销径 4 改为 5 mm，孔径随之从 4.1 改为 5.1 mm，八处径向间隙保持 0.05 mm。该改径实验由参数化源码驱动。
 
+**重复对照。** [双导轨和输送轴 12 次初建](../evidence/infra/README.md)共用 242 次请求。按独立几何验收，关闭装配提示通过 4/6，开启通过 5/6。共同通过的三对，Token 合计降低 35.22%，交付耗时合计降低 26.37%。双导轨有一次误收，输送轴有一次误拒，另有一次达到上限未交付。修复验收器后未重跑付费样本。结论限于本次任务。
+
+**同文换图。** [孔板实测](../evidence/image-pair/README.md)根据自制的 PNG 俯视图测得 Ø6 孔及孔心。保持 100×60×5 mm 板材指令不变，孔数由 2 变为 4。工作台演示采用固定回复和真实几何执行。分别在空目录运行的断网容器实验也重开了两份 STEP。本项未验证付费模型自主建模。
+
 ## 5　提交与复核
 
 1. 从课程仓库 work 分支或提交包根目录开始，按[Windows 部署步骤](../design-history.zh-CN.md)安装依赖、构建前端并运行 doctor。首次构建容器需要联网，见[隔离说明](../model-acceptance.zh-CN.md)。
-2. 在仓库根目录执行下方命令。脚本先按 [历史清单](agent-manifest.json) 校验原实验配置、日志、源码和 STEP，再将 [当前运行配置](agent-current.json) 与实际系统提示、Skill 路由和工具定义逐项比对。初始、选路后两组工具均包含 read_skill，临时暂停查阅时另排除 pause_excludes 中的工具。当前配置随本包 REVISION.txt 标识的代码版本交付，历史记录保留在 agent.json。脚本随后继续运行，检查归档 STEP 摘要，在离线容器中重建法兰，比较两份 STEP。复核无需模型 API 密钥。
+2. 在仓库根目录执行下方命令。脚本先按 [历史清单](agent-manifest.json) 校验原实验配置、日志、源码和 STEP，再将 [当前运行配置](agent-current.json) 与实际系统提示、Skill 路由和工具定义逐项比对。初始、选路后两组工具均包含 read_skill，临时暂停查阅时另排除 pause_excludes 中的工具。当前配置随本包 REVISION.txt 标识的代码版本交付，历史记录保留在 agent.json。脚本随后检查归档 STEP 摘要，在离线容器中重建法兰，比较两份 STEP。复核无需模型 API 密钥。
 3. 使用支持 WebM 的浏览器打开演示视频。视频是依据真实工具记录与 STEP 渲染制作的 77 秒字幕回放。0–14 秒展示澄清与生成，14–49 秒展示法兰修改，49–70 秒展示四杆纠错与姿态检查，最后 7 秒展示交付。视频没有录制工作台操作或原始会话窗口。
 
 ~~~powershell
@@ -61,6 +91,31 @@ $env:PYTHONPATH = (Resolve-Path src).Path
 ~~~
 
 实测通过 52 项检查，重建体积 106683.774127 mm³，双向差集体积为 0 mm³。提交包不包含密钥、用户工作区、原始对话数据库或依赖缓存。重新调用供应商可能产生费用且生成路径会变化。
+
+### 启动和复验命令
+
+Windows PowerShell 在包根目录运行，要求 Python 3.12、uv、Node、npm 和可运行 Linux 容器的 Docker。首次安装和准备镜像需要依赖源或本机缓存。下列步骤不调用模型。归档中的测试与开发环境统一使用分支提供的 src 及对应 wheel 的原生扩展。
+
+~~~powershell
+uv venv --python 3.12
+uv pip install "simplecadapi[editor]==2.3.0.post1" "marimo==0.25.2" pytest
+npm.cmd --prefix editor-web ci
+npm.cmd --prefix editor-web run build
+.\tools\sca-local.ps1 doctor
+.venv/Scripts/python.exe tools/model-worker/build.py
+$env:PYTHONPATH = "src;test;."
+.venv/Scripts/python.exe tools/check_submission.py
+.venv/Scripts/python.exe -m tools.check_cases
+.venv/Scripts/python.exe -m tools.compare_infra
+.venv/Scripts/python.exe -m pytest -q test/test_course_package.py test/test_course_cases.py test/test_linkage_chat.py test/test_compare_infra.py test/test_image_requirements.py
+.\tools\sca-local.ps1 edit examples\flange_plate --no-browser
+~~~
+
+最后一条命令会保持运行，按终端显示的本地地址查看法兰后用 Ctrl+C 退出。下列直连演示为可选项，会使用本机提供的密钥，发送建模请求时可能产生费用。请在工作副本操作。部署历史中的星灯对应完整 SDK 仓库，课程包使用四杆或法兰示例。
+
+~~~powershell
+.\tools\start-local-modeling.ps1 -Workspace examples\four_bar_linkage -BaseUrl https://api.deepseek.com -Model deepseek-flash -Isolated
+~~~
 
 ## 参考资料
 
