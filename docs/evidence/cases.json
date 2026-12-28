@@ -1,0 +1,188 @@
+{
+  "flange": {
+    "count": 1,
+    "source": "83226dd6 · deepseek-flash · 空项目五轮",
+    "files": {
+      "before_step": {
+        "path": "docs/evidence/cases/flange/before.step",
+        "sha256": "9b760af16c0de0afbf93e39151106290e8e2db18589384c54c2b6882bbf2e4c3"
+      },
+      "before_source": {
+        "path": "docs/evidence/cases/flange/before/flange.py",
+        "sha256": "a0cbbcead26e9c5e839aba48fb25df3d2c033454e5bc241d69e1fd2f6713d28d"
+      },
+      "after_step": {
+        "path": "docs/submission/flange/model.step",
+        "sha256": "b9762a613ff45ed791fbb4fe09882ac4df51c54a6a014a6c296e5828700129e3"
+      },
+      "source": {
+        "path": "docs/submission/flange/flange.py",
+        "sha256": "1b0a48fe33457683f723e2d8400e1acd8a62d41b43508a3eaeae6573b6eded5f"
+      },
+      "trace": {
+        "path": "docs/evidence/flange-live.json",
+        "sha256": "a940f1574f2c5340fce7fd8b8ecaa555857719345dbf3b1b895fc1ed80512c12"
+      },
+      "measurements": {
+        "path": "docs/evidence/flange-live.json",
+        "sha256": "a940f1574f2c5340fce7fd8b8ecaa555857719345dbf3b1b895fc1ed80512c12"
+      },
+      "view": {
+        "path": "docs/evidence/cases/flange/final.png",
+        "sha256": "6cf4ea18a380a7a2e90dd25c19ab4408444dc8c7074bf88a626b475d3847d80b"
+      },
+      "before_view": {
+        "path": "docs/evidence/cases/flange/initial.png",
+        "sha256": "3c41463e3d243222f9fbe86bf1098492f0f586faa47cab8146fd7372a1ecb828"
+      }
+    }
+  },
+  "hsr": {
+    "count": 23,
+    "source": "205a6631 + assembly-pacing-02 · deepseek-flash · 空项目建模和追问",
+    "files": {
+      "before_assemblies/rail_stage.py": {
+        "path": "docs/evidence/cases/hsr/before/assemblies/rail_stage.py",
+        "sha256": "f66e35fb256be84965d6f3fd31c6b5e2670352a4d3cf020989b4bb8c928453c7"
+      },
+      "before_assemblies/table_stage.py": {
+        "path": "docs/evidence/cases/hsr/before/assemblies/table_stage.py",
+        "sha256": "147a7fde76a69ea7bd2295d4ac939a651ee6b91d2e6290388b40ccb8dc116e11"
+      },
+      "before_source": {
+        "path": "docs/evidence/cases/hsr/before/hsr25_xy_table.py",
+        "sha256": "f061268fc630e2119aa7c552276550e73429561690e732ca3fac912fd4952e23"
+      },
+      "before_parts/guide_rail.py": {
+        "path": "docs/evidence/cases/hsr/before/parts/guide_rail.py",
+        "sha256": "bbda35eb04a2e6f008aa9efff487f0083498194ef240dd50d75fbf39741d646f"
+      },
+      "before_parts/head_pin.py": {
+        "path": "docs/evidence/cases/hsr/before/parts/head_pin.py",
+        "sha256": "c16da448308526fc1f04598de519cc2abb8c4efc9dcf693eaafc1eeb1ea21d41"
+      },
+      "before_parts/slider_block.py": {
+        "path": "docs/evidence/cases/hsr/before/parts/slider_block.py",
+        "sha256": "7c62bf5f87440e9e292426b8153a962a5dd2fba4ac1993c65d7b8a21b9d6d8b0"
+      },
+      "before_parts/work_table.py": {
+        "path": "docs/evidence/cases/hsr/before/parts/work_table.py",
+        "sha256": "9298d7a10aaa4b0d185fe0f8ccb364c4db133dac35c080859fb197d8dda038eb"
+      },
+      "before_step": {
+        "path": "docs/evidence/cases/hsr/before.step",
+        "sha256": "5e40d8d92000e4a71925c0759af5dd8a04cfb707956d789e44d2410981046367"
+      },
+      "before_view": {
+        "path": "docs/evidence/cases/hsr/before.png",
+        "sha256": "fdb432432a83a655176959a4282bdef11faa3b906a23bd0999f0df55a7167382"
+      },
+      "after_assemblies/rail_stage.py": {
+        "path": "docs/evidence/cases/hsr/after/assemblies/rail_stage.py",
+        "sha256": "178626bb0f53a74f1590f2d9c703e6159fb86017a78649da4feff5526fdc32bc"
+      },
+      "after_assemblies/table_stage.py": {
+        "path": "docs/evidence/cases/hsr/after/assemblies/table_stage.py",
+        "sha256": "147a7fde76a69ea7bd2295d4ac939a651ee6b91d2e6290388b40ccb8dc116e11"
+      },
+      "source": {
+        "path": "docs/evidence/cases/hsr/after/hsr25_xy_table.py",
+        "sha256": "14392762eee84ea90cba480facd1712be87843aee21e21bab389742e0135dc59"
+      },
+      "after_parts/guide_rail.py": {
+        "path": "docs/evidence/cases/hsr/after/parts/guide_rail.py",
+        "sha256": "bbda35eb04a2e6f008aa9efff487f0083498194ef240dd50d75fbf39741d646f"
+      },
+      "after_parts/head_pin.py": {
+        "path": "docs/evidence/cases/hsr/after/parts/head_pin.py",
+        "sha256": "c16da448308526fc1f04598de519cc2abb8c4efc9dcf693eaafc1eeb1ea21d41"
+      },
+      "after_parts/slider_block.py": {
+        "path": "docs/evidence/cases/hsr/after/parts/slider_block.py",
+        "sha256": "7c62bf5f87440e9e292426b8153a962a5dd2fba4ac1993c65d7b8a21b9d6d8b0"
+      },
+      "after_parts/work_table.py": {
+        "path": "docs/evidence/cases/hsr/after/parts/work_table.py",
+        "sha256": "9298d7a10aaa4b0d185fe0f8ccb364c4db133dac35c080859fb197d8dda038eb"
+      },
+      "after_step": {
+        "path": "docs/evidence/cases/hsr/after.step",
+        "sha256": "53504fac2795d95ea2be719014b4a01dab93465f8d53f34a0f23d9759671a528"
+      },
+      "view": {
+        "path": "docs/evidence/cases/hsr/after.png",
+        "sha256": "f838225e70107e361ce4841b28f2d6a11273731283c0dc574ad1ac607669ac7c"
+      },
+      "trace": {
+        "path": "docs/evidence/cases/hsr/measurements.json",
+        "sha256": "7e587a5a746e30cffcd8c46b57765e07d132f0d10c344b0dd57f69ad3a72c2ef"
+      },
+      "measurements": {
+        "path": "docs/evidence/cases/hsr/measurements.json",
+        "sha256": "7e587a5a746e30cffcd8c46b57765e07d132f0d10c344b0dd57f69ad3a72c2ef"
+      }
+    }
+  },
+  "linkage": {
+    "count": 8,
+    "source": "6ec3524a · 既有四杆参数化改径 · 脚本改参对照，非模型自主生成",
+    "files": {
+      "before_source": {
+        "path": "docs/evidence/cases/linkage/before/four_bar_linkage.py",
+        "sha256": "c7a84c9047eefe82b34bd90836b0aeb5fbdafb57765b338cb6120658b5b7dd4f"
+      },
+      "before_link_bar.py": {
+        "path": "docs/evidence/cases/linkage/before/link_bar.py",
+        "sha256": "27d873148139fd8daaffd8533287403ecb9f16655234cd227bfabb1c99162271"
+      },
+      "before_dimensions.py": {
+        "path": "docs/evidence/cases/linkage/before/dimensions.py",
+        "sha256": "392722655b6e3fb7ad8b46274e18a039695dad7b2d627d45e5a1c8b9210d82c2"
+      },
+      "before_pivot_bolt.py": {
+        "path": "docs/evidence/cases/linkage/before/pivot_bolt.py",
+        "sha256": "5b164bbeb2df5729c3e72ebc1cb2fe7299ab257ea252740400d2034e9a28d9f4"
+      },
+      "before_step": {
+        "path": "docs/evidence/cases/linkage/before.step",
+        "sha256": "af3a49a9e0f436fa92a3a4a92c7c91550de798283d6ec11bd94ca329f5e47620"
+      },
+      "before_measurements": {
+        "path": "docs/evidence/linkage/before.json",
+        "sha256": "5547a78a14b229901bfe60c93b458d9cb77405657dcd538c48676ceadd5a7496"
+      },
+      "source": {
+        "path": "docs/evidence/cases/linkage/after/four_bar_linkage.py",
+        "sha256": "c7a84c9047eefe82b34bd90836b0aeb5fbdafb57765b338cb6120658b5b7dd4f"
+      },
+      "after_link_bar.py": {
+        "path": "docs/evidence/cases/linkage/after/link_bar.py",
+        "sha256": "27d873148139fd8daaffd8533287403ecb9f16655234cd227bfabb1c99162271"
+      },
+      "after_dimensions.py": {
+        "path": "docs/evidence/cases/linkage/after/dimensions.py",
+        "sha256": "ded27578eb781c00260615ff8c9ed22981381722daaedb4836a8dc5ebe52ac80"
+      },
+      "after_pivot_bolt.py": {
+        "path": "docs/evidence/cases/linkage/after/pivot_bolt.py",
+        "sha256": "5b164bbeb2df5729c3e72ebc1cb2fe7299ab257ea252740400d2034e9a28d9f4"
+      },
+      "after_step": {
+        "path": "docs/evidence/cases/linkage/after.step",
+        "sha256": "51bedd618b970e2440ba8dab836b9346f09796f3a173df2378e0e8830a2caa2e"
+      },
+      "measurements": {
+        "path": "docs/evidence/linkage/after.json",
+        "sha256": "ee7d059f46470316e2445f537312cb6e87bcb9103e66e28a375328e67b6da428"
+      },
+      "view": {
+        "path": "docs/evidence/linkage/section.svg",
+        "sha256": "a427793dee3412331b3c6708d3f74a678de4eaf91a9f689612508f44f32a04e5"
+      },
+      "trace": {
+        "path": "tools/bench_linkage.py",
+        "sha256": "5380ab6065b1c576b7fcd692020ee09b8d690b91cb23ba4a6dc94e61b566588a"
+      }
+    }
+  }
+}

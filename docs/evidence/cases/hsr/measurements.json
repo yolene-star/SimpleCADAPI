@@ -1,0 +1,4448 @@
+[
+  {
+    "turn": 1,
+    "prompt": "从空项目用 SimpleCADAPI 做参数化装配体，实际运行整机并检查装配干涉。单位 mm。参考 THK HSR25A 做双导轨四滑块工作台，含16个头销，共23件。两条实心矩形导轨长360沿 X、宽23、高22，底面 Z=0，长向中点 X=0，Y=±60。每轨沿中线从 X=−150 到150每60开一个半径3.5竖直通孔，顶面沉孔半径5.5深9。每条轨上有两个滑块，初始中点 X=±65，Y 对齐导轨。每滑块长83.1、宽70、Z=6至36，底面开沿 X 贯通全长的居中直槽，槽宽23.4深16.2。每块在局部 X=±22.5、Y=±28.5 组合处开四个半径4.5竖直通孔。共用承载台面长240宽210，XY 中点为原点，Z=36至46，开16个同轴同半径通孔。每孔一根一体头销，杆半径4、Z=6.5至46，头半径6、Z=46至51。各实例独立，不做螺纹、滚道、倒角、装饰或其它零件。",
+    "model": "deepseek-flash",
+    "tools": [
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "list_files",
+        "completed"
+      ],
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "failed"
+      ],
+      [
+        "read_skill",
+        "failed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "run_model",
+        "failed"
+      ],
+      [
+        "run_model",
+        "completed"
+      ],
+      [
+        "run_model",
+        "completed"
+      ],
+      [
+        "run_model",
+        "failed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "edit_file",
+        "failed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "read_file",
+        "completed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "run_model",
+        "completed"
+      ],
+      [
+        "run_model",
+        "completed"
+      ],
+      [
+        "run_model",
+        "completed"
+      ],
+      [
+        "run_model",
+        "completed"
+      ],
+      [
+        "run_model",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "model_acceptance",
+        "completed"
+      ]
+    ],
+    "seconds": 359.484,
+    "repairs": 1,
+    "status": "checked",
+    "entry": "hsr25_xy_table.py",
+    "step_sha256": "5e40d8d92000e4a71925c0759af5dd8a04cfb707956d789e44d2410981046367",
+    "revision": "40661138d521a454e1e7f220502569bf3ba1fe0b0f663675e1f86ed6625cb9e8",
+    "coverage": {
+      "status": "partial",
+      "unverified": [
+        "直槽",
+        "沉孔",
+        "头销",
+        "未列入实测的其余尺寸和装配关系"
+      ]
+    },
+    "checks": [
+      {
+        "feature": "instances",
+        "actual": 23,
+        "expected": 23,
+        "tolerance": 0,
+        "deviation": 0,
+        "ok": true
+      },
+      {
+        "feature": "rail.size_x",
+        "actual": 360.0,
+        "expected": 360.0,
+        "tolerance": 0.1,
+        "deviation": 0.0,
+        "ok": true,
+        "node": "node/hsr25_xy_table/rail_stage_neg_y/rail"
+      },
+      {
+        "feature": "rail.size_y",
+        "actual": 23.0,
+        "expected": 23.0,
+        "tolerance": 0.1,
+        "deviation": 0.0,
+        "ok": true,
+        "node": "node/hsr25_xy_table/rail_stage_neg_y/rail"
+      },
+      {
+        "feature": "rail.size_z",
+        "actual": 22.0,
+        "expected": 22.0,
+        "tolerance": 0.1,
+        "deviation": 0.0,
+        "ok": true,
+        "node": "node/hsr25_xy_table/rail_stage_neg_y/rail"
+      },
+      {
+        "feature": "rail.center_y",
+        "actual": -60.0,
+        "expected": -60.0,
+        "tolerance": 0.1,
+        "deviation": 0.0,
+        "ok": true,
+        "node": "node/hsr25_xy_table/rail_stage_neg_y/rail"
+      },
+      {
+        "feature": "rail.center_x",
+        "actual": 0.0,
+        "expected": 0.0,
+        "tolerance": 0.1,
+        "deviation": 0.0,
+        "ok": true,
+        "node": "node/hsr25_xy_table/rail_stage_neg_y/rail"
+      },
+      {
+        "feature": "rail.center_z",
+        "actual": 11.0,
+        "expected": 11.0,
+        "tolerance": 0.1,
+        "deviation": 0.0,
+        "ok": true,
+        "node": "node/hsr25_xy_table/rail_stage_neg_y/rail"
+      },
+      {
+        "feature": "rail.size_x",
+        "actual": 360.0,
+        "expected": 360.0,
+        "tolerance": 0.1,
+        "deviation": 0.0,
+        "ok": true,
+        "node": "node/hsr25_xy_table/rail_stage_pos_y/rail"
+      },
+      {
+        "feature": "rail.size_y",
+        "actual": 23.0,
+        "expected": 23.0,
+        "tolerance": 0.1,
+        "deviation": 0.0,
+        "ok": true,
+        "node": "node/hsr25_xy_table/rail_stage_pos_y/rail"
+      },
+      {
+        "feature": "rail.size_z",
+        "actual": 22.0,
+        "expected": 22.0,
+        "tolerance": 0.1,
+        "deviation": 0.0,
+        "ok": true,
+        "node": "node/hsr25_xy_table/rail_stage_pos_y/rail"
+      },
+      {
+        "feature": "rail.center_y",
+        "actual": 60.0,
+        "expected": 60.0,
+        "tolerance": 0.1,
+        "deviation": 0.0,
+        "ok": true,
+        "node": "node/hsr25_xy_table/rail_stage_pos_y/rail"
+      },
+      {
+        "feature": "rail.center_x",
+        "actual": 0.0,
+        "expected": 0.0,
+        "tolerance": 0.1,
+        "deviation": 0.0,
+        "ok": true,
+        "node": "node/hsr25_xy_table/rail_stage_pos_y/rail"
+      },
+      {
+        "feature": "rail.center_z",
+        "actual": 11.0,
+        "expected": 11.0,
+        "tolerance": 0.1,
+        "deviation": 0.0,
+        "ok": true,
+        "node": "node/hsr25_xy_table/rail_stage_pos_y/rail"
+      },
+      {
+        "feature": "rail.spacing_y",
+        "actual": 120.0,
+        "expected": 120.0,
+        "tolerance": 0.1,
+        "deviation": 0.0,
+        "ok": true
+      },
+      {
+        "feature": "slider.size_x",
+        "actual": 83.1,
+        "expected": 83.1,
+        "tolerance": 0.1,
+        "deviation": 0.0,
+        "ok": true,
+        "node": "node/hsr25_xy_table/rail_stage_neg_y/block_neg_x"
+      },
+      {
+        "feature": "slider.size_y",
+        "actual": 70.0,
+        "expected": 70.0,
+        "tolerance": 0.1,
+        "deviation": 0.0,
+        "ok": true,
+        "node": "node/hsr25_xy_table/rail_stage_neg_y/block_neg_x"
+      },
+      {
+        "feature": "slider.size_z",
+        "actual": 30.0,
+        "expected": 30.0,
+        "tolerance": 0.1,
+        "deviation": 0.0,
+        "ok": true,
+        "node": "node/hsr25_xy_table/rail_stage_neg_y/block_neg_x"
+      },
+      {
+        "feature": "slider.center_z",
+        "actual": 21.0,
+        "expected": 21.0,
+        "tolerance": 0.1,
+        "deviation": 0.0,
+        "ok": true,
+        "node": "node/hsr25_xy_table/rail_stage_neg_y/block_neg_x"
+      },
+      {
+        "feature": "slider.center_x",
+        "actual": -65.0,
+        "expected": -65.0,
+        "tolerance": 0.1,
+        "deviation": 0.0,
+        "ok": true,
+        "node": "node/hsr25_xy_table/rail_stage_neg_y/block_neg_x"
+      },
+      {
+        "feature": "slider.center_y",
+        "actual": -60.0,
+        "expected": -60.0,
+        "tolerance": 0.1,
+        "deviation": 0.0,
+        "ok": true,
+        "node": "node/hsr25_xy_table/rail_stage_neg_y/block_neg_x"
+      },
+      {
+        "feature": "slider.size_x",
+        "actual": 83.1,
+        "expected": 83.1,
+        "tolerance": 0.1,
+        "deviation": 0.0,
+        "ok": true,
+        "node": "node/hsr25_xy_table/rail_stage_pos_y/block_neg_x"
+      },
+      {
+        "feature": "slider.size_y",
+        "actual": 70.0,
+        "expected": 70.0,
+        "tolerance": 0.1,
+        "deviation": 0.0,
+        "ok": true,
+        "node": "node/hsr25_xy_table/rail_stage_pos_y/block_neg_x"
+      },
+      {
+        "feature": "slider.size_z",
+        "actual": 30.0,
+        "expected": 30.0,
+        "tolerance": 0.1,
+        "deviation": 0.0,
+        "ok": true,
+        "node": "node/hsr25_xy_table/rail_stage_pos_y/block_neg_x"
+      },
+      {
+        "feature": "slider.center_z",
+        "actual": 21.0,
+        "expected": 21.0,
+        "tolerance": 0.1,
+        "deviation": 0.0,
+        "ok": true,
+        "node": "node/hsr25_xy_table/rail_stage_pos_y/block_neg_x"
+      },
+      {
+        "feature": "slider.center_x",
+        "actual": -65.0,
+        "expected": -65.0,
+        "tolerance": 0.1,
+        "deviation": 0.0,
+        "ok": true,
+        "node": "node/hsr25_xy_table/rail_stage_pos_y/block_neg_x"
+      },
+      {
+        "feature": "slider.center_y",
+        "actual": 60.0,
+        "expected": 60.0,
+        "tolerance": 0.1,
+        "deviation": 0.0,
+        "ok": true,
+        "node": "node/hsr25_xy_table/rail_stage_pos_y/block_neg_x"
+      },
+      {
+        "feature": "slider.size_x",
+        "actual": 83.1,
+        "expected": 83.1,
+        "tolerance": 0.1,
+        "deviation": 0.0,
+        "ok": true,
+        "node": "node/hsr25_xy_table/rail_stage_neg_y/block_pos_x"
+      },
+      {
+        "feature": "slider.size_y",
+        "actual": 70.0,
+        "expected": 70.0,
+        "tolerance": 0.1,
+        "deviation": 0.0,
+        "ok": true,
+        "node": "node/hsr25_xy_table/rail_stage_neg_y/block_pos_x"
+      },
+      {
+        "feature": "slider.size_z",
+        "actual": 30.0,
+        "expected": 30.0,
+        "tolerance": 0.1,
+        "deviation": 0.0,
+        "ok": true,
+        "node": "node/hsr25_xy_table/rail_stage_neg_y/block_pos_x"
+      },
+      {
+        "feature": "slider.center_z",
+        "actual": 21.0,
+        "expected": 21.0,
+        "tolerance": 0.1,
+        "deviation": 0.0,
+        "ok": true,
+        "node": "node/hsr25_xy_table/rail_stage_neg_y/block_pos_x"
+      },
+      {
+        "feature": "slider.center_x",
+        "actual": 65.0,
+        "expected": 65.0,
+        "tolerance": 0.1,
+        "deviation": 0.0,
+        "ok": true,
+        "node": "node/hsr25_xy_table/rail_stage_neg_y/block_pos_x"
+      },
+      {
+        "feature": "slider.center_y",
+        "actual": -60.0,
+        "expected": -60.0,
+        "tolerance": 0.1,
+        "deviation": 0.0,
+        "ok": true,
+        "node": "node/hsr25_xy_table/rail_stage_neg_y/block_pos_x"
+      },
+      {
+        "feature": "slider.size_x",
+        "actual": 83.1,
+        "expected": 83.1,
+        "tolerance": 0.1,
+        "deviation": 0.0,
+        "ok": true,
+        "node": "node/hsr25_xy_table/rail_stage_pos_y/block_pos_x"
+      },
+      {
+        "feature": "slider.size_y",
+        "actual": 70.0,
+        "expected": 70.0,
+        "tolerance": 0.1,
+        "deviation": 0.0,
+        "ok": true,
+        "node": "node/hsr25_xy_table/rail_stage_pos_y/block_pos_x"
+      },
+      {
+        "feature": "slider.size_z",
+        "actual": 30.0,
+        "expected": 30.0,
+        "tolerance": 0.1,
+        "deviation": 0.0,
+        "ok": true,
+        "node": "node/hsr25_xy_table/rail_stage_pos_y/block_pos_x"
+      },
+      {
+        "feature": "slider.center_z",
+        "actual": 21.0,
+        "expected": 21.0,
+        "tolerance": 0.1,
+        "deviation": 0.0,
+        "ok": true,
+        "node": "node/hsr25_xy_table/rail_stage_pos_y/block_pos_x"
+      },
+      {
+        "feature": "slider.center_x",
+        "actual": 65.0,
+        "expected": 65.0,
+        "tolerance": 0.1,
+        "deviation": 0.0,
+        "ok": true,
+        "node": "node/hsr25_xy_table/rail_stage_pos_y/block_pos_x"
+      },
+      {
+        "feature": "slider.center_y",
+        "actual": 60.0,
+        "expected": 60.0,
+        "tolerance": 0.1,
+        "deviation": 0.0,
+        "ok": true,
+        "node": "node/hsr25_xy_table/rail_stage_pos_y/block_pos_x"
+      },
+      {
+        "feature": "table.size_x",
+        "actual": 240.0,
+        "expected": 240.0,
+        "tolerance": 0.1,
+        "deviation": 0.0,
+        "ok": true,
+        "node": "node/hsr25_xy_table/table_stage/work_table"
+      },
+      {
+        "feature": "table.size_y",
+        "actual": 210.0,
+        "expected": 210.0,
+        "tolerance": 0.1,
+        "deviation": 0.0,
+        "ok": true,
+        "node": "node/hsr25_xy_table/table_stage/work_table"
+      },
+      {
+        "feature": "table.size_z",
+        "actual": 10.0,
+        "expected": 10.0,
+        "tolerance": 0.1,
+        "deviation": 0.0,
+        "ok": true,
+        "node": "node/hsr25_xy_table/table_stage/work_table"
+      },
+      {
+        "feature": "table.center_x",
+        "actual": 0.0,
+        "expected": 0,
+        "tolerance": 0.1,
+        "deviation": 0.0,
+        "ok": true,
+        "node": "node/hsr25_xy_table/table_stage/work_table"
+      },
+      {
+        "feature": "table.center_y",
+        "actual": 0.0,
+        "expected": 0,
+        "tolerance": 0.1,
+        "deviation": 0.0,
+        "ok": true,
+        "node": "node/hsr25_xy_table/table_stage/work_table"
+      },
+      {
+        "feature": "table.center_z",
+        "actual": 41.0,
+        "expected": 41.0,
+        "tolerance": 0.1,
+        "deviation": 0.0,
+        "ok": true,
+        "node": "node/hsr25_xy_table/table_stage/work_table"
+      },
+      {
+        "feature": "table.holes",
+        "actual": 16,
+        "expected": 16,
+        "tolerance": 0,
+        "deviation": 0,
+        "ok": true,
+        "node": "node/hsr25_xy_table/table_stage/work_table"
+      },
+      {
+        "feature": "table.through",
+        "actual": 1,
+        "expected": 1,
+        "tolerance": 0,
+        "deviation": 0,
+        "ok": true,
+        "node": "node/hsr25_xy_table/table_stage/work_table",
+        "center": [
+          -87.5,
+          -88.5
+        ]
+      },
+      {
+        "feature": "table.through",
+        "actual": 1,
+        "expected": 1,
+        "tolerance": 0,
+        "deviation": 0,
+        "ok": true,
+        "node": "node/hsr25_xy_table/table_stage/work_table",
+        "center": [
+          -42.5,
+          -88.5
+        ]
+      },
+      {
+        "feature": "table.through",
+        "actual": 1,
+        "expected": 1,
+        "tolerance": 0,
+        "deviation": 0,
+        "ok": true,
+        "node": "node/hsr25_xy_table/table_stage/work_table",
+        "center": [
+          -87.5,
+          -31.5
+        ]
+      },
+      {
+        "feature": "table.through",
+        "actual": 1,
+        "expected": 1,
+        "tolerance": 0,
+        "deviation": 0,
+        "ok": true,
+        "node": "node/hsr25_xy_table/table_stage/work_table",
+        "center": [
+          -42.5,
+          -31.5
+        ]
+      },
+      {
+        "feature": "table.through",
+        "actual": 1,
+        "expected": 1,
+        "tolerance": 0,
+        "deviation": 0,
+        "ok": true,
+        "node": "node/hsr25_xy_table/table_stage/work_table",
+        "center": [
+          42.5,
+          -88.5
+        ]
+      },
+      {
+        "feature": "table.through",
+        "actual": 1,
+        "expected": 1,
+        "tolerance": 0,
+        "deviation": 0,
+        "ok": true,
+        "node": "node/hsr25_xy_table/table_stage/work_table",
+        "center": [
+          87.5,
+          -88.5
+        ]
+      },
+      {
+        "feature": "table.through",
+        "actual": 1,
+        "expected": 1,
+        "tolerance": 0,
+        "deviation": 0,
+        "ok": true,
+        "node": "node/hsr25_xy_table/table_stage/work_table",
+        "center": [
+          42.5,
+          -31.5
+        ]
+      },
+      {
+        "feature": "table.through",
+        "actual": 1,
+        "expected": 1,
+        "tolerance": 0,
+        "deviation": 0,
+        "ok": true,
+        "node": "node/hsr25_xy_table/table_stage/work_table",
+        "center": [
+          87.5,
+          -31.5
+        ]
+      },
+      {
+        "feature": "table.through",
+        "actual": 1,
+        "expected": 1,
+        "tolerance": 0,
+        "deviation": 0,
+        "ok": true,
+        "node": "node/hsr25_xy_table/table_stage/work_table",
+        "center": [
+          -87.5,
+          31.5
+        ]
+      },
+      {
+        "feature": "table.through",
+        "actual": 1,
+        "expected": 1,
+        "tolerance": 0,
+        "deviation": 0,
+        "ok": true,
+        "node": "node/hsr25_xy_table/table_stage/work_table",
+        "center": [
+          -42.5,
+          31.5
+        ]
+      },
+      {
+        "feature": "table.through",
+        "actual": 1,
+        "expected": 1,
+        "tolerance": 0,
+        "deviation": 0,
+        "ok": true,
+        "node": "node/hsr25_xy_table/table_stage/work_table",
+        "center": [
+          -87.5,
+          88.5
+        ]
+      },
+      {
+        "feature": "table.through",
+        "actual": 1,
+        "expected": 1,
+        "tolerance": 0,
+        "deviation": 0,
+        "ok": true,
+        "node": "node/hsr25_xy_table/table_stage/work_table",
+        "center": [
+          -42.5,
+          88.5
+        ]
+      },
+      {
+        "feature": "table.through",
+        "actual": 1,
+        "expected": 1,
+        "tolerance": 0,
+        "deviation": 0,
+        "ok": true,
+        "node": "node/hsr25_xy_table/table_stage/work_table",
+        "center": [
+          42.5,
+          31.5
+        ]
+      },
+      {
+        "feature": "table.through",
+        "actual": 1,
+        "expected": 1,
+        "tolerance": 0,
+        "deviation": 0,
+        "ok": true,
+        "node": "node/hsr25_xy_table/table_stage/work_table",
+        "center": [
+          87.5,
+          31.5
+        ]
+      },
+      {
+        "feature": "table.through",
+        "actual": 1,
+        "expected": 1,
+        "tolerance": 0,
+        "deviation": 0,
+        "ok": true,
+        "node": "node/hsr25_xy_table/table_stage/work_table",
+        "center": [
+          42.5,
+          88.5
+        ]
+      },
+      {
+        "feature": "table.through",
+        "actual": 1,
+        "expected": 1,
+        "tolerance": 0,
+        "deviation": 0,
+        "ok": true,
+        "node": "node/hsr25_xy_table/table_stage/work_table",
+        "center": [
+          87.5,
+          88.5
+        ]
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_neg_y/rail",
+          "node/hsr25_xy_table/rail_stage_neg_y/block_neg_x"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_neg_y/rail",
+          "node/hsr25_xy_table/rail_stage_neg_y/block_pos_x"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_neg_y/block_neg_x",
+          "node/hsr25_xy_table/table_stage/work_table"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_neg_y/block_neg_x",
+          "node/hsr25_xy_table/table_stage/head_pin_11"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_neg_y/block_neg_x",
+          "node/hsr25_xy_table/table_stage/head_pin_12"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_neg_y/block_neg_x",
+          "node/hsr25_xy_table/table_stage/head_pin_15"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_neg_y/block_neg_x",
+          "node/hsr25_xy_table/table_stage/head_pin_16"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_neg_y/block_pos_x",
+          "node/hsr25_xy_table/table_stage/work_table"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_neg_y/block_pos_x",
+          "node/hsr25_xy_table/table_stage/head_pin_03"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_neg_y/block_pos_x",
+          "node/hsr25_xy_table/table_stage/head_pin_04"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_neg_y/block_pos_x",
+          "node/hsr25_xy_table/table_stage/head_pin_07"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_neg_y/block_pos_x",
+          "node/hsr25_xy_table/table_stage/head_pin_08"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_pos_y/rail",
+          "node/hsr25_xy_table/rail_stage_pos_y/block_neg_x"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_pos_y/rail",
+          "node/hsr25_xy_table/rail_stage_pos_y/block_pos_x"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_pos_y/block_neg_x",
+          "node/hsr25_xy_table/table_stage/work_table"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_pos_y/block_neg_x",
+          "node/hsr25_xy_table/table_stage/head_pin_09"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_pos_y/block_neg_x",
+          "node/hsr25_xy_table/table_stage/head_pin_10"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_pos_y/block_neg_x",
+          "node/hsr25_xy_table/table_stage/head_pin_13"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_pos_y/block_neg_x",
+          "node/hsr25_xy_table/table_stage/head_pin_14"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_pos_y/block_pos_x",
+          "node/hsr25_xy_table/table_stage/work_table"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_pos_y/block_pos_x",
+          "node/hsr25_xy_table/table_stage/head_pin_01"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_pos_y/block_pos_x",
+          "node/hsr25_xy_table/table_stage/head_pin_02"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_pos_y/block_pos_x",
+          "node/hsr25_xy_table/table_stage/head_pin_05"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_pos_y/block_pos_x",
+          "node/hsr25_xy_table/table_stage/head_pin_06"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_01"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_02"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_03"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_04"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_05"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_06"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_07"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_08"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_09"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_10"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_11"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_12"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_13"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_14"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_15"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_16"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": "current",
+        "ok": true
+      }
+    ]
+  },
+  {
+    "turn": 2,
+    "prompt": "两导轨保持不动，台面连同四滑块及16根头销一起沿 +X 平移40 mm，原孔位相对各自零件不变。总件数不变。重新运行并检查装配干涉。",
+    "model": "deepseek-flash",
+    "tools": [
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "list_files",
+        "completed"
+      ],
+      [
+        "read_file",
+        "completed"
+      ],
+      [
+        "read_file",
+        "completed"
+      ],
+      [
+        "read_file",
+        "completed"
+      ],
+      [
+        "read_file",
+        "completed"
+      ],
+      [
+        "read_file",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "read_file",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "run_model",
+        "failed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "run_model",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "run_model",
+        "failed"
+      ],
+      [
+        "run_model",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "model_acceptance",
+        "completed"
+      ]
+    ],
+    "seconds": 226.61,
+    "repairs": 2,
+    "status": "checked",
+    "entry": "hsr25_xy_table.py",
+    "step_sha256": "53504fac2795d95ea2be719014b4a01dab93465f8d53f34a0f23d9759671a528",
+    "revision": "ed955ff62e682ede427c2d0cb2342813bf007e7858294b411a01264b6899e7d0",
+    "coverage": null,
+    "checks": [
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_neg_y/rail",
+          "node/hsr25_xy_table/rail_stage_neg_y/block_neg_x"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_neg_y/rail",
+          "node/hsr25_xy_table/rail_stage_neg_y/block_pos_x"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_neg_y/block_neg_x",
+          "node/hsr25_xy_table/table_stage/work_table"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_neg_y/block_neg_x",
+          "node/hsr25_xy_table/table_stage/head_pin_11"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_neg_y/block_neg_x",
+          "node/hsr25_xy_table/table_stage/head_pin_12"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_neg_y/block_neg_x",
+          "node/hsr25_xy_table/table_stage/head_pin_15"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_neg_y/block_neg_x",
+          "node/hsr25_xy_table/table_stage/head_pin_16"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_neg_y/block_pos_x",
+          "node/hsr25_xy_table/table_stage/work_table"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_neg_y/block_pos_x",
+          "node/hsr25_xy_table/table_stage/head_pin_03"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_neg_y/block_pos_x",
+          "node/hsr25_xy_table/table_stage/head_pin_04"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_neg_y/block_pos_x",
+          "node/hsr25_xy_table/table_stage/head_pin_07"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_neg_y/block_pos_x",
+          "node/hsr25_xy_table/table_stage/head_pin_08"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_pos_y/rail",
+          "node/hsr25_xy_table/rail_stage_pos_y/block_neg_x"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_pos_y/rail",
+          "node/hsr25_xy_table/rail_stage_pos_y/block_pos_x"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_pos_y/block_neg_x",
+          "node/hsr25_xy_table/table_stage/work_table"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_pos_y/block_neg_x",
+          "node/hsr25_xy_table/table_stage/head_pin_09"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_pos_y/block_neg_x",
+          "node/hsr25_xy_table/table_stage/head_pin_10"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_pos_y/block_neg_x",
+          "node/hsr25_xy_table/table_stage/head_pin_13"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_pos_y/block_neg_x",
+          "node/hsr25_xy_table/table_stage/head_pin_14"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_pos_y/block_pos_x",
+          "node/hsr25_xy_table/table_stage/work_table"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_pos_y/block_pos_x",
+          "node/hsr25_xy_table/table_stage/head_pin_01"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_pos_y/block_pos_x",
+          "node/hsr25_xy_table/table_stage/head_pin_02"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_pos_y/block_pos_x",
+          "node/hsr25_xy_table/table_stage/head_pin_05"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_pos_y/block_pos_x",
+          "node/hsr25_xy_table/table_stage/head_pin_06"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_01"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_02"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_03"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_04"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_05"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_06"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_07"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_08"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_09"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_10"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_11"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_12"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_13"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_14"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_15"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_16"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": "current",
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_neg_y/rail",
+          "node/hsr25_xy_table/rail_stage_neg_y/block_neg_x"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": {
+          "stage_slide_x": 0.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_neg_y/rail",
+          "node/hsr25_xy_table/rail_stage_neg_y/block_pos_x"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": {
+          "stage_slide_x": 0.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_neg_y/block_neg_x",
+          "node/hsr25_xy_table/table_stage/work_table"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": {
+          "stage_slide_x": 0.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_neg_y/block_neg_x",
+          "node/hsr25_xy_table/table_stage/head_pin_11"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": {
+          "stage_slide_x": 0.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_neg_y/block_neg_x",
+          "node/hsr25_xy_table/table_stage/head_pin_12"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": {
+          "stage_slide_x": 0.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_neg_y/block_neg_x",
+          "node/hsr25_xy_table/table_stage/head_pin_15"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": {
+          "stage_slide_x": 0.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_neg_y/block_neg_x",
+          "node/hsr25_xy_table/table_stage/head_pin_16"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": {
+          "stage_slide_x": 0.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_neg_y/block_pos_x",
+          "node/hsr25_xy_table/table_stage/work_table"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": {
+          "stage_slide_x": 0.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_neg_y/block_pos_x",
+          "node/hsr25_xy_table/table_stage/head_pin_03"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": {
+          "stage_slide_x": 0.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_neg_y/block_pos_x",
+          "node/hsr25_xy_table/table_stage/head_pin_04"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": {
+          "stage_slide_x": 0.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_neg_y/block_pos_x",
+          "node/hsr25_xy_table/table_stage/head_pin_07"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": {
+          "stage_slide_x": 0.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_neg_y/block_pos_x",
+          "node/hsr25_xy_table/table_stage/head_pin_08"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": {
+          "stage_slide_x": 0.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_pos_y/rail",
+          "node/hsr25_xy_table/rail_stage_pos_y/block_neg_x"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": {
+          "stage_slide_x": 0.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_pos_y/rail",
+          "node/hsr25_xy_table/rail_stage_pos_y/block_pos_x"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": {
+          "stage_slide_x": 0.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_pos_y/block_neg_x",
+          "node/hsr25_xy_table/table_stage/work_table"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": {
+          "stage_slide_x": 0.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_pos_y/block_neg_x",
+          "node/hsr25_xy_table/table_stage/head_pin_09"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": {
+          "stage_slide_x": 0.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_pos_y/block_neg_x",
+          "node/hsr25_xy_table/table_stage/head_pin_10"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": {
+          "stage_slide_x": 0.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_pos_y/block_neg_x",
+          "node/hsr25_xy_table/table_stage/head_pin_13"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": {
+          "stage_slide_x": 0.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_pos_y/block_neg_x",
+          "node/hsr25_xy_table/table_stage/head_pin_14"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": {
+          "stage_slide_x": 0.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_pos_y/block_pos_x",
+          "node/hsr25_xy_table/table_stage/work_table"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": {
+          "stage_slide_x": 0.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_pos_y/block_pos_x",
+          "node/hsr25_xy_table/table_stage/head_pin_01"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": {
+          "stage_slide_x": 0.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_pos_y/block_pos_x",
+          "node/hsr25_xy_table/table_stage/head_pin_02"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": {
+          "stage_slide_x": 0.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_pos_y/block_pos_x",
+          "node/hsr25_xy_table/table_stage/head_pin_05"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": {
+          "stage_slide_x": 0.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_pos_y/block_pos_x",
+          "node/hsr25_xy_table/table_stage/head_pin_06"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": {
+          "stage_slide_x": 0.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_01"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": {
+          "stage_slide_x": 0.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_02"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": {
+          "stage_slide_x": 0.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_03"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": {
+          "stage_slide_x": 0.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_04"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": {
+          "stage_slide_x": 0.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_05"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": {
+          "stage_slide_x": 0.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_06"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": {
+          "stage_slide_x": 0.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_07"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": {
+          "stage_slide_x": 0.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_08"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": {
+          "stage_slide_x": 0.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_09"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": {
+          "stage_slide_x": 0.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_10"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": {
+          "stage_slide_x": 0.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_11"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": {
+          "stage_slide_x": 0.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_12"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": {
+          "stage_slide_x": 0.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_13"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": {
+          "stage_slide_x": 0.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_14"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": {
+          "stage_slide_x": 0.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_15"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": {
+          "stage_slide_x": 0.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_16"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": {
+          "stage_slide_x": 0.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_neg_y/rail",
+          "node/hsr25_xy_table/rail_stage_neg_y/block_neg_x"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": {
+          "stage_slide_x": 70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_neg_y/rail",
+          "node/hsr25_xy_table/rail_stage_neg_y/block_pos_x"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": {
+          "stage_slide_x": 70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_neg_y/block_neg_x",
+          "node/hsr25_xy_table/table_stage/work_table"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": {
+          "stage_slide_x": 70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_neg_y/block_neg_x",
+          "node/hsr25_xy_table/table_stage/head_pin_11"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": {
+          "stage_slide_x": 70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_neg_y/block_neg_x",
+          "node/hsr25_xy_table/table_stage/head_pin_12"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": {
+          "stage_slide_x": 70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_neg_y/block_neg_x",
+          "node/hsr25_xy_table/table_stage/head_pin_15"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": {
+          "stage_slide_x": 70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_neg_y/block_neg_x",
+          "node/hsr25_xy_table/table_stage/head_pin_16"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": {
+          "stage_slide_x": 70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_neg_y/block_pos_x",
+          "node/hsr25_xy_table/table_stage/work_table"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": {
+          "stage_slide_x": 70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_neg_y/block_pos_x",
+          "node/hsr25_xy_table/table_stage/head_pin_03"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": {
+          "stage_slide_x": 70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_neg_y/block_pos_x",
+          "node/hsr25_xy_table/table_stage/head_pin_04"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": {
+          "stage_slide_x": 70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_neg_y/block_pos_x",
+          "node/hsr25_xy_table/table_stage/head_pin_07"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": {
+          "stage_slide_x": 70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_neg_y/block_pos_x",
+          "node/hsr25_xy_table/table_stage/head_pin_08"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": {
+          "stage_slide_x": 70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_pos_y/rail",
+          "node/hsr25_xy_table/rail_stage_pos_y/block_neg_x"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": {
+          "stage_slide_x": 70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_pos_y/rail",
+          "node/hsr25_xy_table/rail_stage_pos_y/block_pos_x"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": {
+          "stage_slide_x": 70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_pos_y/block_neg_x",
+          "node/hsr25_xy_table/table_stage/work_table"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": {
+          "stage_slide_x": 70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_pos_y/block_neg_x",
+          "node/hsr25_xy_table/table_stage/head_pin_09"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": {
+          "stage_slide_x": 70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_pos_y/block_neg_x",
+          "node/hsr25_xy_table/table_stage/head_pin_10"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": {
+          "stage_slide_x": 70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_pos_y/block_neg_x",
+          "node/hsr25_xy_table/table_stage/head_pin_13"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": {
+          "stage_slide_x": 70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_pos_y/block_neg_x",
+          "node/hsr25_xy_table/table_stage/head_pin_14"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": {
+          "stage_slide_x": 70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_pos_y/block_pos_x",
+          "node/hsr25_xy_table/table_stage/work_table"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": {
+          "stage_slide_x": 70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_pos_y/block_pos_x",
+          "node/hsr25_xy_table/table_stage/head_pin_01"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": {
+          "stage_slide_x": 70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_pos_y/block_pos_x",
+          "node/hsr25_xy_table/table_stage/head_pin_02"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": {
+          "stage_slide_x": 70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_pos_y/block_pos_x",
+          "node/hsr25_xy_table/table_stage/head_pin_05"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": {
+          "stage_slide_x": 70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_pos_y/block_pos_x",
+          "node/hsr25_xy_table/table_stage/head_pin_06"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": {
+          "stage_slide_x": 70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_01"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": {
+          "stage_slide_x": 70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_02"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": {
+          "stage_slide_x": 70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_03"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": {
+          "stage_slide_x": 70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_04"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": {
+          "stage_slide_x": 70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_05"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": {
+          "stage_slide_x": 70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_06"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": {
+          "stage_slide_x": 70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_07"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": {
+          "stage_slide_x": 70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_08"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": {
+          "stage_slide_x": 70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_09"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": {
+          "stage_slide_x": 70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_10"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": {
+          "stage_slide_x": 70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_11"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": {
+          "stage_slide_x": 70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_12"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": {
+          "stage_slide_x": 70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_13"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": {
+          "stage_slide_x": 70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_14"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": {
+          "stage_slide_x": 70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_15"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": {
+          "stage_slide_x": 70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_16"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": {
+          "stage_slide_x": 70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_neg_y/rail",
+          "node/hsr25_xy_table/rail_stage_neg_y/block_neg_x"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": {
+          "stage_slide_x": -70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_neg_y/rail",
+          "node/hsr25_xy_table/rail_stage_neg_y/block_pos_x"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": {
+          "stage_slide_x": -70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_neg_y/block_neg_x",
+          "node/hsr25_xy_table/table_stage/work_table"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": {
+          "stage_slide_x": -70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_neg_y/block_neg_x",
+          "node/hsr25_xy_table/table_stage/head_pin_11"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": {
+          "stage_slide_x": -70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_neg_y/block_neg_x",
+          "node/hsr25_xy_table/table_stage/head_pin_12"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": {
+          "stage_slide_x": -70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_neg_y/block_neg_x",
+          "node/hsr25_xy_table/table_stage/head_pin_15"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": {
+          "stage_slide_x": -70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_neg_y/block_neg_x",
+          "node/hsr25_xy_table/table_stage/head_pin_16"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": {
+          "stage_slide_x": -70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_neg_y/block_pos_x",
+          "node/hsr25_xy_table/table_stage/work_table"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": {
+          "stage_slide_x": -70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_neg_y/block_pos_x",
+          "node/hsr25_xy_table/table_stage/head_pin_03"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": {
+          "stage_slide_x": -70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_neg_y/block_pos_x",
+          "node/hsr25_xy_table/table_stage/head_pin_04"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": {
+          "stage_slide_x": -70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_neg_y/block_pos_x",
+          "node/hsr25_xy_table/table_stage/head_pin_07"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": {
+          "stage_slide_x": -70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_neg_y/block_pos_x",
+          "node/hsr25_xy_table/table_stage/head_pin_08"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": {
+          "stage_slide_x": -70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_pos_y/rail",
+          "node/hsr25_xy_table/rail_stage_pos_y/block_neg_x"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": {
+          "stage_slide_x": -70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_pos_y/rail",
+          "node/hsr25_xy_table/rail_stage_pos_y/block_pos_x"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": {
+          "stage_slide_x": -70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_pos_y/block_neg_x",
+          "node/hsr25_xy_table/table_stage/work_table"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": {
+          "stage_slide_x": -70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_pos_y/block_neg_x",
+          "node/hsr25_xy_table/table_stage/head_pin_09"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": {
+          "stage_slide_x": -70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_pos_y/block_neg_x",
+          "node/hsr25_xy_table/table_stage/head_pin_10"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": {
+          "stage_slide_x": -70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_pos_y/block_neg_x",
+          "node/hsr25_xy_table/table_stage/head_pin_13"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": {
+          "stage_slide_x": -70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_pos_y/block_neg_x",
+          "node/hsr25_xy_table/table_stage/head_pin_14"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": {
+          "stage_slide_x": -70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_pos_y/block_pos_x",
+          "node/hsr25_xy_table/table_stage/work_table"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": {
+          "stage_slide_x": -70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_pos_y/block_pos_x",
+          "node/hsr25_xy_table/table_stage/head_pin_01"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": {
+          "stage_slide_x": -70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_pos_y/block_pos_x",
+          "node/hsr25_xy_table/table_stage/head_pin_02"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": {
+          "stage_slide_x": -70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_pos_y/block_pos_x",
+          "node/hsr25_xy_table/table_stage/head_pin_05"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": {
+          "stage_slide_x": -70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/rail_stage_pos_y/block_pos_x",
+          "node/hsr25_xy_table/table_stage/head_pin_06"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "clear",
+        "pose": {
+          "stage_slide_x": -70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_01"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": {
+          "stage_slide_x": -70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_02"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": {
+          "stage_slide_x": -70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_03"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": {
+          "stage_slide_x": -70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_04"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": {
+          "stage_slide_x": -70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_05"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": {
+          "stage_slide_x": -70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_06"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": {
+          "stage_slide_x": -70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_07"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": {
+          "stage_slide_x": -70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_08"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": {
+          "stage_slide_x": -70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_09"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": {
+          "stage_slide_x": -70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_10"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": {
+          "stage_slide_x": -70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_11"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": {
+          "stage_slide_x": -70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_12"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": {
+          "stage_slide_x": -70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_13"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": {
+          "stage_slide_x": -70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_14"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": {
+          "stage_slide_x": -70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_15"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": {
+          "stage_slide_x": -70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "interference",
+        "pair": [
+          "node/hsr25_xy_table/table_stage/work_table",
+          "node/hsr25_xy_table/table_stage/head_pin_16"
+        ],
+        "actual": 0,
+        "unit": "mm³",
+        "expected": 0,
+        "deviation": 0,
+        "tolerance": 1e-06,
+        "relation": "contact",
+        "pose": {
+          "stage_slide_x": -70.0
+        },
+        "ok": true
+      },
+      {
+        "feature": "static_position_error",
+        "ok": true,
+        "node": "node/hsr25_xy_table/rail_stage_neg_y/rail",
+        "axis": "X",
+        "offset_mm": 0,
+        "actual": 0.0,
+        "expected": 0,
+        "deviation": 0.0,
+        "tolerance": 0.1,
+        "unit": "mm"
+      },
+      {
+        "feature": "static_position_error",
+        "ok": true,
+        "node": "node/hsr25_xy_table/rail_stage_neg_y/block_neg_x",
+        "axis": "X",
+        "offset_mm": 40.0,
+        "actual": 0.0,
+        "expected": 0,
+        "deviation": 0.0,
+        "tolerance": 0.1,
+        "unit": "mm"
+      },
+      {
+        "feature": "static_position_error",
+        "ok": true,
+        "node": "node/hsr25_xy_table/rail_stage_neg_y/block_pos_x",
+        "axis": "X",
+        "offset_mm": 40.0,
+        "actual": 0.0,
+        "expected": 0,
+        "deviation": 0.0,
+        "tolerance": 0.1,
+        "unit": "mm"
+      },
+      {
+        "feature": "static_position_error",
+        "ok": true,
+        "node": "node/hsr25_xy_table/rail_stage_pos_y/rail",
+        "axis": "X",
+        "offset_mm": 0,
+        "actual": 0.0,
+        "expected": 0,
+        "deviation": 0.0,
+        "tolerance": 0.1,
+        "unit": "mm"
+      },
+      {
+        "feature": "static_position_error",
+        "ok": true,
+        "node": "node/hsr25_xy_table/rail_stage_pos_y/block_neg_x",
+        "axis": "X",
+        "offset_mm": 40.0,
+        "actual": 0.0,
+        "expected": 0,
+        "deviation": 0.0,
+        "tolerance": 0.1,
+        "unit": "mm"
+      },
+      {
+        "feature": "static_position_error",
+        "ok": true,
+        "node": "node/hsr25_xy_table/rail_stage_pos_y/block_pos_x",
+        "axis": "X",
+        "offset_mm": 40.0,
+        "actual": 0.0,
+        "expected": 0,
+        "deviation": 0.0,
+        "tolerance": 0.1,
+        "unit": "mm"
+      },
+      {
+        "feature": "static_position_error",
+        "ok": true,
+        "node": "node/hsr25_xy_table/table_stage/work_table",
+        "axis": "X",
+        "offset_mm": 40.0,
+        "actual": 0.0,
+        "expected": 0,
+        "deviation": 0.0,
+        "tolerance": 0.1,
+        "unit": "mm"
+      },
+      {
+        "feature": "static_position_error",
+        "ok": true,
+        "node": "node/hsr25_xy_table/table_stage/head_pin_01",
+        "axis": "X",
+        "offset_mm": 40.0,
+        "actual": 0.0,
+        "expected": 0,
+        "deviation": 0.0,
+        "tolerance": 0.1,
+        "unit": "mm"
+      },
+      {
+        "feature": "static_position_error",
+        "ok": true,
+        "node": "node/hsr25_xy_table/table_stage/head_pin_02",
+        "axis": "X",
+        "offset_mm": 40.0,
+        "actual": 0.0,
+        "expected": 0,
+        "deviation": 0.0,
+        "tolerance": 0.1,
+        "unit": "mm"
+      },
+      {
+        "feature": "static_position_error",
+        "ok": true,
+        "node": "node/hsr25_xy_table/table_stage/head_pin_03",
+        "axis": "X",
+        "offset_mm": 40.0,
+        "actual": 0.0,
+        "expected": 0,
+        "deviation": 0.0,
+        "tolerance": 0.1,
+        "unit": "mm"
+      },
+      {
+        "feature": "static_position_error",
+        "ok": true,
+        "node": "node/hsr25_xy_table/table_stage/head_pin_04",
+        "axis": "X",
+        "offset_mm": 40.0,
+        "actual": 0.0,
+        "expected": 0,
+        "deviation": 0.0,
+        "tolerance": 0.1,
+        "unit": "mm"
+      },
+      {
+        "feature": "static_position_error",
+        "ok": true,
+        "node": "node/hsr25_xy_table/table_stage/head_pin_05",
+        "axis": "X",
+        "offset_mm": 40.0,
+        "actual": 0.0,
+        "expected": 0,
+        "deviation": 0.0,
+        "tolerance": 0.1,
+        "unit": "mm"
+      },
+      {
+        "feature": "static_position_error",
+        "ok": true,
+        "node": "node/hsr25_xy_table/table_stage/head_pin_06",
+        "axis": "X",
+        "offset_mm": 40.0,
+        "actual": 0.0,
+        "expected": 0,
+        "deviation": 0.0,
+        "tolerance": 0.1,
+        "unit": "mm"
+      },
+      {
+        "feature": "static_position_error",
+        "ok": true,
+        "node": "node/hsr25_xy_table/table_stage/head_pin_07",
+        "axis": "X",
+        "offset_mm": 40.0,
+        "actual": 0.0,
+        "expected": 0,
+        "deviation": 0.0,
+        "tolerance": 0.1,
+        "unit": "mm"
+      },
+      {
+        "feature": "static_position_error",
+        "ok": true,
+        "node": "node/hsr25_xy_table/table_stage/head_pin_08",
+        "axis": "X",
+        "offset_mm": 40.0,
+        "actual": 0.0,
+        "expected": 0,
+        "deviation": 0.0,
+        "tolerance": 0.1,
+        "unit": "mm"
+      },
+      {
+        "feature": "static_position_error",
+        "ok": true,
+        "node": "node/hsr25_xy_table/table_stage/head_pin_09",
+        "axis": "X",
+        "offset_mm": 40.0,
+        "actual": 0.0,
+        "expected": 0,
+        "deviation": 0.0,
+        "tolerance": 0.1,
+        "unit": "mm"
+      },
+      {
+        "feature": "static_position_error",
+        "ok": true,
+        "node": "node/hsr25_xy_table/table_stage/head_pin_10",
+        "axis": "X",
+        "offset_mm": 40.0,
+        "actual": 0.0,
+        "expected": 0,
+        "deviation": 0.0,
+        "tolerance": 0.1,
+        "unit": "mm"
+      },
+      {
+        "feature": "static_position_error",
+        "ok": true,
+        "node": "node/hsr25_xy_table/table_stage/head_pin_11",
+        "axis": "X",
+        "offset_mm": 40.0,
+        "actual": 0.0,
+        "expected": 0,
+        "deviation": 0.0,
+        "tolerance": 0.1,
+        "unit": "mm"
+      },
+      {
+        "feature": "static_position_error",
+        "ok": true,
+        "node": "node/hsr25_xy_table/table_stage/head_pin_12",
+        "axis": "X",
+        "offset_mm": 40.0,
+        "actual": 0.0,
+        "expected": 0,
+        "deviation": 0.0,
+        "tolerance": 0.1,
+        "unit": "mm"
+      },
+      {
+        "feature": "static_position_error",
+        "ok": true,
+        "node": "node/hsr25_xy_table/table_stage/head_pin_13",
+        "axis": "X",
+        "offset_mm": 40.0,
+        "actual": 0.0,
+        "expected": 0,
+        "deviation": 0.0,
+        "tolerance": 0.1,
+        "unit": "mm"
+      },
+      {
+        "feature": "static_position_error",
+        "ok": true,
+        "node": "node/hsr25_xy_table/table_stage/head_pin_14",
+        "axis": "X",
+        "offset_mm": 40.0,
+        "actual": 0.0,
+        "expected": 0,
+        "deviation": 0.0,
+        "tolerance": 0.1,
+        "unit": "mm"
+      },
+      {
+        "feature": "static_position_error",
+        "ok": true,
+        "node": "node/hsr25_xy_table/table_stage/head_pin_15",
+        "axis": "X",
+        "offset_mm": 40.0,
+        "actual": 0.0,
+        "expected": 0,
+        "deviation": 0.0,
+        "tolerance": 0.1,
+        "unit": "mm"
+      },
+      {
+        "feature": "static_position_error",
+        "ok": true,
+        "node": "node/hsr25_xy_table/table_stage/head_pin_16",
+        "axis": "X",
+        "offset_mm": 40.0,
+        "actual": 0.0,
+        "expected": 0,
+        "deviation": 0.0,
+        "tolerance": 0.1,
+        "unit": "mm"
+      },
+      {
+        "feature": "step_position",
+        "target": "requested",
+        "ok": true,
+        "actual": 1,
+        "expected": 1
+      }
+    ]
+  }
+]
