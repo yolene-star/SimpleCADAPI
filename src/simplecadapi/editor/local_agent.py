@@ -15,6 +15,7 @@ from pathlib import Path
 from . import response_stream
 from .assembly_progress import REFERENCES, AssemblyProgress
 from .flange_edits import flange_request
+from .fit_requirements import fit_request
 from .model_acceptance import requirements
 from .modeling_skill import INITIAL, MAX_PAGES, REPAIR, TARGET, ModelingSkill
 from .physpace import CloudError
@@ -621,8 +622,25 @@ def generate(client, rows, text, *, trace=None, stage=None, on_verified=None,
         trace.scratch = tools.scratch
     if change := placement_request(rows, text, baseline=baseline, original=original):
         tools.targets["placement_change"] = change
-    spec = plate_request(rows, text)
-    if spec:
+    fit = fit_request(rows, text)
+    spec = plate_request(rows, text) if not fit else None
+    if fit:
+        yield {"tool": json.dumps({
+            "name": "fit_requirements", "state": "completed",
+            "text": json.dumps(fit, ensure_ascii=False),
+        }, ensure_ascii=False)}
+        if not fit["ready"]:
+            yield {"text": fit["question"] + "\n"}
+            return
+        tools.targets = {k: v for k, v in tools.targets.items()
+                         if k in ("placement_change", "tolerance", "allowed")}
+        tools.targets.update(interference=True, assembly={
+            "groups": [], "instances": 2,
+            "fit": dict(fit["confirmed_mm"], kind=fit["kind"]),
+            "unverified": ["尚未实测的装配条件"],
+        })
+        text += "\n已确认轴套配合（mm），按以下条件执行：" + json.dumps(tools.targets["assembly"]["fit"])
+    elif spec:
         yield {
             "tool": json.dumps(
                 {
