@@ -615,3 +615,57 @@ def test_paid_auto_delivery_preserves_failures_and_closeout_costs():
     control["host"]["auto_delivered"] = True
     with pytest.raises(ValueError, match="Inconsistent automatic delivery"):
         delivery_costs(rows)
+
+
+def test_stream_retest_keeps_distinct_coverage_and_repair_evidence():
+    from tools.review_cad_pairs import UCP_DELIVERY, delivery_costs, read
+
+    original = {r["trial"]: r for r in read(UCP_DELIVERY / "trials.json")}
+    rows = read(EVIDENCE / "infra/stream-retest/trials.json")
+    by_name = {r["trial"]: r for r in rows}
+    assert by_name.keys() == original.keys()
+    for name, row in by_name.items():
+        previous = original[name]
+        for key in (
+            "model",
+            "image",
+            "prompt",
+            "limit",
+            "hints_fixed",
+            "auto_delivery",
+            "timeout_s",
+        ):
+            assert row[key] == previous[key]
+        assert row["runtime"] != previous["runtime"]
+    costs = delivery_costs(rows)
+    assert sum(r["verified"] for r in rows) == 6
+    assert sum(r["attempts"] for r in rows) == 111
+    assert sum(r["total_tokens"] for r in rows) == 7151257
+    assert all(not r["missing_usage"] and not r["retries"] for r in rows)
+    assert all(not q.get("failure") for r in rows for q in r["requests"])
+    assert costs[1]["auto_delivered"] == 2
+    assert costs[0]["tokens_after_valid"] == 557794
+    assert costs[1]["tokens_after_valid"] == 372698
+    first = by_name["ucp-1-1"]
+    (sketch,) = [r for r in first["runs"] if r["category"] == "sketch_solve"]
+    assert (
+        sketch["feedback"]
+        and sketch["remaining_dof"] == 2
+        and sketch["constraints"] == 9
+    )
+    assert any(
+        r["request"] > sketch["request"]
+        and r["entry_index"] == sketch["entry_index"]
+        and r["component"]
+        and r["ok"]
+        for r in first["runs"]
+    )
+    second = by_name["ucp-2-1"]
+    assert second["verified"] and second["host"]["has_motion"]
+    assert (
+        second["host"]["unverified_count"] == 2 and not second["host"]["full_coverage"]
+    )
+    assert not second["host"]["auto_delivered"]
+    assert (
+        sum(r["category"] == "feature_output" for r in by_name["ucp-2-0"]["runs"]) == 2
+    )

@@ -1,0 +1,2972 @@
+[
+  {
+    "image": "sha256:f77fed4f4d185aed1b720600152675dcf0b4ec1aefd15245d214b295b0db7250",
+    "model": "deepseek-flash",
+    "limit": 32,
+    "runtime": "3f612c0ceeb947565abe7512f958be723dc1ba1ea43912c9d7977961a5dda3e5",
+    "cache": "empty project, fresh process",
+    "execution": "docker",
+    "comparison": "auto_delivery",
+    "hints_fixed": "1",
+    "timeout_s": 240,
+    "trial": "ucp-1-0",
+    "arm": 0,
+    "rev": "3f612c0ceeb947565abe7512f958be723dc1ba1ea43912c9d7977961a5dda3e5",
+    "prompt": "从空项目用 SimpleCADAPI 做参数化装配体，实际运行整机并检查装配干涉。单位 mm。参考 SKF UCP 205 的双支点输送轴。轴沿 X，轴线 Y=0、Z=36.5。实心轴半径12.4，X 从−130到130。两座中心 X=±80，各由一件座体及一件轴套组成。每个座体将 38×140×13 的长方形底脚（按 XYZ，底面 Z=0）与沿 X 的环座并为一体，环座宽23，外半径34，内半径23，轴线同上，二者平面中点重合。底脚在局部 X=0、Y=±52.5 各开一条竖直通槽，槽沿 Y 总长18，宽14，两端半圆。各轴套沿 X 宽34，内半径12.5、外半径22.8，轴向与环座居中。共5件。各实例独立，不做螺纹、滚道、倒角、装饰或其它零件。",
+    "attempts": 15,
+    "elapsed_s": 271.328,
+    "delivered": true,
+    "verified": true,
+    "tools": [
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "list_files",
+        "completed"
+      ],
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "failed"
+      ],
+      [
+        "api_reference",
+        "failed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "run_model",
+        "completed"
+      ],
+      [
+        "run_model",
+        "failed"
+      ],
+      [
+        "run_model",
+        "completed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "run_model",
+        "completed"
+      ],
+      [
+        "run_model",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "model_acceptance",
+        "completed"
+      ]
+    ],
+    "failed_runs": 0,
+    "missing_usage": 0,
+    "prompt_tokens": 729283,
+    "completion_tokens": 50783,
+    "total_tokens": 780066,
+    "status": "checked",
+    "step_sha256": "495296c1d487d40098dd397f3e844d3c6591e5a75350f87ef4821b484a3f445d",
+    "first_valid_s": 250.625,
+    "model_s": 205.72,
+    "cad_s": 60.702,
+    "first_whole_s": 250.625,
+    "guidance_events": 1,
+    "lookups": 16,
+    "repairs": 1,
+    "retries": 0,
+    "failure": null,
+    "requests": [
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 1.141,
+        "usage": {
+          "prompt_tokens": 5970,
+          "completion_tokens": 126,
+          "total_tokens": 6096
+        },
+        "attempt": 1,
+        "lookups": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 1.484,
+        "usage": {
+          "prompt_tokens": 14371,
+          "completion_tokens": 201,
+          "total_tokens": 14572
+        },
+        "attempt": 1,
+        "lookups": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 12.547,
+        "usage": {
+          "prompt_tokens": 35151,
+          "completion_tokens": 2775,
+          "total_tokens": 37926
+        },
+        "attempt": 1,
+        "lookups": 3
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 4.954,
+        "usage": {
+          "prompt_tokens": 47917,
+          "completion_tokens": 950,
+          "total_tokens": 48867
+        },
+        "attempt": 1,
+        "lookups": 3
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 2.906,
+        "usage": {
+          "prompt_tokens": 34114,
+          "completion_tokens": 478,
+          "total_tokens": 34592
+        },
+        "attempt": 1,
+        "lookups": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 2.032,
+        "usage": {
+          "prompt_tokens": 26780,
+          "completion_tokens": 443,
+          "total_tokens": 27223
+        },
+        "attempt": 1,
+        "lookups": 3
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 24.735,
+        "usage": {
+          "prompt_tokens": 44907,
+          "completion_tokens": 5218,
+          "total_tokens": 50125
+        },
+        "attempt": 1,
+        "lookups": 2
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 89.422,
+        "usage": {
+          "prompt_tokens": 50516,
+          "completion_tokens": 23164,
+          "total_tokens": 73680
+        },
+        "attempt": 1,
+        "notes": 2,
+        "sources": 3
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 4.625,
+        "usage": {
+          "prompt_tokens": 56403,
+          "completion_tokens": 1265,
+          "total_tokens": 57668
+        },
+        "attempt": 1,
+        "sources": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 1.766,
+        "usage": {
+          "prompt_tokens": 57689,
+          "completion_tokens": 257,
+          "total_tokens": 57946
+        },
+        "attempt": 1,
+        "lookups": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 6.015,
+        "usage": {
+          "prompt_tokens": 61189,
+          "completion_tokens": 1542,
+          "total_tokens": 62731
+        },
+        "attempt": 1,
+        "sources": 1,
+        "lookups": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 32.875,
+        "usage": {
+          "prompt_tokens": 62799,
+          "completion_tokens": 8950,
+          "total_tokens": 71749
+        },
+        "attempt": 1,
+        "sources": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 1.031,
+        "usage": {
+          "prompt_tokens": 72112,
+          "completion_tokens": 90,
+          "total_tokens": 72202
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 12.015,
+        "usage": {
+          "prompt_tokens": 78127,
+          "completion_tokens": 3074,
+          "total_tokens": 81201
+        },
+        "attempt": 1,
+        "notes": 2
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 8.172,
+        "usage": {
+          "prompt_tokens": 81238,
+          "completion_tokens": 2250,
+          "total_tokens": 83488
+        },
+        "attempt": 1
+      }
+    ],
+    "runs": [
+      {
+        "seconds": 160.828,
+        "duration_s": 10.968,
+        "ok": true,
+        "component": true,
+        "sha256": null,
+        "request": 10,
+        "category": "passed",
+        "entry_index": 1,
+        "source_sha256": "f48cd794d8daac738b424eedad793ef66abe2ffd68eed4bc245bc3b970b04e8e"
+      },
+      {
+        "seconds": 169.985,
+        "duration_s": 9.141,
+        "ok": false,
+        "component": true,
+        "sha256": null,
+        "request": 10,
+        "category": "assertion",
+        "entry_index": 2
+      },
+      {
+        "seconds": 180.641,
+        "duration_s": 10.656,
+        "ok": true,
+        "component": true,
+        "sha256": null,
+        "request": 10,
+        "category": "passed",
+        "entry_index": 3,
+        "source_sha256": "f48cd794d8daac738b424eedad793ef66abe2ffd68eed4bc245bc3b970b04e8e"
+      },
+      {
+        "seconds": 232.422,
+        "duration_s": 12.781,
+        "ok": true,
+        "component": true,
+        "sha256": null,
+        "request": 12,
+        "category": "passed",
+        "entry_index": 2,
+        "source_sha256": "9935252d15da789195e8b2e3dd68aa40d02050514ed9546f9dad0b75339a2da2"
+      },
+      {
+        "seconds": 250.625,
+        "duration_s": 17.156,
+        "ok": true,
+        "component": false,
+        "sha256": "495296c1d487d40098dd397f3e844d3c6591e5a75350f87ef4821b484a3f445d",
+        "request": 13,
+        "category": "passed",
+        "entry_index": 4,
+        "host_pass": true,
+        "source_sha256": "9935252d15da789195e8b2e3dd68aa40d02050514ed9546f9dad0b75339a2da2"
+      }
+    ],
+    "case": "ucp",
+    "pair": 1,
+    "host": {
+      "checks": 72,
+      "passed": 72,
+      "interference": 6,
+      "full_coverage": true,
+      "finished_at_limit": false,
+      "auto_delivered": false,
+      "has_motion": false,
+      "unverified_count": 0,
+      "rechecked_components": 0,
+      "saved_draft_files": 0
+    },
+    "auto_delivery": "0"
+  },
+  {
+    "image": "sha256:f77fed4f4d185aed1b720600152675dcf0b4ec1aefd15245d214b295b0db7250",
+    "model": "deepseek-flash",
+    "limit": 32,
+    "runtime": "3f612c0ceeb947565abe7512f958be723dc1ba1ea43912c9d7977961a5dda3e5",
+    "cache": "empty project, fresh process",
+    "execution": "docker",
+    "comparison": "auto_delivery",
+    "hints_fixed": "1",
+    "timeout_s": 240,
+    "trial": "ucp-1-1",
+    "arm": 1,
+    "rev": "3f612c0ceeb947565abe7512f958be723dc1ba1ea43912c9d7977961a5dda3e5",
+    "prompt": "从空项目用 SimpleCADAPI 做参数化装配体，实际运行整机并检查装配干涉。单位 mm。参考 SKF UCP 205 的双支点输送轴。轴沿 X，轴线 Y=0、Z=36.5。实心轴半径12.4，X 从−130到130。两座中心 X=±80，各由一件座体及一件轴套组成。每个座体将 38×140×13 的长方形底脚（按 XYZ，底面 Z=0）与沿 X 的环座并为一体，环座宽23，外半径34，内半径23，轴线同上，二者平面中点重合。底脚在局部 X=0、Y=±52.5 各开一条竖直通槽，槽沿 Y 总长18，宽14，两端半圆。各轴套沿 X 宽34，内半径12.5、外半径22.8，轴向与环座居中。共5件。各实例独立，不做螺纹、滚道、倒角、装饰或其它零件。",
+    "attempts": 20,
+    "elapsed_s": 505.734,
+    "delivered": true,
+    "verified": true,
+    "tools": [
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "list_files",
+        "completed"
+      ],
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "failed"
+      ],
+      [
+        "api_reference",
+        "failed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "read_file",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "run_model",
+        "completed"
+      ],
+      [
+        "run_model",
+        "failed"
+      ],
+      [
+        "run_model",
+        "completed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "run_model",
+        "completed"
+      ],
+      [
+        "run_model",
+        "completed"
+      ],
+      [
+        "run_model",
+        "completed"
+      ],
+      [
+        "model_acceptance",
+        "completed"
+      ]
+    ],
+    "failed_runs": 0,
+    "missing_usage": 0,
+    "prompt_tokens": 1428271,
+    "completion_tokens": 93883,
+    "total_tokens": 1522154,
+    "status": "checked",
+    "step_sha256": "e3c83357ef2308175c64841f735b0ae99280f82bd034827b068e291e4b7c33ec",
+    "first_valid_s": 505.609,
+    "model_s": 388.655,
+    "cad_s": 112.453,
+    "first_whole_s": 505.609,
+    "guidance_events": 1,
+    "lookups": 19,
+    "repairs": 1,
+    "retries": 0,
+    "failure": null,
+    "requests": [
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 0.891,
+        "usage": {
+          "prompt_tokens": 5970,
+          "completion_tokens": 93,
+          "total_tokens": 6063
+        },
+        "attempt": 1,
+        "lookups": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 1.062,
+        "usage": {
+          "prompt_tokens": 14338,
+          "completion_tokens": 178,
+          "total_tokens": 14516
+        },
+        "attempt": 1,
+        "lookups": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 22.0,
+        "usage": {
+          "prompt_tokens": 36600,
+          "completion_tokens": 5078,
+          "total_tokens": 41678
+        },
+        "attempt": 1,
+        "lookups": 2
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 4.235,
+        "usage": {
+          "prompt_tokens": 51199,
+          "completion_tokens": 910,
+          "total_tokens": 52109
+        },
+        "attempt": 1,
+        "lookups": 2
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 2.157,
+        "usage": {
+          "prompt_tokens": 34845,
+          "completion_tokens": 502,
+          "total_tokens": 35347
+        },
+        "attempt": 1,
+        "lookups": 2
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 2.5,
+        "usage": {
+          "prompt_tokens": 27687,
+          "completion_tokens": 467,
+          "total_tokens": 28154
+        },
+        "attempt": 1,
+        "lookups": 2
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 72.437,
+        "usage": {
+          "prompt_tokens": 44622,
+          "completion_tokens": 16525,
+          "total_tokens": 61147
+        },
+        "attempt": 1,
+        "notes": 2
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 3.484,
+        "usage": {
+          "prompt_tokens": 61511,
+          "completion_tokens": 538,
+          "total_tokens": 62049
+        },
+        "attempt": 1,
+        "lookups": 3
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 7.344,
+        "usage": {
+          "prompt_tokens": 56203,
+          "completion_tokens": 1274,
+          "total_tokens": 57477
+        },
+        "attempt": 1,
+        "lookups": 2
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 46.391,
+        "usage": {
+          "prompt_tokens": 58249,
+          "completion_tokens": 10744,
+          "total_tokens": 68993
+        },
+        "attempt": 1,
+        "lookups": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 4.39,
+        "usage": {
+          "prompt_tokens": 61474,
+          "completion_tokens": 719,
+          "total_tokens": 62193
+        },
+        "attempt": 1,
+        "lookups": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 3.906,
+        "usage": {
+          "prompt_tokens": 67070,
+          "completion_tokens": 706,
+          "total_tokens": 67776
+        },
+        "attempt": 1,
+        "lookups": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 147.375,
+        "usage": {
+          "prompt_tokens": 71548,
+          "completion_tokens": 40647,
+          "total_tokens": 112195
+        },
+        "attempt": 1,
+        "sources": 5
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 2.656,
+        "usage": {
+          "prompt_tokens": 107699,
+          "completion_tokens": 337,
+          "total_tokens": 108036
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 8.672,
+        "usage": {
+          "prompt_tokens": 112262,
+          "completion_tokens": 2035,
+          "total_tokens": 114297
+        },
+        "attempt": 1,
+        "lookups": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 11.843,
+        "usage": {
+          "prompt_tokens": 114440,
+          "completion_tokens": 3746,
+          "total_tokens": 118186
+        },
+        "attempt": 1,
+        "sources": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 3.422,
+        "usage": {
+          "prompt_tokens": 118207,
+          "completion_tokens": 168,
+          "total_tokens": 118375
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 38.421,
+        "usage": {
+          "prompt_tokens": 122142,
+          "completion_tokens": 8633,
+          "total_tokens": 130775
+        },
+        "attempt": 1,
+        "sources": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 2.703,
+        "usage": {
+          "prompt_tokens": 130806,
+          "completion_tokens": 339,
+          "total_tokens": 131145
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 2.766,
+        "usage": {
+          "prompt_tokens": 131399,
+          "completion_tokens": 244,
+          "total_tokens": 131643
+        },
+        "attempt": 1
+      }
+    ],
+    "runs": [
+      {
+        "seconds": 359.671,
+        "duration_s": 10.515,
+        "ok": true,
+        "component": true,
+        "sha256": null,
+        "request": 17,
+        "category": "passed",
+        "entry_index": 1,
+        "source_sha256": "7450529a556bff4c602acc30a48011173a8224f250b03cfddef92d53f6e0ba93"
+      },
+      {
+        "seconds": 368.156,
+        "duration_s": 8.485,
+        "ok": false,
+        "component": true,
+        "sha256": null,
+        "request": 17,
+        "category": "sketch_solve",
+        "entry_index": 2,
+        "feedback": true,
+        "stalled": false,
+        "remaining_dof": 2,
+        "constraints": 9
+      },
+      {
+        "seconds": 375.125,
+        "duration_s": 6.969,
+        "ok": true,
+        "component": true,
+        "sha256": null,
+        "request": 17,
+        "category": "passed",
+        "entry_index": 3,
+        "source_sha256": "7450529a556bff4c602acc30a48011173a8224f250b03cfddef92d53f6e0ba93"
+      },
+      {
+        "seconds": 442.468,
+        "duration_s": 26.14,
+        "ok": true,
+        "component": true,
+        "sha256": null,
+        "request": 19,
+        "category": "passed",
+        "entry_index": 2,
+        "source_sha256": "3a94ba60a7102a2040d182a562a0bbaab62eeaa507598efb32de7a088419c1a4"
+      },
+      {
+        "seconds": 467.359,
+        "duration_s": 22.094,
+        "ok": true,
+        "component": true,
+        "sha256": null,
+        "request": 20,
+        "category": "passed",
+        "entry_index": 4,
+        "source_sha256": "3a94ba60a7102a2040d182a562a0bbaab62eeaa507598efb32de7a088419c1a4"
+      },
+      {
+        "seconds": 505.609,
+        "duration_s": 38.25,
+        "ok": true,
+        "component": false,
+        "sha256": "e3c83357ef2308175c64841f735b0ae99280f82bd034827b068e291e4b7c33ec",
+        "request": 20,
+        "category": "passed",
+        "entry_index": 5,
+        "host_pass": true,
+        "source_sha256": "3a94ba60a7102a2040d182a562a0bbaab62eeaa507598efb32de7a088419c1a4"
+      }
+    ],
+    "case": "ucp",
+    "pair": 1,
+    "host": {
+      "checks": 72,
+      "passed": 72,
+      "interference": 6,
+      "full_coverage": true,
+      "finished_at_limit": false,
+      "auto_delivered": true,
+      "has_motion": false,
+      "unverified_count": 0,
+      "rechecked_components": 0,
+      "saved_draft_files": 0
+    },
+    "auto_delivery": "1"
+  },
+  {
+    "image": "sha256:f77fed4f4d185aed1b720600152675dcf0b4ec1aefd15245d214b295b0db7250",
+    "model": "deepseek-flash",
+    "limit": 32,
+    "runtime": "3f612c0ceeb947565abe7512f958be723dc1ba1ea43912c9d7977961a5dda3e5",
+    "cache": "empty project, fresh process",
+    "execution": "docker",
+    "comparison": "auto_delivery",
+    "hints_fixed": "1",
+    "timeout_s": 240,
+    "trial": "ucp-2-1",
+    "arm": 1,
+    "rev": "3f612c0ceeb947565abe7512f958be723dc1ba1ea43912c9d7977961a5dda3e5",
+    "prompt": "从空项目用 SimpleCADAPI 做参数化装配体，实际运行整机并检查装配干涉。单位 mm。参考 SKF UCP 205 的双支点输送轴。轴沿 X，轴线 Y=0、Z=36.5。实心轴半径12.4，X 从−130到130。两座中心 X=±80，各由一件座体及一件轴套组成。每个座体将 38×140×13 的长方形底脚（按 XYZ，底面 Z=0）与沿 X 的环座并为一体，环座宽23，外半径34，内半径23，轴线同上，二者平面中点重合。底脚在局部 X=0、Y=±52.5 各开一条竖直通槽，槽沿 Y 总长18，宽14，两端半圆。各轴套沿 X 宽34，内半径12.5、外半径22.8，轴向与环座居中。共5件。各实例独立，不做螺纹、滚道、倒角、装饰或其它零件。",
+    "attempts": 18,
+    "elapsed_s": 439.219,
+    "delivered": true,
+    "verified": true,
+    "tools": [
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "list_files",
+        "completed"
+      ],
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "run_model",
+        "failed"
+      ],
+      [
+        "run_model",
+        "completed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "run_model",
+        "completed"
+      ],
+      [
+        "run_model",
+        "completed"
+      ],
+      [
+        "run_model",
+        "completed"
+      ],
+      [
+        "run_model",
+        "failed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "run_model",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "model_acceptance",
+        "completed"
+      ]
+    ],
+    "failed_runs": 1,
+    "missing_usage": 0,
+    "prompt_tokens": 1291186,
+    "completion_tokens": 86793,
+    "total_tokens": 1377979,
+    "status": "checked",
+    "step_sha256": "7415355db04e13d0e4da5fc8044ba36f02765efb0f4c6af84b94d3c21317fd2a",
+    "first_valid_s": 385.953,
+    "model_s": 338.329,
+    "cad_s": 99.279,
+    "first_whole_s": 365.625,
+    "guidance_events": 1,
+    "lookups": 17,
+    "repairs": 2,
+    "retries": 0,
+    "failure": null,
+    "requests": [
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 0.719,
+        "usage": {
+          "prompt_tokens": 5970,
+          "completion_tokens": 69,
+          "total_tokens": 6039
+        },
+        "attempt": 1,
+        "lookups": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 1.39,
+        "usage": {
+          "prompt_tokens": 14302,
+          "completion_tokens": 335,
+          "total_tokens": 14637
+        },
+        "attempt": 1,
+        "lookups": 2
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 10.891,
+        "usage": {
+          "prompt_tokens": 36563,
+          "completion_tokens": 2418,
+          "total_tokens": 38981
+        },
+        "attempt": 1,
+        "lookups": 3
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 14.75,
+        "usage": {
+          "prompt_tokens": 51844,
+          "completion_tokens": 3368,
+          "total_tokens": 55212
+        },
+        "attempt": 1,
+        "lookups": 3
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 2.5,
+        "usage": {
+          "prompt_tokens": 39994,
+          "completion_tokens": 459,
+          "total_tokens": 40453
+        },
+        "attempt": 1,
+        "lookups": 2
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 3.812,
+        "usage": {
+          "prompt_tokens": 48162,
+          "completion_tokens": 641,
+          "total_tokens": 48803
+        },
+        "attempt": 1,
+        "lookups": 2
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 62.359,
+        "usage": {
+          "prompt_tokens": 48592,
+          "completion_tokens": 16608,
+          "total_tokens": 65200
+        },
+        "attempt": 1,
+        "sources": 2
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 1.391,
+        "usage": {
+          "prompt_tokens": 50208,
+          "completion_tokens": 118,
+          "total_tokens": 50326
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 9.469,
+        "usage": {
+          "prompt_tokens": 53292,
+          "completion_tokens": 2311,
+          "total_tokens": 55603
+        },
+        "attempt": 1,
+        "sources": 1,
+        "lookups": 3
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 126.546,
+        "usage": {
+          "prompt_tokens": 60490,
+          "completion_tokens": 31860,
+          "total_tokens": 92350
+        },
+        "attempt": 1,
+        "sources": 1,
+        "lookups": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 45.0,
+        "usage": {
+          "prompt_tokens": 97908,
+          "completion_tokens": 14375,
+          "total_tokens": 112283
+        },
+        "attempt": 1,
+        "sources": 4
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 1.094,
+        "usage": {
+          "prompt_tokens": 108589,
+          "completion_tokens": 188,
+          "total_tokens": 108777
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 2.907,
+        "usage": {
+          "prompt_tokens": 104810,
+          "completion_tokens": 442,
+          "total_tokens": 105252
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 1.516,
+        "usage": {
+          "prompt_tokens": 105342,
+          "completion_tokens": 258,
+          "total_tokens": 105600
+        },
+        "attempt": 1,
+        "sources": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 0.907,
+        "usage": {
+          "prompt_tokens": 105641,
+          "completion_tokens": 124,
+          "total_tokens": 105765
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 43.578,
+        "usage": {
+          "prompt_tokens": 112795,
+          "completion_tokens": 10307,
+          "total_tokens": 123102
+        },
+        "attempt": 1,
+        "notes": 3
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 2.078,
+        "usage": {
+          "prompt_tokens": 123157,
+          "completion_tokens": 351,
+          "total_tokens": 123508
+        },
+        "attempt": 1,
+        "notes": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 7.422,
+        "usage": {
+          "prompt_tokens": 123527,
+          "completion_tokens": 2561,
+          "total_tokens": 126088
+        },
+        "attempt": 1
+      }
+    ],
+    "runs": [
+      {
+        "seconds": 116.703,
+        "duration_s": 17.812,
+        "ok": false,
+        "component": true,
+        "sha256": null,
+        "request": 8,
+        "category": "assertion",
+        "entry_index": 1
+      },
+      {
+        "seconds": 137.625,
+        "duration_s": 20.906,
+        "ok": true,
+        "component": true,
+        "sha256": null,
+        "request": 8,
+        "category": "passed",
+        "entry_index": 2,
+        "source_sha256": "29f0766a6bfd4340bb09b18ebb5e8eda9c477eac4ca197551d5efa49e76bbc25"
+      },
+      {
+        "seconds": 333.0,
+        "duration_s": 13.015,
+        "ok": true,
+        "component": true,
+        "sha256": null,
+        "request": 12,
+        "category": "passed",
+        "entry_index": 3,
+        "source_sha256": "8701c06755098365f42a095ab726cc8e4848c487798a142cce1ed10f4b351bfd"
+      },
+      {
+        "seconds": 345.203,
+        "duration_s": 12.203,
+        "ok": true,
+        "component": true,
+        "sha256": null,
+        "request": 12,
+        "category": "passed",
+        "entry_index": 1,
+        "source_sha256": "8701c06755098365f42a095ab726cc8e4848c487798a142cce1ed10f4b351bfd"
+      },
+      {
+        "seconds": 362.688,
+        "duration_s": 17.485,
+        "ok": true,
+        "component": true,
+        "sha256": null,
+        "request": 12,
+        "category": "passed",
+        "entry_index": 4,
+        "source_sha256": "8701c06755098365f42a095ab726cc8e4848c487798a142cce1ed10f4b351bfd"
+      },
+      {
+        "seconds": 365.625,
+        "duration_s": 0.015,
+        "ok": false,
+        "component": false,
+        "sha256": null,
+        "request": 13,
+        "category": "other",
+        "entry_index": 5
+      },
+      {
+        "seconds": 385.953,
+        "duration_s": 17.843,
+        "ok": true,
+        "component": false,
+        "sha256": "7415355db04e13d0e4da5fc8044ba36f02765efb0f4c6af84b94d3c21317fd2a",
+        "request": 15,
+        "category": "passed",
+        "entry_index": 5,
+        "host_pass": false,
+        "source_sha256": "29d22b39b04625e408c779b39038d2c5ecc365545eb2f6effb31ae6c12e33aa6"
+      }
+    ],
+    "case": "ucp",
+    "pair": 2,
+    "host": {
+      "checks": 77,
+      "passed": 77,
+      "interference": 30,
+      "full_coverage": false,
+      "finished_at_limit": false,
+      "auto_delivered": false,
+      "has_motion": true,
+      "unverified_count": 2,
+      "rechecked_components": 0,
+      "saved_draft_files": 0
+    },
+    "auto_delivery": "1"
+  },
+  {
+    "image": "sha256:f77fed4f4d185aed1b720600152675dcf0b4ec1aefd15245d214b295b0db7250",
+    "model": "deepseek-flash",
+    "limit": 32,
+    "runtime": "3f612c0ceeb947565abe7512f958be723dc1ba1ea43912c9d7977961a5dda3e5",
+    "cache": "empty project, fresh process",
+    "execution": "docker",
+    "comparison": "auto_delivery",
+    "hints_fixed": "1",
+    "timeout_s": 240,
+    "trial": "ucp-2-0",
+    "arm": 0,
+    "rev": "3f612c0ceeb947565abe7512f958be723dc1ba1ea43912c9d7977961a5dda3e5",
+    "prompt": "从空项目用 SimpleCADAPI 做参数化装配体，实际运行整机并检查装配干涉。单位 mm。参考 SKF UCP 205 的双支点输送轴。轴沿 X，轴线 Y=0、Z=36.5。实心轴半径12.4，X 从−130到130。两座中心 X=±80，各由一件座体及一件轴套组成。每个座体将 38×140×13 的长方形底脚（按 XYZ，底面 Z=0）与沿 X 的环座并为一体，环座宽23，外半径34，内半径23，轴线同上，二者平面中点重合。底脚在局部 X=0、Y=±52.5 各开一条竖直通槽，槽沿 Y 总长18，宽14，两端半圆。各轴套沿 X 宽34，内半径12.5、外半径22.8，轴向与环座居中。共5件。各实例独立，不做螺纹、滚道、倒角、装饰或其它零件。",
+    "attempts": 27,
+    "elapsed_s": 371.734,
+    "delivered": true,
+    "verified": true,
+    "tools": [
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "list_files",
+        "completed"
+      ],
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "read_skill",
+        "failed"
+      ],
+      [
+        "read_skill",
+        "failed"
+      ],
+      [
+        "api_reference",
+        "failed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "run_model",
+        "completed"
+      ],
+      [
+        "run_model",
+        "failed"
+      ],
+      [
+        "run_model",
+        "failed"
+      ],
+      [
+        "edit_file",
+        "failed"
+      ],
+      [
+        "edit_file",
+        "failed"
+      ],
+      [
+        "read_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "failed"
+      ],
+      [
+        "write_file",
+        "failed"
+      ],
+      [
+        "read_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "run_model",
+        "completed"
+      ],
+      [
+        "run_model",
+        "completed"
+      ],
+      [
+        "run_model",
+        "completed"
+      ],
+      [
+        "run_model",
+        "failed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "run_model",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "model_acceptance",
+        "completed"
+      ]
+    ],
+    "failed_runs": 1,
+    "missing_usage": 0,
+    "prompt_tokens": 1665213,
+    "completion_tokens": 67323,
+    "total_tokens": 1732536,
+    "status": "checked",
+    "step_sha256": "50e8b7becb15903fb131c422e55df77c7da7eb2cd43a8db85a79f47fe6ed09d1",
+    "first_valid_s": 352.39,
+    "model_s": 268.35,
+    "cad_s": 101.733,
+    "first_whole_s": 329.906,
+    "guidance_events": 1,
+    "lookups": 20,
+    "repairs": 2,
+    "retries": 0,
+    "failure": null,
+    "requests": [
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 1.0,
+        "usage": {
+          "prompt_tokens": 5970,
+          "completion_tokens": 100,
+          "total_tokens": 6070
+        },
+        "attempt": 1,
+        "lookups": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 1.813,
+        "usage": {
+          "prompt_tokens": 14345,
+          "completion_tokens": 289,
+          "total_tokens": 14634
+        },
+        "attempt": 1,
+        "lookups": 2
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 11.922,
+        "usage": {
+          "prompt_tokens": 40752,
+          "completion_tokens": 2826,
+          "total_tokens": 43578
+        },
+        "attempt": 1,
+        "lookups": 3
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 3.937,
+        "usage": {
+          "prompt_tokens": 45293,
+          "completion_tokens": 819,
+          "total_tokens": 46112
+        },
+        "attempt": 1,
+        "lookups": 2
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 1.5,
+        "usage": {
+          "prompt_tokens": 25594,
+          "completion_tokens": 236,
+          "total_tokens": 25830
+        },
+        "attempt": 1,
+        "lookups": 2
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 3.937,
+        "usage": {
+          "prompt_tokens": 38980,
+          "completion_tokens": 698,
+          "total_tokens": 39678
+        },
+        "attempt": 1,
+        "lookups": 2
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 14.891,
+        "usage": {
+          "prompt_tokens": 39637,
+          "completion_tokens": 3087,
+          "total_tokens": 42724
+        },
+        "attempt": 1,
+        "lookups": 2
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 19.766,
+        "usage": {
+          "prompt_tokens": 30371,
+          "completion_tokens": 4197,
+          "total_tokens": 34568
+        },
+        "attempt": 1,
+        "notes": 2
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 1.829,
+        "usage": {
+          "prompt_tokens": 34608,
+          "completion_tokens": 216,
+          "total_tokens": 34824
+        },
+        "attempt": 1,
+        "lookups": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 12.046,
+        "usage": {
+          "prompt_tokens": 39629,
+          "completion_tokens": 2402,
+          "total_tokens": 42031
+        },
+        "attempt": 1,
+        "lookups": 3
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 3.079,
+        "usage": {
+          "prompt_tokens": 42182,
+          "completion_tokens": 468,
+          "total_tokens": 42650
+        },
+        "attempt": 1,
+        "lookups": 2
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 75.11,
+        "usage": {
+          "prompt_tokens": 42733,
+          "completion_tokens": 17932,
+          "total_tokens": 60665
+        },
+        "attempt": 1,
+        "sources": 2
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 11.0,
+        "usage": {
+          "prompt_tokens": 60707,
+          "completion_tokens": 4310,
+          "total_tokens": 65017
+        },
+        "attempt": 1,
+        "sources": 2
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 1.266,
+        "usage": {
+          "prompt_tokens": 65056,
+          "completion_tokens": 242,
+          "total_tokens": 65298
+        },
+        "attempt": 1,
+        "sources": 2
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 14.016,
+        "usage": {
+          "prompt_tokens": 65711,
+          "completion_tokens": 3969,
+          "total_tokens": 69680
+        },
+        "attempt": 1,
+        "sources": 2
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 0.859,
+        "usage": {
+          "prompt_tokens": 69720,
+          "completion_tokens": 168,
+          "total_tokens": 69888
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 27.485,
+        "usage": {
+          "prompt_tokens": 73617,
+          "completion_tokens": 6724,
+          "total_tokens": 80341
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 0.844,
+        "usage": {
+          "prompt_tokens": 80374,
+          "completion_tokens": 111,
+          "total_tokens": 80485
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 1.265,
+        "usage": {
+          "prompt_tokens": 80512,
+          "completion_tokens": 118,
+          "total_tokens": 80630
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 16.203,
+        "usage": {
+          "prompt_tokens": 82112,
+          "completion_tokens": 5798,
+          "total_tokens": 87910
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 2.188,
+        "usage": {
+          "prompt_tokens": 87977,
+          "completion_tokens": 304,
+          "total_tokens": 88281
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 17.157,
+        "usage": {
+          "prompt_tokens": 89763,
+          "completion_tokens": 6468,
+          "total_tokens": 96231
+        },
+        "attempt": 1,
+        "sources": 2
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 2.547,
+        "usage": {
+          "prompt_tokens": 96279,
+          "completion_tokens": 492,
+          "total_tokens": 96771
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 2.641,
+        "usage": {
+          "prompt_tokens": 99083,
+          "completion_tokens": 574,
+          "total_tokens": 99657
+        },
+        "attempt": 1,
+        "sources": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 0.829,
+        "usage": {
+          "prompt_tokens": 99692,
+          "completion_tokens": 77,
+          "total_tokens": 99769
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 14.141,
+        "usage": {
+          "prompt_tokens": 105461,
+          "completion_tokens": 3557,
+          "total_tokens": 109018
+        },
+        "attempt": 1,
+        "notes": 2
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 5.079,
+        "usage": {
+          "prompt_tokens": 109055,
+          "completion_tokens": 1141,
+          "total_tokens": 110196
+        },
+        "attempt": 1
+      }
+    ],
+    "runs": [
+      {
+        "seconds": 190.875,
+        "duration_s": 11.594,
+        "ok": true,
+        "component": true,
+        "sha256": null,
+        "request": 16,
+        "category": "passed",
+        "entry_index": 1,
+        "source_sha256": "49c1daf153af83e5ab4c9d547f4effccd5380093e295018fb44ad90e1918d8a1"
+      },
+      {
+        "seconds": 199.703,
+        "duration_s": 8.828,
+        "ok": false,
+        "component": true,
+        "sha256": null,
+        "request": 16,
+        "category": "feature_output",
+        "entry_index": 2
+      },
+      {
+        "seconds": 209.89,
+        "duration_s": 10.187,
+        "ok": false,
+        "component": true,
+        "sha256": null,
+        "request": 16,
+        "category": "feature_output",
+        "entry_index": 3
+      },
+      {
+        "seconds": 289.265,
+        "duration_s": 11.515,
+        "ok": true,
+        "component": true,
+        "sha256": null,
+        "request": 23,
+        "category": "passed",
+        "entry_index": 2,
+        "source_sha256": "1e8482a5399c37bc799b5261c1c61bfbe145eb507ace86f71468b237d6f43cb4"
+      },
+      {
+        "seconds": 305.64,
+        "duration_s": 16.375,
+        "ok": true,
+        "component": true,
+        "sha256": null,
+        "request": 23,
+        "category": "passed",
+        "entry_index": 3,
+        "source_sha256": "1e8482a5399c37bc799b5261c1c61bfbe145eb507ace86f71468b237d6f43cb4"
+      },
+      {
+        "seconds": 321.968,
+        "duration_s": 16.328,
+        "ok": true,
+        "component": true,
+        "sha256": null,
+        "request": 23,
+        "category": "passed",
+        "entry_index": 4,
+        "source_sha256": "1e8482a5399c37bc799b5261c1c61bfbe145eb507ace86f71468b237d6f43cb4"
+      },
+      {
+        "seconds": 329.906,
+        "duration_s": 7.938,
+        "ok": false,
+        "component": false,
+        "sha256": null,
+        "request": 23,
+        "category": "override_group",
+        "entry_index": 5
+      },
+      {
+        "seconds": 352.39,
+        "duration_s": 18.968,
+        "ok": true,
+        "component": false,
+        "sha256": "50e8b7becb15903fb131c422e55df77c7da7eb2cd43a8db85a79f47fe6ed09d1",
+        "request": 25,
+        "category": "passed",
+        "entry_index": 5,
+        "host_pass": true,
+        "source_sha256": "b205ac1e24e8eea4c461691fe589aa08bc55b5e43c73d4579cf0146af7d05b77"
+      }
+    ],
+    "case": "ucp",
+    "pair": 2,
+    "host": {
+      "checks": 72,
+      "passed": 72,
+      "interference": 6,
+      "full_coverage": true,
+      "finished_at_limit": false,
+      "auto_delivered": false,
+      "has_motion": false,
+      "unverified_count": 0,
+      "rechecked_components": 0,
+      "saved_draft_files": 0
+    },
+    "auto_delivery": "0"
+  },
+  {
+    "image": "sha256:f77fed4f4d185aed1b720600152675dcf0b4ec1aefd15245d214b295b0db7250",
+    "model": "deepseek-flash",
+    "limit": 32,
+    "runtime": "3f612c0ceeb947565abe7512f958be723dc1ba1ea43912c9d7977961a5dda3e5",
+    "cache": "empty project, fresh process",
+    "execution": "docker",
+    "comparison": "auto_delivery",
+    "hints_fixed": "1",
+    "timeout_s": 240,
+    "trial": "ucp-3-0",
+    "arm": 0,
+    "rev": "3f612c0ceeb947565abe7512f958be723dc1ba1ea43912c9d7977961a5dda3e5",
+    "prompt": "从空项目用 SimpleCADAPI 做参数化装配体，实际运行整机并检查装配干涉。单位 mm。参考 SKF UCP 205 的双支点输送轴。轴沿 X，轴线 Y=0、Z=36.5。实心轴半径12.4，X 从−130到130。两座中心 X=±80，各由一件座体及一件轴套组成。每个座体将 38×140×13 的长方形底脚（按 XYZ，底面 Z=0）与沿 X 的环座并为一体，环座宽23，外半径34，内半径23，轴线同上，二者平面中点重合。底脚在局部 X=0、Y=±52.5 各开一条竖直通槽，槽沿 Y 总长18，宽14，两端半圆。各轴套沿 X 宽34，内半径12.5、外半径22.8，轴向与环座居中。共5件。各实例独立，不做螺纹、滚道、倒角、装饰或其它零件。",
+    "attempts": 16,
+    "elapsed_s": 307.375,
+    "delivered": true,
+    "verified": true,
+    "tools": [
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "list_files",
+        "completed"
+      ],
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "failed"
+      ],
+      [
+        "api_reference",
+        "failed"
+      ],
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "run_model",
+        "completed"
+      ],
+      [
+        "run_model",
+        "completed"
+      ],
+      [
+        "run_model",
+        "completed"
+      ],
+      [
+        "run_model",
+        "completed"
+      ],
+      [
+        "run_model",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "model_acceptance",
+        "completed"
+      ]
+    ],
+    "failed_runs": 0,
+    "missing_usage": 0,
+    "prompt_tokens": 844527,
+    "completion_tokens": 55993,
+    "total_tokens": 900520,
+    "status": "checked",
+    "step_sha256": "59f6a6ad5da3ebfe892f3e556c2a0665ab1b66e33f28a4f4af826fb9fec3f767",
+    "first_valid_s": 283.297,
+    "model_s": 226.328,
+    "cad_s": 80.126,
+    "first_whole_s": 283.297,
+    "guidance_events": 1,
+    "lookups": 23,
+    "repairs": 0,
+    "retries": 0,
+    "failure": null,
+    "requests": [
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 1.234,
+        "usage": {
+          "prompt_tokens": 5970,
+          "completion_tokens": 146,
+          "total_tokens": 6116
+        },
+        "attempt": 1,
+        "lookups": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 9.578,
+        "usage": {
+          "prompt_tokens": 14391,
+          "completion_tokens": 2315,
+          "total_tokens": 16706
+        },
+        "attempt": 1,
+        "lookups": 3
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 10.969,
+        "usage": {
+          "prompt_tokens": 38991,
+          "completion_tokens": 2264,
+          "total_tokens": 41255
+        },
+        "attempt": 1,
+        "lookups": 3
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 3.688,
+        "usage": {
+          "prompt_tokens": 58038,
+          "completion_tokens": 784,
+          "total_tokens": 58822
+        },
+        "attempt": 1,
+        "lookups": 2
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 2.343,
+        "usage": {
+          "prompt_tokens": 43271,
+          "completion_tokens": 528,
+          "total_tokens": 43799
+        },
+        "attempt": 1,
+        "lookups": 3
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 2.172,
+        "usage": {
+          "prompt_tokens": 35068,
+          "completion_tokens": 462,
+          "total_tokens": 35530
+        },
+        "attempt": 1,
+        "lookups": 4
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 21.812,
+        "usage": {
+          "prompt_tokens": 39371,
+          "completion_tokens": 4708,
+          "total_tokens": 44079
+        },
+        "attempt": 1,
+        "lookups": 2
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 21.532,
+        "usage": {
+          "prompt_tokens": 39228,
+          "completion_tokens": 4752,
+          "total_tokens": 43980
+        },
+        "attempt": 1,
+        "lookups": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 37.343,
+        "usage": {
+          "prompt_tokens": 49487,
+          "completion_tokens": 7229,
+          "total_tokens": 56716
+        },
+        "attempt": 1,
+        "lookups": 4
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 76.766,
+        "usage": {
+          "prompt_tokens": 56773,
+          "completion_tokens": 22601,
+          "total_tokens": 79374
+        },
+        "attempt": 1,
+        "notes": 2,
+        "sources": 5
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 10.703,
+        "usage": {
+          "prompt_tokens": 70660,
+          "completion_tokens": 3710,
+          "total_tokens": 74370
+        },
+        "attempt": 1,
+        "sources": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 0.891,
+        "usage": {
+          "prompt_tokens": 74391,
+          "completion_tokens": 167,
+          "total_tokens": 74558
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 1.453,
+        "usage": {
+          "prompt_tokens": 75198,
+          "completion_tokens": 130,
+          "total_tokens": 75328
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 1.89,
+        "usage": {
+          "prompt_tokens": 75823,
+          "completion_tokens": 173,
+          "total_tokens": 75996
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 18.407,
+        "usage": {
+          "prompt_tokens": 81533,
+          "completion_tokens": 4764,
+          "total_tokens": 86297
+        },
+        "attempt": 1,
+        "notes": 2
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 5.547,
+        "usage": {
+          "prompt_tokens": 86334,
+          "completion_tokens": 1260,
+          "total_tokens": 87594
+        },
+        "attempt": 1
+      }
+    ],
+    "runs": [
+      {
+        "seconds": 211.156,
+        "duration_s": 11.344,
+        "ok": true,
+        "component": true,
+        "sha256": null,
+        "request": 12,
+        "category": "passed",
+        "entry_index": 1,
+        "source_sha256": "1a266b46094a5ad5025a395a5b37f80f5c6a8c32a7405ffc2f837a59b17c8e33"
+      },
+      {
+        "seconds": 225.672,
+        "duration_s": 14.516,
+        "ok": true,
+        "component": true,
+        "sha256": null,
+        "request": 12,
+        "category": "passed",
+        "entry_index": 2,
+        "source_sha256": "1a266b46094a5ad5025a395a5b37f80f5c6a8c32a7405ffc2f837a59b17c8e33"
+      },
+      {
+        "seconds": 241.875,
+        "duration_s": 16.203,
+        "ok": true,
+        "component": true,
+        "sha256": null,
+        "request": 12,
+        "category": "passed",
+        "entry_index": 3,
+        "source_sha256": "1a266b46094a5ad5025a395a5b37f80f5c6a8c32a7405ffc2f837a59b17c8e33"
+      },
+      {
+        "seconds": 259.453,
+        "duration_s": 16.125,
+        "ok": true,
+        "component": true,
+        "sha256": null,
+        "request": 13,
+        "category": "passed",
+        "entry_index": 4,
+        "source_sha256": "1a266b46094a5ad5025a395a5b37f80f5c6a8c32a7405ffc2f837a59b17c8e33"
+      },
+      {
+        "seconds": 283.297,
+        "duration_s": 21.938,
+        "ok": true,
+        "component": false,
+        "sha256": "59f6a6ad5da3ebfe892f3e556c2a0665ab1b66e33f28a4f4af826fb9fec3f767",
+        "request": 14,
+        "category": "passed",
+        "entry_index": 5,
+        "host_pass": true,
+        "source_sha256": "1a266b46094a5ad5025a395a5b37f80f5c6a8c32a7405ffc2f837a59b17c8e33"
+      }
+    ],
+    "case": "ucp",
+    "pair": 3,
+    "host": {
+      "checks": 72,
+      "passed": 72,
+      "interference": 6,
+      "full_coverage": true,
+      "finished_at_limit": false,
+      "auto_delivered": false,
+      "has_motion": false,
+      "unverified_count": 0,
+      "rechecked_components": 0,
+      "saved_draft_files": 0
+    },
+    "auto_delivery": "0"
+  },
+  {
+    "image": "sha256:f77fed4f4d185aed1b720600152675dcf0b4ec1aefd15245d214b295b0db7250",
+    "model": "deepseek-flash",
+    "limit": 32,
+    "runtime": "3f612c0ceeb947565abe7512f958be723dc1ba1ea43912c9d7977961a5dda3e5",
+    "cache": "empty project, fresh process",
+    "execution": "docker",
+    "comparison": "auto_delivery",
+    "hints_fixed": "1",
+    "timeout_s": 240,
+    "trial": "ucp-3-1",
+    "arm": 1,
+    "rev": "3f612c0ceeb947565abe7512f958be723dc1ba1ea43912c9d7977961a5dda3e5",
+    "prompt": "从空项目用 SimpleCADAPI 做参数化装配体，实际运行整机并检查装配干涉。单位 mm。参考 SKF UCP 205 的双支点输送轴。轴沿 X，轴线 Y=0、Z=36.5。实心轴半径12.4，X 从−130到130。两座中心 X=±80，各由一件座体及一件轴套组成。每个座体将 38×140×13 的长方形底脚（按 XYZ，底面 Z=0）与沿 X 的环座并为一体，环座宽23，外半径34，内半径23，轴线同上，二者平面中点重合。底脚在局部 X=0、Y=±52.5 各开一条竖直通槽，槽沿 Y 总长18，宽14，两端半圆。各轴套沿 X 宽34，内半径12.5、外半径22.8，轴向与环座居中。共5件。各实例独立，不做螺纹、滚道、倒角、装饰或其它零件。",
+    "attempts": 15,
+    "elapsed_s": 298.047,
+    "delivered": true,
+    "verified": true,
+    "tools": [
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "list_files",
+        "completed"
+      ],
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "read_skill",
+        "failed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "run_model",
+        "completed"
+      ],
+      [
+        "run_model",
+        "completed"
+      ],
+      [
+        "run_model",
+        "completed"
+      ],
+      [
+        "run_model",
+        "completed"
+      ],
+      [
+        "run_model",
+        "completed"
+      ],
+      [
+        "model_acceptance",
+        "completed"
+      ]
+    ],
+    "failed_runs": 0,
+    "missing_usage": 0,
+    "prompt_tokens": 782608,
+    "completion_tokens": 55394,
+    "total_tokens": 838002,
+    "status": "checked",
+    "step_sha256": "b07dccf37bdf7d3737355054e9c4c6932789d777b49b40d4e269e21c80a6ffd7",
+    "first_valid_s": 297.969,
+    "model_s": 212.11,
+    "cad_s": 84.985,
+    "first_whole_s": 297.969,
+    "guidance_events": 1,
+    "lookups": 16,
+    "repairs": 0,
+    "retries": 0,
+    "failure": null,
+    "requests": [
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 0.75,
+        "usage": {
+          "prompt_tokens": 5970,
+          "completion_tokens": 97,
+          "total_tokens": 6067
+        },
+        "attempt": 1,
+        "lookups": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 2.141,
+        "usage": {
+          "prompt_tokens": 14342,
+          "completion_tokens": 486,
+          "total_tokens": 14828
+        },
+        "attempt": 1,
+        "lookups": 2
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 8.359,
+        "usage": {
+          "prompt_tokens": 36677,
+          "completion_tokens": 2019,
+          "total_tokens": 38696
+        },
+        "attempt": 1,
+        "lookups": 3
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 7.219,
+        "usage": {
+          "prompt_tokens": 53162,
+          "completion_tokens": 1681,
+          "total_tokens": 54843
+        },
+        "attempt": 1,
+        "lookups": 2
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 2.281,
+        "usage": {
+          "prompt_tokens": 39140,
+          "completion_tokens": 400,
+          "total_tokens": 39540
+        },
+        "attempt": 1,
+        "lookups": 2
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 19.844,
+        "usage": {
+          "prompt_tokens": 35920,
+          "completion_tokens": 4518,
+          "total_tokens": 40438
+        },
+        "attempt": 1,
+        "lookups": 2
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 22.688,
+        "usage": {
+          "prompt_tokens": 49598,
+          "completion_tokens": 5113,
+          "total_tokens": 54711
+        },
+        "attempt": 1,
+        "lookups": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 2.157,
+        "usage": {
+          "prompt_tokens": 46134,
+          "completion_tokens": 367,
+          "total_tokens": 46501
+        },
+        "attempt": 1,
+        "lookups": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 44.14,
+        "usage": {
+          "prompt_tokens": 38884,
+          "completion_tokens": 10585,
+          "total_tokens": 49469
+        },
+        "attempt": 1,
+        "lookups": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 12.813,
+        "usage": {
+          "prompt_tokens": 60423,
+          "completion_tokens": 2605,
+          "total_tokens": 63028
+        },
+        "attempt": 1,
+        "lookups": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 70.875,
+        "usage": {
+          "prompt_tokens": 67229,
+          "completion_tokens": 23430,
+          "total_tokens": 90659
+        },
+        "attempt": 1,
+        "notes": 2,
+        "sources": 5
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 12.687,
+        "usage": {
+          "prompt_tokens": 80355,
+          "completion_tokens": 3615,
+          "total_tokens": 83970
+        },
+        "attempt": 1,
+        "sources": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 2.203,
+        "usage": {
+          "prompt_tokens": 83993,
+          "completion_tokens": 178,
+          "total_tokens": 84171
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 2.187,
+        "usage": {
+          "prompt_tokens": 85017,
+          "completion_tokens": 173,
+          "total_tokens": 85190
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 1.766,
+        "usage": {
+          "prompt_tokens": 85764,
+          "completion_tokens": 127,
+          "total_tokens": 85891
+        },
+        "attempt": 1
+      }
+    ],
+    "runs": [
+      {
+        "seconds": 225.656,
+        "duration_s": 16.641,
+        "ok": true,
+        "component": true,
+        "sha256": null,
+        "request": 13,
+        "category": "passed",
+        "entry_index": 1,
+        "source_sha256": "f21ffb9a7ad66175c2948aebcf957892371aa6134ea9409488cdcbf9ecc16c86"
+      },
+      {
+        "seconds": 241.844,
+        "duration_s": 16.188,
+        "ok": true,
+        "component": true,
+        "sha256": null,
+        "request": 13,
+        "category": "passed",
+        "entry_index": 2,
+        "source_sha256": "f21ffb9a7ad66175c2948aebcf957892371aa6134ea9409488cdcbf9ecc16c86"
+      },
+      {
+        "seconds": 255.969,
+        "duration_s": 14.125,
+        "ok": true,
+        "component": true,
+        "sha256": null,
+        "request": 13,
+        "category": "passed",
+        "entry_index": 3,
+        "source_sha256": "f21ffb9a7ad66175c2948aebcf957892371aa6134ea9409488cdcbf9ecc16c86"
+      },
+      {
+        "seconds": 276.812,
+        "duration_s": 18.656,
+        "ok": true,
+        "component": true,
+        "sha256": null,
+        "request": 14,
+        "category": "passed",
+        "entry_index": 4,
+        "source_sha256": "f21ffb9a7ad66175c2948aebcf957892371aa6134ea9409488cdcbf9ecc16c86"
+      },
+      {
+        "seconds": 297.969,
+        "duration_s": 19.375,
+        "ok": true,
+        "component": false,
+        "sha256": "b07dccf37bdf7d3737355054e9c4c6932789d777b49b40d4e269e21c80a6ffd7",
+        "request": 15,
+        "category": "passed",
+        "entry_index": 5,
+        "host_pass": true,
+        "source_sha256": "f21ffb9a7ad66175c2948aebcf957892371aa6134ea9409488cdcbf9ecc16c86"
+      }
+    ],
+    "case": "ucp",
+    "pair": 3,
+    "host": {
+      "checks": 72,
+      "passed": 72,
+      "interference": 6,
+      "full_coverage": true,
+      "finished_at_limit": false,
+      "auto_delivered": true,
+      "has_motion": false,
+      "unverified_count": 0,
+      "rechecked_components": 0,
+      "saved_draft_files": 0
+    },
+    "auto_delivery": "1"
+  }
+]

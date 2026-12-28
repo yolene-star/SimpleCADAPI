@@ -82,6 +82,7 @@ def run_category(result):
         ("must be a ConnectorRef", "connector_type"),
         ("_rsketch(): incompatible function arguments", "sketch_arguments"),
         ("Operation: sketch_solve", "sketch_solve"),
+        ("ProductSceneError: entity feature output does not resolve", "feature_output"),
         ("The cut tool solid does not intersect", "nonintersecting_cut"),
         ("unreachable from any grounded component", "ungrounded"),
         ("Operation: solve_assembly_constraints", "assembly_solve"),
@@ -249,6 +250,7 @@ def snapshot(raw, name, target, settings):
     requests = [read(p) for p in sorted((result / "requests").glob("attempt-*.json"))]
     provider = match_attempts(events, requests, settings["model"])
     runs = []
+    entries = {}
     request = 0
     for event in events:
         if event["event"] == "provider":
@@ -269,6 +271,13 @@ def snapshot(raw, name, target, settings):
         )
         if not plate:
             runs[-1].update(request=request, category=run_category(resp))
+            if delivery:
+                # Compare retests within a trial without publishing notebook paths.
+                path = event["arguments"].get("path")
+                if isinstance(path, str) and path:
+                    runs[-1]["entry_index"] = entries.setdefault(
+                        path.replace("\\", "/"), len(entries) + 1
+                    )
             if delivery and runs[-1]["ok"] and not runs[-1]["component"]:
                 report = resp["report"]
                 checks = report.get("checks", [])
@@ -426,6 +435,11 @@ def snapshot(raw, name, target, settings):
             raise ValueError("Delivery result and trace disagree")
         row["auto_delivery"] = meta["auto_delivery"]
         row["host"]["auto_delivered"] = actual
+        motion = ev.get("placement", {}).get("has_motion")
+        if type(motion) is bool:
+            row["host"]["has_motion"] = motion
+        if "coverage" in ev:
+            row["host"]["unverified_count"] = len(ev["coverage"].get("unverified", []))
         row["host"]["rechecked_components"] = len(ev.get("rechecked_components", []))
         row["host"]["saved_draft_files"] = sum(
             e["files"]

@@ -22,6 +22,7 @@ $env:PYTHONPATH = (Resolve-Path src).Path
 .venv/Scripts/python.exe -m tools.review_cad_pairs --batch ucp --preflight
 .venv/Scripts/python.exe -m tools.review_cad_pairs --batch ucp --recovery
 .venv/Scripts/python.exe -m tools.review_cad_pairs --batch ucp --auto-delivery
+.venv/Scripts/python.exe -m tools.review_cad_pairs --batch ucp --dest docs/evidence/infra/stream-retest
 .venv/Scripts/python.exe -m tools.review_cad_pairs --batch plate --rebuild
 ~~~
 
@@ -90,6 +91,8 @@ Windows 11、Python 3.12.13、SimpleCADAPI 2.3.0.post1、marimo 0.25.2。模型�
 
 **[流式中断与恢复](../evidence/infra/auto-delivery/stream-recovery.md)。** 同会话发送“继续”可恢复本次中断前的原要求、草稿或已验证整机，重新验收后再交付。模拟中断后的断网 Docker 测试通过 72 项检查及五实体独立比对，未计作新增付费样本。
 
+**[流式修复后付费复测](../evidence/infra/stream-retest/README.md)。** 三对输送轴在首次会话轮次全部交付，六份 STEP 通过独立验收。111 次请求共 7,151,257 Token，平均每项 365.57 秒。本轮没有中断，尚无付费恢复样本。自动收尾组在合格后少用 33.18% Token，但合格前开销更大，全程合计多用 9.52% Token，交付耗时增加 30.78%。
+
 **同文换图。** [最新付费复测](../evidence/image-pair/retest/README.md)在两份独立空项目中输入相同的 100×60×5 mm 板材要求。本地从自制 PNG 提取孔数、孔位和直径，原图留在本机。deepseek-flash 收到测量值、参数化示例及工具反馈。两孔板首次整件运行通过，四孔板由模型自行修正底面中心后通过。共 29 次请求、897,478 Token，交付 2/2。两份 STEP 与按图片独立构造的目标双向差体积均为 0 mm³。[首批付费失败](../evidence/image-pair/live/README.md)和[固定调用演示](../evidence/image-pair/README.md)分开记录。
 
 ## 5　提交与复核
@@ -124,6 +127,7 @@ $env:PYTHONPATH = "src;test;."
 .venv/Scripts/python.exe -m tools.review_cad_pairs --batch ucp --preflight
 .venv/Scripts/python.exe -m tools.review_cad_pairs --batch ucp --recovery
 .venv/Scripts/python.exe -m tools.review_cad_pairs --batch ucp --auto-delivery
+.venv/Scripts/python.exe -m tools.review_cad_pairs --batch ucp --dest docs/evidence/infra/stream-retest
 .venv/Scripts/python.exe -m tools.review_cad_pairs --batch plate --rebuild
 .venv/Scripts/python.exe -m pytest -q test/test_course_package.py test/test_course_cases.py test/test_linkage_chat.py test/test_compare_infra.py test/test_image_requirements.py test/test_cad_pairs.py
 .\tools\sca-local.ps1 edit examples\flange_plate --no-browser

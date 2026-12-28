@@ -168,6 +168,8 @@ def check_files(files):
         "docs/evidence/infra/auto-delivery/README.md",
         "docs/evidence/infra/auto-delivery/trials.json",
         "docs/evidence/infra/auto-delivery/stream-recovery.md",
+        "docs/evidence/infra/stream-retest/README.md",
+        "docs/evidence/infra/stream-retest/trials.json",
         "docs/evidence/image-pair/live/trials.json",
         "docs/evidence/image-pair/retest/trials.json",
         "docs/evidence/image-pair/retest/README.md",
@@ -203,6 +205,7 @@ def check_files(files):
     check_deliveries(files, "docs/evidence/infra/preflight", ("ucp",))
     check_deliveries(files, "docs/evidence/infra/recovery", ("ucp",))
     check_deliveries(files, "docs/evidence/infra/auto-delivery", ("ucp",))
+    check_deliveries(files, "docs/evidence/infra/stream-retest", ("ucp",))
     check_deliveries(files, "docs/evidence/image-pair/live", ())
     check_deliveries(files, "docs/evidence/image-pair/retest", ())
     cases = json.loads(files["docs/evidence/cases.json"])
