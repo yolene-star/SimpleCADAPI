@@ -83,6 +83,25 @@
 .studio-tabs [aria-selected=true] svg { color:var(--name); }
 .studio-model-bar { display:flex; align-items:center; height:46px; padding:0 12px; gap:7px; font-size:13px; }
 .studio-model-bar > button { padding-inline:5px; }
+.studio-model-bar [data-testid=model-export][aria-expanded=true] { color:var(--name); background:var(--muted); }
+.studio-export {
+  position:absolute; top:46px; right:10px; z-index:35; padding:6px;
+  width:min(264px,100% - 20px); max-height:calc(100% - 56px); overflow:auto;
+  background:var(--popover); color:var(--popover-foreground);
+}
+.studio-export button {
+  display:flex; align-items:center; gap:10px; width:100%; text-align:left;
+  padding:8px; border-radius:8px; cursor:pointer;
+}
+.studio-export button:hover, .studio-export button:focus-visible { background:var(--muted); }
+.studio-export button:focus-visible { outline:2px solid var(--name); outline-offset:-2px; }
+.studio-export button[aria-disabled=true] { cursor:wait; opacity:.7; }
+.studio-export small { display:block; color:var(--muted-foreground); font-size:12px; }
+.studio-export p { margin:4px 8px; font-size:12px; overflow-wrap:anywhere; }
+@container (width < 470px) {
+  .studio-model-bar { gap:3px; padding-inline:7px; }
+  .studio-model-bar > button[data-testid] span { display:none; }
+}
 .studio-page { display:flex; flex-direction:column; position:absolute; inset:0; overflow:hidden; }
 .studio-page[inert] { visibility:hidden; pointer-events:none; }
 .studio [data-testid=cad-work-area] { container-type:inline-size; }

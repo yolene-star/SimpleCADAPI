@@ -1,4 +1,5 @@
 import { ModelParameters } from "@/components/ModelParameters";
+import { ModelExport } from "@/components/ModelExport";
 import { prefix } from "@/lib/project";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -101,6 +102,7 @@ export function App() {
   // Whether a model of the open notebook is on screen (it may be the last run's,
   // restored while the kernel boots): then nothing is being waited for.
   const hasModel = useRef(false);
+  const [exportRevision, setExportRevision] = useState<number | null>(null);
   const socketRef = useRef<EnvelopeSocket | null>(null);
   const [codeOpen, setCodeOpen] = useState(false);
   // Opening the tool palette never changes the editor layout or reloads the snapshot.
@@ -288,7 +290,7 @@ export function App() {
   // The parts of the preview on screen, by key: a frame leaves out the ones a page has (see lib/preview.ts).
   const partCache = useRef<Map<string, PreviewPart>>(new Map());
 
-  const loadPreviewBytes = useCallback(async (buffer: ArrayBuffer, name: string | null) => {
+  const loadPreviewBytes = useCallback((buffer: ArrayBuffer, name: string | null, revision: number | null) => {
     const view = viewRef.current;
     if (!view) return;
     try {
@@ -313,6 +315,7 @@ export function App() {
       }
       setSceneVersion((version) => version + 1);
       const solids = preview.nodes.length - preview.nodes.filter((node) => isSurfaceNode(node.nodeId)).length;
+      setExportRevision(solids > 0 ? revision : null);
       log.push(
         "ok",
         solids === 0
@@ -358,6 +361,7 @@ export function App() {
     // the kernel takes a few seconds to boot and publish the new one.
     socket.on("opening", (envelope) => {
       hasModel.current = false;
+      setExportRevision(null);
       viewRef.current?.clearScene();
       framedNotebook.current = null;
       setCells([]);
@@ -470,12 +474,15 @@ export function App() {
       // The kernel published the model that is already on screen: nothing to
       // reload.  (A page that has none yet, a refresh replaying this envelope, needs it.)
       if (envelope["unchanged"] && shown) {
+        setExportRevision(previous => previous !== null && typeof revision === "number" ? revision : null);
         log.modelShown();
         return;
       }
       // The model came with the event (one binary frame); a bare envelope without it is only a notice.
       const bytes = envelope["bytes"];
-      if (bytes instanceof ArrayBuffer) void loadPreviewBytes(bytes, (envelope["name"] as string) ?? null);
+      setExportRevision(null);
+      if (bytes instanceof ArrayBuffer) loadPreviewBytes(bytes, (envelope["name"] as string) ?? null,
+        typeof revision === "number" ? revision : null);
       log.modelShown();
     });
 
@@ -1735,6 +1742,8 @@ export function App() {
     openNotebook(path: string) { if (path !== currentPath) handleOpen(path); setLeftTab("notebook"); },
     openModule(path: string) { socketRef.current?.send({ type: "module.open", path }); },
   };
+  // Remount the export control to cancel downloads when the preview stops being current.
+  const downloadable = files.locked || partial || codeOpen ? null : exportRevision;
   return (
     <HistoryDrag.Provider value={reportDrag}>
     <WorkspaceShell annotationTarget={annotation.target} exitReview={exitReview} revision={historyRevision} files={files} code={codeOpen} setCode={setCodeOpen}
@@ -1791,6 +1800,7 @@ export function App() {
               {annotation.button}
               <Button variant="ghost" size="sm" disabled={!notebook} aria-expanded={parametersOpen} aria-label={t("Model parameters")}
                 onClick={() => {setParametersOpen(!parametersOpen);}}>{t("Parameters")}</Button>
+              <ModelExport key={JSON.stringify([currentPath, downloadable])} notebook={currentPath} revision={downloadable} />
               <HistoryTools toolsOpen={toolsOpen} onHistory={exitReview} onReview={() => {
                 if (!notebook) return;
                 if (!review) setReview({ name: notebook, view: viewRef });
