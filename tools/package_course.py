@@ -144,6 +144,8 @@ def check_files(files):
         "tools/review_cad_pairs.py",
         "docs/evidence/infra/retest/trials.json",
         "docs/evidence/image-pair/live/trials.json",
+        "docs/evidence/image-pair/retest/trials.json",
+        "docs/evidence/image-pair/retest/README.md",
         "docs/evidence/image-pair/live/README.md",
         "docs/evidence/infra/retest/README.md",
         "docs/evidence/image-pair/guided/results.json",
@@ -174,6 +176,7 @@ def check_files(files):
     check_deliveries(files, "docs/evidence/infra", ("hsr", "ucp"))
     check_deliveries(files, "docs/evidence/infra/retest", ("ucp",))
     check_deliveries(files, "docs/evidence/image-pair/live", ())
+    check_deliveries(files, "docs/evidence/image-pair/retest", ())
     cases = json.loads(files["docs/evidence/cases.json"])
     if set(cases) != {"flange", "linkage", "hsr"}:
         raise ValueError("Missing example")

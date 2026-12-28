@@ -207,3 +207,44 @@ def test_concurrent_batch_prompts_once_without_persisting_key(tmp_path, monkeypa
     assert len(jobs) == 2 and all(job.stdin.closed for job in jobs)
     prompt.assert_called_once()
     assert b"unit-test-fixture" not in (output / "controls.json").read_bytes()
+
+
+def test_paid_plates_and_repair_are_distinct_from_scripted_samples():
+    from simplecadapi.editor.image_plate import example
+    from tools.review_cad_pairs import (
+        PLATE_RETEST,
+        PLATES,
+        check_plates,
+        plate_comparison,
+        read,
+    )
+
+    before = read(PLATES / "trials.json")
+    after = read(PLATE_RETEST / "trials.json")
+    check_plates(after, PLATE_RETEST)
+    change = plate_comparison(before, after)
+    assert [change[k]["verified"] for k in ("before", "after")] == [0, 2]
+    assert change["after"]["attempts"] == 29
+    assert change["after"]["total_tokens"] == 897478
+    assert all(r["plate_guidance_events"] == 1 for r in after)
+    a, b = after
+    for row in after:
+        path = PLATE_RETEST / row["trial"] / row["entry"]
+        assert path.read_text("utf8") != example(row["detection"]["plate"])
+    assert a["first_whole_s"] == a["first_valid_s"]
+    assert b["first_whole_s"] < b["first_valid_s"]
+    assert any(
+        r["tool"] == "edit_file" and r["scope"] == "source" for r in b["actions"]
+    )
+    with pytest.raises(ValueError, match="condition"):
+        plate_comparison(before, [dict(a, detection=b["detection"]), b])
+
+
+def test_plate_drawing_reference_detects_wrong_position_even_at_same_volume():
+    from tools.review_cad_pairs import PLATE_RETEST, compare_drawing, read
+
+    row = read(PLATE_RETEST / "trials.json")[0]
+    spec = row["detection"]["plate"]
+    spec["centers"][0][0] += 2
+    with pytest.raises(ValueError, match="differs from drawing"):
+        compare_drawing(PLATE_RETEST / "plate-A.step", spec)

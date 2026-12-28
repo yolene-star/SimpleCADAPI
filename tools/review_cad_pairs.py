@@ -12,6 +12,7 @@ from tools.compare_infra import summarize, validate_trial, verify_geometry
 EVIDENCE = Path(__file__).resolve().parents[1] / "docs/evidence"
 UCP = EVIDENCE / "infra/retest"
 PLATES = EVIDENCE / "image-pair/live"
+PLATE_RETEST = EVIDENCE / "image-pair/retest"
 
 
 def read(path):
@@ -169,6 +170,10 @@ def snapshot(raw, name, target, settings):
         row.update(
             detection=detection,
             actions=plate_actions(events),
+            plate_guidance_events=sum(
+                e.get("name") == "read_skill" and "plate_guidance" in e["result"]
+                for e in events
+            ),
             checks=ev.get("checks", []),
             dimensions=r.get("dimensions"),
             holes=r.get("holes"),
@@ -254,6 +259,32 @@ def _rebuild(folder, row, spec, reference):
         print(row["trial"], "rebuilt difference mm³", compare_all(reference, path, 1))
 
 
+def compare_drawing(step, spec):
+    """Build a reference from fresh PNG measurements. The user did not fix the Z datum."""
+    import math
+
+    import simplecadapi as scad
+    from simplecadapi.versioning.geometry import _native, _solids, _volume
+    from tools.check_submission import compare
+
+    (actual,) = _solids(_native.import_step(step, require_valid=True)._native_wrapped)
+    z = actual._bounds()[2]
+    blank = scad.make_box_rsolid(
+        spec["length"], spec["width"], spec["thickness"], bottom_face_center=(0, 0, z)
+    )
+    holes = [
+        scad.make_cylinder_rsolid(
+            spec["hole"] / 2, spec["thickness"] + 2, bottom_face_center=(x, y, z - 1)
+        )
+        for x, y in spec["centers"]
+    ]
+    expected = scad.cut_rsolid(blank, holes)
+    delta = compare(actual, expected) + compare(expected, actual)
+    if not math.isfinite(delta) or delta > 0.001:
+        raise ValueError(f"Plate differs from drawing by {delta} mm³")
+    return {"base_z": z, "volume": round(_volume(actual), 6), "difference_mm3": delta}
+
+
 def check_plates(rows, folder=PLATES, *, rebuild=False):
     """Re-read the PNG itself and the final STEP without consulting the model."""
     import base64
@@ -314,7 +345,7 @@ def check_plates(rows, folder=PLATES, *, rebuild=False):
             for a, b in zip(as_built, stored, strict=True)
         ):
             raise ValueError("Logged dimensions differ from STEP")
-        print(name, dims, holes, flush=True)
+        print(name, dims, holes, compare_drawing(step, spec), flush=True)
         if rebuild:
             _rebuild(folder, row, spec, step)
 
@@ -366,6 +397,44 @@ def check_examples(rows, *, rebuild=False):
                 _rebuild(Path(temp), model, spec, step)
 
 
+def plate_comparison(before, after):
+    """Compare delivered status and costs without treating a timeout as a valid time."""
+    for old, new in zip(before, after, strict=True):
+        for key in (
+            "trial",
+            "model",
+            "prompt",
+            "detection",
+            "limit",
+            "cache",
+            "execution",
+            "image",
+            "arm",
+        ):
+            if old[key] != new[key]:
+                raise ValueError("Changed plate condition: " + key)
+
+    def totals(rows):
+        for row in rows:
+            validate_receipt(row)
+        return {
+            key: round(sum(r[key] for r in rows), 3)
+            for key in (
+                "verified",
+                "attempts",
+                "retries",
+                "missing_usage",
+                "prompt_tokens",
+                "completion_tokens",
+                "total_tokens",
+                "lookups",
+                "elapsed_s",
+            )
+        }
+
+    return {"before": totals(before), "after": totals(after)}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--batch", choices=["ucp", "plate"], required=True)
@@ -398,6 +467,10 @@ def main():
         check_plates(rows, folder, rebuild=args.rebuild)
         if not args.export_from and folder == PLATES:
             check_examples(rows, rebuild=args.rebuild)
+            latest = read(PLATE_RETEST / "trials.json")
+            check_plates(latest, PLATE_RETEST, rebuild=args.rebuild)
+            print(json.dumps(plate_comparison(rows, latest), indent=2))
+            rows = latest
     print("paid verified", sum(row["verified"] for row in rows), "/", len(rows))
 
 
