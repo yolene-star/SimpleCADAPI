@@ -5,6 +5,8 @@ from __future__ import annotations
 import math
 from itertools import product
 
+from . import local_features
+
 _AXES = "xyz"
 
 
@@ -80,18 +82,55 @@ def _cylinder_checks(group, body, emit):
             emit("pitch_error", abs(gap - pitch) * group["pcd"] / 2, 0)
 
 
+def measured_fit(shaft_d, bore_d, shaft_xy, bore_xy):
+    return (bore_d - shaft_d) / 2, math.dist(shaft_xy, bore_xy)
+
+
+def check_fit(bodies, fit, check):
+    # A simple sleeve has one complete inner wall; its mating shaft is a
+    # different occurrence with one complete outer cylindrical wall.
+    surfaces = [(k, axis, xy, d, lo, hi, inside)
+                for k, body in bodies.items()
+                for axis, xy, d, lo, hi, fraction, inside in local_features.walls(body)
+                if math.isclose(fraction, 1, abs_tol=1e-6)]
+    bores = [s for s in surfaces if s[-1]]
+    if len(bores) != 1:
+        check("fit.bore_count", len(bores), 1, tolerance=0)
+        return
+    sleeve, axis, center, bore, lo, hi, _ = bores[0]
+    shafts = [s for s in surfaces if s[0] != sleeve and not s[-1]]
+    if len(shafts) != 1 or shafts[0][1] != axis:
+        check("fit.axis", None, 0, reason="Cannot resolve one parallel shaft and bore")
+        return
+    shaft, _, point, d, a, b, _ = shafts[0]
+    gap, offset = measured_fit(d, bore, point, center)
+    target = (fit["bore"] - fit["shaft"]) / 2
+    detail = dict(nodes=[shaft, sleeve], axis="xyz"[axis])
+    check("fit.shaft", d, fit["shaft"], **detail)
+    check("fit.bore", bore, fit["bore"], **detail)
+    check("fit.radial_gap", gap, target, **detail)
+    check("fit.axis_offset", offset, 0, **detail)
+    check("fit.positive_clearance", int(gap > offset), 1, tolerance=0, **detail)
+    check("fit.engaged", int(min(b, hi) > max(a, lo)), 1, tolerance=0, **detail)
+    for key, value in (("shaft_length", b-a), ("sleeve_length", hi-lo)):
+        if key in fit:
+            check("fit." + key, value, fit[key], **detail)
+
+
 def measure_assembly(scene, spec, check):
     """Assign each requested occurrence at most once using its dimensions and centre."""
     from simplecadapi.versioning.geometry import _world_body
 
     if "instances" in spec:
         check("instances", len(scene.nodes), spec["instances"], 0)
-    if not spec["groups"]:
+    if not spec["groups"] and "fit" not in spec:
         return
     bodies = {
         n.node_id: _world_body(scene.solids[n.part_key], n.placement)
         for n in scene.nodes
     }
+    if "fit" in spec:
+        check_fit(bodies, spec["fit"], check)
     remaining = {key: body._bounds() for key, body in bodies.items()}
     for group in spec["groups"]:
         role = group["role"]
@@ -149,6 +188,12 @@ def measure_assembly(scene, spec, check):
                 emit(f"center_{axis}", _center(bounds, axis), value)
             if group.keys() & {"bore", "diameter", "holes", "pcd"}:
                 _cylinder_checks(group, bodies[key], emit)
+            if "counter" in group:
+                local_features.counterbores(bodies[key], group["counter"], emit, group.get("holes"))
+            if "slot" in group:
+                local_features.slots(bodies[key], group["slot"], emit)
+            if "groove" in group:
+                local_features.groove(bodies[key], group["groove"], emit)
         for axis, values in centers.items():
             if len(values) == 2 and len(matched) == 2:
                 actual = abs(_center(matched[0], axis) - _center(matched[1], axis))

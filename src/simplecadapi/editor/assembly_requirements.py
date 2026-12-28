@@ -107,6 +107,25 @@ def _rectangles(text, unit):
         if holes:
             group["holes"] = int(holes[1])
             group["through"] = True
+        if role == "rail":
+            counter = re.search(r"顶面沉孔([^。；;]+)", text)
+            if counter:
+                clause = counter[1]
+                diameter = _number(clause, "直径|ø|φ", unit)
+                radius = _number(clause, "半径", unit)
+                depth = _number(clause, "深", unit)
+                if depth and (radius or diameter):
+                    group["counter"] = dict(diameter=diameter or 2 * radius, depth=depth, top=True)
+                    pattern = re.search(r"从\s*x\s*=\s*(-?\d+(?:\.\d+)?)\s*到\s*(\d+(?:\.\d+)?)\s*每\s*(\d+(?:\.\d+)?)", text)
+                    if pattern:
+                        start, end, pitch = [float(v) * _UNIT[unit] for v in pattern.groups()]
+                        if all(map(math.isfinite, (start, end, pitch))) and pitch > 0 and 0 <= (end-start)/pitch <= 256:
+                            group["counter"]["xs"] = [start+i*pitch for i in range(1+round((end-start)/pitch))]
+        if role == "slider" and "沿 x 贯通全长的居中直槽" in clause:
+            width = _number(clause, "槽宽", unit)
+            depth = _number(clause, "深", unit)
+            if width and depth:
+                group["groove"] = dict(width=width, depth=depth)
         yield group
 
 
@@ -125,6 +144,16 @@ def _seat_and_sleeve(text, unit):
             group["hint"] = {
                 a: float(v) * _UNIT[unit] for a, v in zip("xy", foot.groups())
             }
+        slots = re.search(r"底脚在局部([^。；;]+通槽[^。；;]+)", text)
+        if slots:
+            clause = slots[1]
+            axis = re.search(r"槽沿\s*([xy])", clause)
+            centers = _symmetric(clause, unit)
+            length, width = (_number(clause, label, unit) for label in ("总长", "宽"))
+            x = _number(clause, "x", unit)
+            if axis and centers.get("y") and length and width and x is not None:
+                group["slot"] = dict(axis=axis[1], ys=centers["y"], x=x,
+                                     length=length, width=width)
         yield group
 
     sleeve = re.search(
@@ -188,6 +217,12 @@ def _bolt_circle(text, unit, labels):
             bore = _number(text, "轴孔半径", unit)
             if bore:
                 group["bore"] = 2 * bore
+        step = re.search(r"大孔半径([^。；;]+)由盘底向上沉入([^。；;]+)", text)
+        if step:
+            radius = _number(text, "大孔半径", unit)
+            depth = _number(text, "盘底向上沉入", unit)
+            if radius and depth:
+                group["counter"] = dict(diameter=radius * 2, depth=depth, top=False)
         if group.get("pcd") or group["dimensions"]:
             yield group
 
@@ -224,7 +259,8 @@ def assembly_targets(prompt, labelled):
             "轴线",
             "贴合",
         ):
-            if name in text:
+            covered = {"沉孔": "counter", "直槽": "groove", "通槽": "slot"}.get(name)
+            if name in text and not any(covered in g for g in groups):
                 missing.append(name)
         missing.append("未列入实测的其余尺寸和装配关系")
     spec["unverified"] = missing
