@@ -134,6 +134,7 @@ class DirectChat:
     def __init__(self, root, base, model, key):
         self.root = root
         self.on_model = None
+        self.remaining_attempts = None  # Optional read-only balance supplied by the runner.
         self.base = endpoint(base)
         self.model = model
         self._key = key
@@ -149,7 +150,9 @@ class DirectChat:
             )
 
     def for_workspace(self, root):
-        return DirectChat(root, self.base, self.model, self._key)
+        client = DirectChat(root, self.base, self.model, self._key)
+        client.remaining_attempts = self.remaining_attempts
+        return client
 
     def _agent_request(self, payload):
         req = Request(self.base + "/chat/completions", data=json.dumps(payload).encode(), headers={

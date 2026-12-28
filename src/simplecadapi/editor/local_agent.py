@@ -446,7 +446,7 @@ class ModelOutcome:
             and report.get("coverage", {}).get("status", "full") == "full"
         )
 
-    def finish(self, tools, reply, *, limit=False):
+    def finish(self, tools, reply, *, limit=False, rounds=MAX_ROUNDS):
         good = self.last_good
         if limit and self.wrote_notes and not (self.failure or good):
             self.failure = "仅写入了文档，尚未验证完整模型。"
@@ -484,7 +484,7 @@ class ModelOutcome:
         if good and not reason and source_revision(tools.root) != good.get("working_revision", good["revision"]):
             reason = "运行后源码发生变化，请重新验证。"
         if limit and (reason or not self._can_finish_at_limit()):
-            reason = f"已达到 {MAX_ROUNDS} 轮上限。" + (reason or "")
+            reason = f"已达到 {rounds} 轮上限。" + (reason or "")
         evidence = {
             "status": "failed"
             if reason
@@ -539,7 +539,7 @@ class ModelOutcome:
         else:
             text = f"{good['path']} 已重建，已通过 {len(evidence['checks'])} 项实测。仅验证工具记录中列出的项目。"
         if evidence.get("finished_at_limit"):
-            text += f" 已在第 {MAX_ROUNDS} 轮完成整机验收。"
+            text += f" 已在第 {rounds} 轮完成整机验收。"
         yield {
             "tool": json.dumps(
                 {
@@ -599,6 +599,11 @@ def available_tools(read_skill, selected):
         tool for tool in TOOLS
         if selected or tool["function"]["name"] in {"list_files", "read_file", "api_reference"}
     ]
+
+
+def remaining_requests(step: int, left: int | None) -> int:
+    internal = max(0, MAX_ROUNDS - step + 1)
+    return internal if left is None else max(0, min(internal, left))
 
 
 def generate(client, rows, text, *, trace=None, stage=None, on_verified=None,
@@ -670,26 +675,37 @@ def generate(client, rows, text, *, trace=None, stage=None, on_verified=None,
             context = "当前目录已载入本会话未通过验收的草稿。"
         text = context + "本轮需重新运行整机。\n" + text
     messages.append({"role": "user", "content": text})
+    balance = getattr(client, "remaining_attempts", None)
+    rounds = 0
     for step in range(1, MAX_ROUNDS + 1):
-        # A write in the same response as the route choice cannot have used its instructions.
-        available = available_tools(read_skill, skill.selected)
-        outgoing = compact_messages(messages, skill=skill)
-        state = progress.prepare(skill.selected, step, outgoing, available)
-        allowed = {tool["function"]["name"] for tool in available}
-        payload = {
-            "model": client.model,
-            "messages": outgoing,
-            "tools": available,
-            "stream": True,
-        }
-        # A received HTTP response may already be billed, even if it ends
-        # before the first complete SSE event. Do not replay that request.
+        # Rebuild the hint after a retry without advancing progress twice.
+        lookups = progress.lookups
         for attempt in range(3):
+            remaining = remaining_requests(step, balance() if balance else None)
+            if remaining == 0:
+                if trace:
+                    trace.record("budget_exhausted", rounds=rounds, before_retry=bool(attempt))
+                if attempt or not rounds:
+                    outcome.failure = "可用模型请求已耗尽，未发送下一次请求。"
+                break
+            budget.limit = progress.limit = step + remaining - 1
+            progress.lookups = lookups
+            available = available_tools(read_skill, skill.selected)
+            outgoing = compact_messages(messages, skill=skill)
+            state = progress.prepare(skill.selected, step, outgoing, available)
+            allowed = {tool["function"]["name"] for tool in available}
+            payload = {
+                "model": client.model,
+                "messages": outgoing,
+                "tools": available,
+                "stream": True,
+            }
+            # A received HTTP response may already be billed. Never replay it.
             started = time.monotonic()
             try:
                 reply = client._agent_request(payload)
                 if trace:
-                    trace.record("provider", attempt=attempt + 1,
+                    trace.record("provider", attempt=attempt + 1, remaining=remaining,
                                  model=reply.get("model") or client.model,
                                  assembly_progress=state,
                                  skill_context=skill.context_stats,
@@ -698,7 +714,7 @@ def generate(client, rows, text, *, trace=None, stage=None, on_verified=None,
                 break
             except CloudError as error:
                 if trace:
-                    trace.record("provider", attempt=attempt + 1, error=str(error),
+                    trace.record("provider", attempt=attempt + 1, remaining=remaining, error=str(error),
                                  usage=token_usage(getattr(error, "usage", None)),
                                  assembly_progress=state,
                                  skill_context=skill.context_stats,
@@ -706,6 +722,9 @@ def generate(client, rows, text, *, trace=None, stage=None, on_verified=None,
                 if (isinstance(error, response_stream.ResponseError)
                         or str(error) != "INCOMPLETE_RESPONSE" or attempt == 2):
                     raise
+        if not remaining:
+            break
+        rounds = step
         try:
             message = reply["choices"][0]["message"]
             if (
@@ -775,6 +794,14 @@ def generate(client, rows, text, *, trace=None, stage=None, on_verified=None,
             # in the persistent transcript and task log, not a second copy of the SDK.
             failed = isinstance(result, dict) and result.get("ok") is False
             feedback = result
+            if (name == "run_model" and not failed and progress.active(skill.selected)
+                    and not arguments.get("component_only") and result.get("ok")
+                    and result.get("report", {}).get("step_valid")):
+                feedback = dict(result, delivery_guidance=(
+                    "Check remaining user requirements against measured coverage. "
+                    "If satisfied, deliver now; do not add unsolicited previews or joints. "
+                    "Keep required motion, verification and failure disclosures."
+                ))
             if name == "read_skill" and not failed:
                 result = dict(result, pages=list(result["pages"]))
             elif (name == "run_model" and failed and result.get("code") != EXHAUSTED and skill.selected
@@ -804,7 +831,9 @@ def generate(client, rows, text, *, trace=None, stage=None, on_verified=None,
             messages.append(
                 {"role": "tool", "tool_call_id": call["id"], "content": content}
             )
+    if balance and not (outcome.last_good or outcome.failure or outcome.wrote_notes):
+        outcome.failure = "请求额度内未完成整机验证。"
     if progress.active(skill.selected) and not (outcome.last_good or outcome.failure or outcome.wrote_notes):
         # Keep the unmet drawing in this thread even if the model only read documents.
         outcome.failure = "尚未运行并验证整机。"
-    yield from outcome.finish(tools, "", limit=True)
+    yield from outcome.finish(tools, "", limit=True, rounds=rounds)

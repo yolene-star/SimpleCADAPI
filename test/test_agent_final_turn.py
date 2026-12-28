@@ -168,3 +168,60 @@ def test_adjacent_failed_plan_supplies_drawing_but_never_crosses_new_task(
     assert len(worker.call_args.args[2]["placement_change"]["drawing"]) == 8
     send(client, thread, "另建一个模型。" + move, "new")
     assert "placement_change" not in worker.call_args.args[2]
+
+
+@pytest.mark.parametrize("step,left,want", [
+    (1, None, 32), (1, 31, 31), (31, 1, 1), (32, 8, 1), (3, 0, 0)
+])
+def test_effective_budget(step, left, want):
+    from simplecadapi.editor.local_agent import remaining_requests
+    assert remaining_requests(step, left) == want
+
+
+@pytest.mark.parametrize("count", [0, 1, 31])
+def test_external_limit(isolated, monkeypatch, count):
+    client, thread, history = isolated
+    _worker(monkeypatch)
+    client._agent_request = Mock(side_effect=[
+        route(ASSEMBLY), reply(write(source())), *[reply(LIST)] * 28, reply(RUN),
+    ])
+    client.remaining_attempts = lambda: count - client._agent_request.call_count
+    parts = send(client, thread, "新建装配体", "limited")
+    assert client._agent_request.call_count == count
+    result = outcome(parts)
+    if count == 31:
+        assert result["finished_at_limit"] and result["status"] == "checked"
+        assert "1 request left" in str(client._agent_request.call_args)
+    else:
+        assert result["status"] == "failed"
+        assert not (history / "current").exists()
+
+
+def test_retry_debits_last_attempt(isolated, monkeypatch):
+    from simplecadapi.editor.physpace import CloudError
+
+    client, thread, _ = isolated
+    _worker(monkeypatch)
+    client._agent_request = Mock(side_effect=[
+        route(ASSEMBLY), reply(write(source())), CloudError("INCOMPLETE_RESPONSE"), reply(RUN)
+    ])
+    client.remaining_attempts = lambda: 4 - client._agent_request.call_count
+    result = outcome(send(client, thread, "新建装配体", "retry"))
+    assert result["finished_at_limit"]
+    assert client._agent_request.call_count == 4
+    assert "1 request left" in str(client._agent_request.call_args)
+
+
+def test_retry_cannot_overrun_and_promote(isolated, monkeypatch):
+    from simplecadapi.editor.physpace import CloudError
+
+    client, thread, history = isolated
+    _worker(monkeypatch)
+    client._agent_request = Mock(side_effect=[
+        route(ASSEMBLY), reply(write(source())), reply(RUN), CloudError("INCOMPLETE_RESPONSE")
+    ])
+    client.remaining_attempts = lambda: 4 - client._agent_request.call_count
+    result = outcome(send(client, thread, "新建装配体", "exhausted"))
+    assert client._agent_request.call_count == 4
+    assert result["status"] == "failed" and not (history / "current").exists()
+    assert "delivery_guidance" in str(client._agent_request.call_args)
