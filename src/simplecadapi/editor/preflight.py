@@ -118,11 +118,28 @@ def _is_notebook(tree):
 
 
 def write_diagnostics(source):
+    """Return the existing duplicate-definition check without optional advisories."""
+    return write_feedback(source).get("preflight")
+
+
+def write_feedback(source, *, assembly=False, docker=False):
     """Check one just-compiled file without resolving imports or unfinished dependencies."""
     if "cell" not in source or "marimo" not in source:
-        return None
+        return {}
     tree = ast.parse(source)
-    return _definitions(tree)[1] if _is_notebook(tree) else None
+    if not _is_notebook(tree):
+        return {}
+    result = {}
+    if issue := _definitions(tree)[1]:
+        result["preflight"] = issue
+    if assembly and (
+        "make_assembly_rassembly" in source or (docker and "OCP" in source)
+    ):
+        from .assembly_guidance import notes
+
+        if advice := notes(tree, list(_cells(tree)), docker=docker):
+            result["modeling_notes"] = advice
+    return result
 
 
 def _calls(cell):

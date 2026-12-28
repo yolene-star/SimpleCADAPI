@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 
+from . import assembly_guidance
 from .isolated_draft import followup
 from .probe_budget import ASSEMBLY, EXHAUSTED, RESERVED_ROUNDS
 
@@ -42,9 +44,20 @@ class AssemblyProgress:
         self.whole = None
         self.paused = False
         self._lookup_step = self._work_step = 0
+        self.hints = assembly_guidance.enabled()
+        self._guided = False
+        self._component = None
 
     def active(self, workflow):
         return self.requested and workflow == ASSEMBLY
+
+    def guidance(self, workflow):
+        if self.hints and not self._guided and self.active(workflow):
+            self._guided = True
+            return assembly_guidance.guidance(
+                docker=os.environ.get("SCA_AGENT_EXECUTION") == "docker"
+            )
+        return None
 
     def observe(self, step, name, args, result, tools):
         if name in REFERENCES:
@@ -66,13 +79,71 @@ class AssemblyProgress:
         if name == "run_model":
             if args.get("component_only") is not True:
                 self.whole = bool(result.get("ok"))
+                self._component = None
+            else:
+                # A later success in the same batch cannot clear an earlier failure.
+                if self._work_step != step or self._component is not False:
+                    self._component = bool(result.get("ok"))
         elif result.get("written"):
             self.source = True
             self.whole = None
+            self._component = None
         else:
             return
         self.lookups = 0
         self._work_step = step
+
+    def _action(self, step):
+        if self.whole is False:
+            return "repair", "Repair the reported failure and rerun the whole assembly."
+        if not self.source and not self.resumed:
+            if self.hints and step >= 4:
+                return "start", (
+                    "Use the SDK evidence already collected. Save real source now. "
+                    "Batch independent notebooks and check the parts."
+                )
+            action = "Write actual part and assembly notebooks using the SDK guidance."
+            if not self.paused:
+                action = "Batch any missing required reads. " + action
+            return "start", action
+        phase = self.resumed if self.resumed and not self.source else "assembly"
+        if self.hints and phase == "assembly":
+            if self._component is False:
+                return (
+                    phase,
+                    "Repair the failing component, verify it and test the whole assembly.",
+                )
+            if self._component is True:
+                return phase, (
+                    "When the remaining part checks pass, compose and run the whole assembly now. "
+                    "Keep one final assembly output."
+                )
+            return phase, (
+                "Batch required part checks. Then write the entry and run the whole "
+                "assembly with interference=true. Use one final public output."
+            )
+        intro = "" if phase == "assembly" else f"Inspect and continue the {phase}. "
+        return phase, intro + (
+            "Complete the entry and run the whole assembly (component_only=false). "
+            "Component checks cannot deliver."
+        )
+
+    def _deadline(self, phase, step, urgent):
+        if urgent and self.hints and step < self.limit:
+            return (
+                "Run the whole model before the last request. Reserve the final reply "
+                "for measured results and unverified details."
+            )
+        if urgent:
+            return "Use these last requests for the whole model and repairs."
+        if not self.hints:
+            return f"Aim for a whole run by request {self.limit - RESERVED_ROUNDS}."
+        target = max(1, self.limit // 2)
+        if phase == "repair":
+            return "Focus on the reported error."
+        if step >= target:
+            return "Prioritize a whole run and reserve time for repairs."
+        return f"Aim for the first whole run by request {target}."
 
     def prepare(self, workflow, step, messages, available):
         """Project current feedback onto the last tool only. Leave the log and prefix intact."""
@@ -87,33 +158,13 @@ class AssemblyProgress:
             available[:] = [
                 t for t in available if t["function"]["name"] not in REFERENCES
             ]
-        if self.whole is False:
-            phase = "repair"
-            action = "Repair the reported failure and rerun the whole assembly."
-        elif self.source or self.resumed:
-            phase = self.resumed if self.resumed and not self.source else "assembly"
-            action = (
-                "" if phase == "assembly" else f"Inspect and continue the {phase}. "
-            )
-            action += (
-                "Complete the entry and run the whole assembly (component_only=false). "
-                "Component checks cannot deliver."
-            )
-        else:
-            phase = "start"
-            action = "Write actual part and assembly notebooks using the SDK guidance."
-            if not self.paused:
-                action = "Batch any missing required reads. " + action
+        phase, action = self._action(step)
         if self.paused:
             action = (
                 "Reference tools paused for this reply only. Inspect files, implement or verify now. "
                 + action
             )
-        deadline = (
-            "Use these last requests for the whole model and repairs."
-            if urgent
-            else f"Aim for a whole run by request {self.limit - RESERVED_ROUNDS}."
-        )
+        deadline = self._deadline(phase, step, urgent)
         unit = "request" if remaining == 1 else "requests"
         hint = f"{remaining} {unit} left including this one. {action} {deadline}"
         latest = messages[-1]

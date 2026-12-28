@@ -12,7 +12,7 @@ import time
 import uuid
 from pathlib import Path
 
-from . import response_stream
+from . import assembly_guidance, response_stream
 from .assembly_progress import REFERENCES, AssemblyProgress
 from .flange_edits import flange_request
 from .fit_requirements import fit_request
@@ -164,10 +164,12 @@ class LocalTools:
                 raise ValueError("Invalid source content")
             result = {"written": str(path.relative_to(self.root))}
             if path.suffix == ".py":
-                from .preflight import write_diagnostics
+                from .preflight import write_feedback
                 compile(content, str(path), "exec")
-                if warning := write_diagnostics(content):
-                    result["preflight"] = warning
+                result.update(write_feedback(
+                    content, assembly=assembly_guidance.enabled(),
+                    docker=os.environ.get("SCA_AGENT_EXECUTION") == "docker",
+                ))
             path.parent.mkdir(parents=True, exist_ok=True)
             temporary = path.with_suffix(path.suffix + ".agent-tmp")
             try:
@@ -338,6 +340,8 @@ class LocalTools:
 def notebook_error(detail):
     """Explain common notebook format errors without altering the source or retrying."""
     result = {"ok": False, "error": detail[-12000:]}
+    if assembly_guidance.enabled() and (hint := assembly_guidance.repair_hint(detail)):
+        return {**result, "diagnostic": hint}
     if "ArtifactValidationError: revision_invalid" in detail:
         result["diagnostic"] = (
             'The [tool.simplecadapi] revision must be a TOML string, e.g. '
@@ -806,6 +810,8 @@ def generate(client, rows, text, *, trace=None, stage=None, on_verified=None,
                     result = skill.read(arguments)
                     if result["workflow"] and (notice := budget.guidance(skill.selected)):
                         result["probe_budget"] = notice
+                        if guide := progress.guidance(skill.selected):
+                            result["assembly_guidance"] = guide
                 else:
                     result = budget.execute(skill.selected, step, name, arguments)
                 if (on_verified and name == "run_model" and result.get("ok")
