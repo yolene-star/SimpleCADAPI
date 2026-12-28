@@ -1,0 +1,3270 @@
+[
+  {
+    "image": "sha256:fc87edebe85f214835d08ea6f915a9703dba3454e02a4a7b348f75b54757fd55",
+    "model": "deepseek-flash",
+    "limit": 32,
+    "runtime": "dd9e1a68f96b4fe781b675bb2aecd30191e6b20f0182eba846d6dde965accf2c",
+    "cache": "empty project, fresh process",
+    "execution": "docker",
+    "trial": "ucp-1-0",
+    "arm": 0,
+    "rev": "dd9e1a68f96b4fe781b675bb2aecd30191e6b20f0182eba846d6dde965accf2c",
+    "prompt": "从空项目用 SimpleCADAPI 做参数化装配体，实际运行整机并检查装配干涉。单位 mm。参考 SKF UCP 205 的双支点输送轴。轴沿 X，轴线 Y=0、Z=36.5。实心轴半径12.4，X 从−130到130。两座中心 X=±80，各由一件座体及一件轴套组成。每个座体将 38×140×13 的长方形底脚（按 XYZ，底面 Z=0）与沿 X 的环座并为一体，环座宽23，外半径34，内半径23，轴线同上，二者平面中点重合。底脚在局部 X=0、Y=±52.5 各开一条竖直通槽，槽沿 Y 总长18，宽14，两端半圆。各轴套沿 X 宽34，内半径12.5、外半径22.8，轴向与环座居中。共5件。各实例独立，不做螺纹、滚道、倒角、装饰或其它零件。",
+    "attempts": 27,
+    "elapsed_s": 396.297,
+    "delivered": true,
+    "verified": true,
+    "tools": [
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "list_files",
+        "completed"
+      ],
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "failed"
+      ],
+      [
+        "read_skill",
+        "failed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "run_model",
+        "failed"
+      ],
+      [
+        "run_model",
+        "failed"
+      ],
+      [
+        "run_model",
+        "failed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "run_model",
+        "failed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "run_model",
+        "failed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "run_model",
+        "failed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "run_model",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "model_acceptance",
+        "completed"
+      ]
+    ],
+    "failed_runs": 3,
+    "missing_usage": 0,
+    "prompt_tokens": 1854149,
+    "completion_tokens": 78156,
+    "total_tokens": 1932305,
+    "status": "checked",
+    "step_sha256": "82d2687a80a2acf9faee7508ee8c8d7374a94ce8b8b6b17353ac9c45c434aa0c",
+    "first_valid_s": 378.063,
+    "model_s": 312.374,
+    "cad_s": 82.671,
+    "first_whole_s": 289.906,
+    "guidance_events": 0,
+    "lookups": 19,
+    "repairs": 4,
+    "retries": 0,
+    "failure": null,
+    "requests": [
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 0.703,
+        "usage": {
+          "prompt_tokens": 5970,
+          "completion_tokens": 83,
+          "total_tokens": 6053
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 1.141,
+        "usage": {
+          "prompt_tokens": 14075,
+          "completion_tokens": 245,
+          "total_tokens": 14320
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 10.359,
+        "usage": {
+          "prompt_tokens": 35565,
+          "completion_tokens": 2230,
+          "total_tokens": 37795
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 1.859,
+        "usage": {
+          "prompt_tokens": 39023,
+          "completion_tokens": 367,
+          "total_tokens": 39390
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 16.516,
+        "usage": {
+          "prompt_tokens": 32014,
+          "completion_tokens": 1909,
+          "total_tokens": 33923
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 2.078,
+        "usage": {
+          "prompt_tokens": 34736,
+          "completion_tokens": 330,
+          "total_tokens": 35066
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 7.437,
+        "usage": {
+          "prompt_tokens": 34836,
+          "completion_tokens": 1712,
+          "total_tokens": 36548
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 50.5,
+        "usage": {
+          "prompt_tokens": 36948,
+          "completion_tokens": 12458,
+          "total_tokens": 49406
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 16.125,
+        "usage": {
+          "prompt_tokens": 41813,
+          "completion_tokens": 3239,
+          "total_tokens": 45052
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 76.437,
+        "usage": {
+          "prompt_tokens": 54056,
+          "completion_tokens": 22234,
+          "total_tokens": 76290
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 1.656,
+        "usage": {
+          "prompt_tokens": 76408,
+          "completion_tokens": 176,
+          "total_tokens": 76584
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 4.969,
+        "usage": {
+          "prompt_tokens": 71872,
+          "completion_tokens": 793,
+          "total_tokens": 72665
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 3.156,
+        "usage": {
+          "prompt_tokens": 72925,
+          "completion_tokens": 322,
+          "total_tokens": 73247
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 4.094,
+        "usage": {
+          "prompt_tokens": 73310,
+          "completion_tokens": 724,
+          "total_tokens": 74034
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 3.063,
+        "usage": {
+          "prompt_tokens": 74138,
+          "completion_tokens": 469,
+          "total_tokens": 74607
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 43.875,
+        "usage": {
+          "prompt_tokens": 74924,
+          "completion_tokens": 12584,
+          "total_tokens": 87508
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 1.016,
+        "usage": {
+          "prompt_tokens": 87561,
+          "completion_tokens": 114,
+          "total_tokens": 87675
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 16.922,
+        "usage": {
+          "prompt_tokens": 89004,
+          "completion_tokens": 5051,
+          "total_tokens": 94055
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 0.875,
+        "usage": {
+          "prompt_tokens": 94154,
+          "completion_tokens": 98,
+          "total_tokens": 94252
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 2.031,
+        "usage": {
+          "prompt_tokens": 95397,
+          "completion_tokens": 375,
+          "total_tokens": 95772
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 1.25,
+        "usage": {
+          "prompt_tokens": 95885,
+          "completion_tokens": 99,
+          "total_tokens": 95984
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 4.578,
+        "usage": {
+          "prompt_tokens": 95698,
+          "completion_tokens": 1384,
+          "total_tokens": 97082
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 0.829,
+        "usage": {
+          "prompt_tokens": 97437,
+          "completion_tokens": 108,
+          "total_tokens": 97545
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 21.172,
+        "usage": {
+          "prompt_tokens": 98589,
+          "completion_tokens": 6576,
+          "total_tokens": 105165
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 1.562,
+        "usage": {
+          "prompt_tokens": 105229,
+          "completion_tokens": 147,
+          "total_tokens": 105376
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 12.968,
+        "usage": {
+          "prompt_tokens": 109745,
+          "completion_tokens": 3073,
+          "total_tokens": 112818
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 5.203,
+        "usage": {
+          "prompt_tokens": 112837,
+          "completion_tokens": 1256,
+          "total_tokens": 114093
+        },
+        "attempt": 1
+      }
+    ],
+    "runs": [
+      {
+        "seconds": 197.453,
+        "duration_s": 12.0,
+        "ok": false,
+        "component": true,
+        "sha256": null
+      },
+      {
+        "seconds": 208.969,
+        "duration_s": 11.516,
+        "ok": false,
+        "component": true,
+        "sha256": null
+      },
+      {
+        "seconds": 221.906,
+        "duration_s": 12.937,
+        "ok": false,
+        "component": true,
+        "sha256": null
+      },
+      {
+        "seconds": 289.906,
+        "duration_s": 7.687,
+        "ok": false,
+        "component": false,
+        "sha256": null
+      },
+      {
+        "seconds": 319.172,
+        "duration_s": 11.234,
+        "ok": false,
+        "component": false,
+        "sha256": null
+      },
+      {
+        "seconds": 338.906,
+        "duration_s": 10.968,
+        "ok": false,
+        "component": false,
+        "sha256": null
+      },
+      {
+        "seconds": 378.063,
+        "duration_s": 16.329,
+        "ok": true,
+        "component": false,
+        "sha256": "82d2687a80a2acf9faee7508ee8c8d7374a94ce8b8b6b17353ac9c45c434aa0c"
+      }
+    ],
+    "case": "ucp",
+    "pair": 1
+  },
+  {
+    "image": "sha256:fc87edebe85f214835d08ea6f915a9703dba3454e02a4a7b348f75b54757fd55",
+    "model": "deepseek-flash",
+    "limit": 32,
+    "runtime": "dd9e1a68f96b4fe781b675bb2aecd30191e6b20f0182eba846d6dde965accf2c",
+    "cache": "empty project, fresh process",
+    "execution": "docker",
+    "trial": "ucp-1-1",
+    "arm": 1,
+    "rev": "dd9e1a68f96b4fe781b675bb2aecd30191e6b20f0182eba846d6dde965accf2c",
+    "prompt": "从空项目用 SimpleCADAPI 做参数化装配体，实际运行整机并检查装配干涉。单位 mm。参考 SKF UCP 205 的双支点输送轴。轴沿 X，轴线 Y=0、Z=36.5。实心轴半径12.4，X 从−130到130。两座中心 X=±80，各由一件座体及一件轴套组成。每个座体将 38×140×13 的长方形底脚（按 XYZ，底面 Z=0）与沿 X 的环座并为一体，环座宽23，外半径34，内半径23，轴线同上，二者平面中点重合。底脚在局部 X=0、Y=±52.5 各开一条竖直通槽，槽沿 Y 总长18，宽14，两端半圆。各轴套沿 X 宽34，内半径12.5、外半径22.8，轴向与环座居中。共5件。各实例独立，不做螺纹、滚道、倒角、装饰或其它零件。",
+    "attempts": 28,
+    "elapsed_s": 351.859,
+    "delivered": true,
+    "verified": true,
+    "tools": [
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "list_files",
+        "completed"
+      ],
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "failed"
+      ],
+      [
+        "api_reference",
+        "failed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "run_model",
+        "completed"
+      ],
+      [
+        "run_model",
+        "completed"
+      ],
+      [
+        "run_model",
+        "failed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "run_model",
+        "completed"
+      ],
+      [
+        "run_model",
+        "failed"
+      ],
+      [
+        "run_model",
+        "failed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "read_skill",
+        "failed"
+      ],
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "run_model",
+        "completed"
+      ],
+      [
+        "run_model",
+        "completed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "run_model",
+        "failed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "run_model",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "model_acceptance",
+        "completed"
+      ]
+    ],
+    "failed_runs": 2,
+    "missing_usage": 0,
+    "prompt_tokens": 1533321,
+    "completion_tokens": 52422,
+    "total_tokens": 1585743,
+    "status": "checked",
+    "step_sha256": "b3afb5fc4db612c724629475a66792f358e5563f42cfec14a7349947f77ace75",
+    "first_valid_s": 338.031,
+    "model_s": 226.235,
+    "cad_s": 124.562,
+    "first_whole_s": 219.547,
+    "guidance_events": 1,
+    "lookups": 23,
+    "repairs": 3,
+    "retries": 0,
+    "failure": null,
+    "requests": [
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 0.781,
+        "usage": {
+          "prompt_tokens": 5970,
+          "completion_tokens": 66,
+          "total_tokens": 6036
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 1.125,
+        "usage": {
+          "prompt_tokens": 14264,
+          "completion_tokens": 200,
+          "total_tokens": 14464
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 1.453,
+        "usage": {
+          "prompt_tokens": 28253,
+          "completion_tokens": 324,
+          "total_tokens": 28577
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 1.344,
+        "usage": {
+          "prompt_tokens": 33959,
+          "completion_tokens": 262,
+          "total_tokens": 34221
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 11.579,
+        "usage": {
+          "prompt_tokens": 29095,
+          "completion_tokens": 2488,
+          "total_tokens": 31583
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 1.422,
+        "usage": {
+          "prompt_tokens": 31652,
+          "completion_tokens": 288,
+          "total_tokens": 31940
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 5.562,
+        "usage": {
+          "prompt_tokens": 38709,
+          "completion_tokens": 1071,
+          "total_tokens": 39780
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 7.156,
+        "usage": {
+          "prompt_tokens": 40174,
+          "completion_tokens": 1338,
+          "total_tokens": 41512
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 5.375,
+        "usage": {
+          "prompt_tokens": 28151,
+          "completion_tokens": 968,
+          "total_tokens": 29119
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 17.453,
+        "usage": {
+          "prompt_tokens": 32887,
+          "completion_tokens": 3841,
+          "total_tokens": 36728
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 6.735,
+        "usage": {
+          "prompt_tokens": 36768,
+          "completion_tokens": 2078,
+          "total_tokens": 38846
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 54.75,
+        "usage": {
+          "prompt_tokens": 39268,
+          "completion_tokens": 13818,
+          "total_tokens": 53086
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 2.219,
+        "usage": {
+          "prompt_tokens": 53145,
+          "completion_tokens": 272,
+          "total_tokens": 53417
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 24.141,
+        "usage": {
+          "prompt_tokens": 56494,
+          "completion_tokens": 6175,
+          "total_tokens": 62669
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 7.062,
+        "usage": {
+          "prompt_tokens": 62717,
+          "completion_tokens": 2181,
+          "total_tokens": 64898
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 1.516,
+        "usage": {
+          "prompt_tokens": 65205,
+          "completion_tokens": 215,
+          "total_tokens": 65420
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 1.125,
+        "usage": {
+          "prompt_tokens": 67732,
+          "completion_tokens": 175,
+          "total_tokens": 67907
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 2.484,
+        "usage": {
+          "prompt_tokens": 67936,
+          "completion_tokens": 207,
+          "total_tokens": 68143
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 1.422,
+        "usage": {
+          "prompt_tokens": 68228,
+          "completion_tokens": 235,
+          "total_tokens": 68463
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 1.89,
+        "usage": {
+          "prompt_tokens": 68599,
+          "completion_tokens": 436,
+          "total_tokens": 69035
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 0.921,
+        "usage": {
+          "prompt_tokens": 69103,
+          "completion_tokens": 110,
+          "total_tokens": 69213
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 15.453,
+        "usage": {
+          "prompt_tokens": 74287,
+          "completion_tokens": 4424,
+          "total_tokens": 78711
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 25.188,
+        "usage": {
+          "prompt_tokens": 78812,
+          "completion_tokens": 3264,
+          "total_tokens": 82076
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 1.031,
+        "usage": {
+          "prompt_tokens": 82116,
+          "completion_tokens": 85,
+          "total_tokens": 82201
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 12.469,
+        "usage": {
+          "prompt_tokens": 83650,
+          "completion_tokens": 4365,
+          "total_tokens": 88015
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 0.844,
+        "usage": {
+          "prompt_tokens": 88071,
+          "completion_tokens": 89,
+          "total_tokens": 88160
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 8.781,
+        "usage": {
+          "prompt_tokens": 92845,
+          "completion_tokens": 2367,
+          "total_tokens": 95212
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 4.954,
+        "usage": {
+          "prompt_tokens": 95231,
+          "completion_tokens": 1080,
+          "total_tokens": 96311
+        },
+        "attempt": 1
+      }
+    ],
+    "runs": [
+      {
+        "seconds": 127.344,
+        "duration_s": 9.813,
+        "ok": true,
+        "component": true,
+        "sha256": null
+      },
+      {
+        "seconds": 136.078,
+        "duration_s": 8.734,
+        "ok": true,
+        "component": true,
+        "sha256": null
+      },
+      {
+        "seconds": 144.734,
+        "duration_s": 8.656,
+        "ok": false,
+        "component": true,
+        "sha256": null
+      },
+      {
+        "seconds": 190.172,
+        "duration_s": 14.141,
+        "ok": true,
+        "component": true,
+        "sha256": null
+      },
+      {
+        "seconds": 204.859,
+        "duration_s": 13.171,
+        "ok": false,
+        "component": true,
+        "sha256": null
+      },
+      {
+        "seconds": 219.547,
+        "duration_s": 14.688,
+        "ok": false,
+        "component": false,
+        "sha256": null
+      },
+      {
+        "seconds": 242.453,
+        "duration_s": 14.969,
+        "ok": true,
+        "component": true,
+        "sha256": null
+      },
+      {
+        "seconds": 257.828,
+        "duration_s": 15.375,
+        "ok": true,
+        "component": false,
+        "sha256": "78fda8a12803ae18bc8a48a5b40081e2d9f1d28cde963efb0896f6a55a215670"
+      },
+      {
+        "seconds": 310.859,
+        "duration_s": 11.234,
+        "ok": false,
+        "component": false,
+        "sha256": null
+      },
+      {
+        "seconds": 338.031,
+        "duration_s": 13.781,
+        "ok": true,
+        "component": false,
+        "sha256": "b3afb5fc4db612c724629475a66792f358e5563f42cfec14a7349947f77ace75"
+      }
+    ],
+    "case": "ucp",
+    "pair": 1
+  },
+  {
+    "image": "sha256:fc87edebe85f214835d08ea6f915a9703dba3454e02a4a7b348f75b54757fd55",
+    "model": "deepseek-flash",
+    "limit": 32,
+    "runtime": "dd9e1a68f96b4fe781b675bb2aecd30191e6b20f0182eba846d6dde965accf2c",
+    "cache": "empty project, fresh process",
+    "execution": "docker",
+    "trial": "ucp-2-1",
+    "arm": 1,
+    "rev": "dd9e1a68f96b4fe781b675bb2aecd30191e6b20f0182eba846d6dde965accf2c",
+    "prompt": "从空项目用 SimpleCADAPI 做参数化装配体，实际运行整机并检查装配干涉。单位 mm。参考 SKF UCP 205 的双支点输送轴。轴沿 X，轴线 Y=0、Z=36.5。实心轴半径12.4，X 从−130到130。两座中心 X=±80，各由一件座体及一件轴套组成。每个座体将 38×140×13 的长方形底脚（按 XYZ，底面 Z=0）与沿 X 的环座并为一体，环座宽23，外半径34，内半径23，轴线同上，二者平面中点重合。底脚在局部 X=0、Y=±52.5 各开一条竖直通槽，槽沿 Y 总长18，宽14，两端半圆。各轴套沿 X 宽34，内半径12.5、外半径22.8，轴向与环座居中。共5件。各实例独立，不做螺纹、滚道、倒角、装饰或其它零件。",
+    "attempts": 22,
+    "elapsed_s": 306.656,
+    "delivered": true,
+    "verified": true,
+    "tools": [
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "list_files",
+        "completed"
+      ],
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "run_model",
+        "completed"
+      ],
+      [
+        "read_file",
+        "failed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "run_model",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "run_model",
+        "completed"
+      ],
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "run_model",
+        "completed"
+      ],
+      [
+        "run_model",
+        "completed"
+      ],
+      [
+        "run_model",
+        "completed"
+      ],
+      [
+        "run_model",
+        "failed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "run_model",
+        "failed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "run_model",
+        "failed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "run_model",
+        "failed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "run_model",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "model_acceptance",
+        "completed"
+      ]
+    ],
+    "failed_runs": 3,
+    "missing_usage": 0,
+    "prompt_tokens": 1148737,
+    "completion_tokens": 47660,
+    "total_tokens": 1196397,
+    "status": "checked",
+    "step_sha256": "fa069d6c941a9fc3ae67786859b55ba2828f179666fa07ec9860652d917b4f1f",
+    "first_valid_s": 277.266,
+    "model_s": 194.753,
+    "cad_s": 110.282,
+    "first_whole_s": 198.922,
+    "guidance_events": 1,
+    "lookups": 14,
+    "repairs": 4,
+    "retries": 0,
+    "failure": null,
+    "requests": [
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 0.828,
+        "usage": {
+          "prompt_tokens": 5970,
+          "completion_tokens": 86,
+          "total_tokens": 6056
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 1.39,
+        "usage": {
+          "prompt_tokens": 14296,
+          "completion_tokens": 186,
+          "total_tokens": 14482
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 14.375,
+        "usage": {
+          "prompt_tokens": 31622,
+          "completion_tokens": 3379,
+          "total_tokens": 35001
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 21.844,
+        "usage": {
+          "prompt_tokens": 53670,
+          "completion_tokens": 4736,
+          "total_tokens": 58406
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 2.016,
+        "usage": {
+          "prompt_tokens": 46743,
+          "completion_tokens": 452,
+          "total_tokens": 47195
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 4.0,
+        "usage": {
+          "prompt_tokens": 40544,
+          "completion_tokens": 772,
+          "total_tokens": 41316
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 10.563,
+        "usage": {
+          "prompt_tokens": 44264,
+          "completion_tokens": 2561,
+          "total_tokens": 46825
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 0.625,
+        "usage": {
+          "prompt_tokens": 38445,
+          "completion_tokens": 43,
+          "total_tokens": 38488
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 5.5,
+        "usage": {
+          "prompt_tokens": 38622,
+          "completion_tokens": 1304,
+          "total_tokens": 39926
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 8.719,
+        "usage": {
+          "prompt_tokens": 40816,
+          "completion_tokens": 2359,
+          "total_tokens": 43175
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 6.407,
+        "usage": {
+          "prompt_tokens": 43914,
+          "completion_tokens": 1286,
+          "total_tokens": 45200
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 57.125,
+        "usage": {
+          "prompt_tokens": 51689,
+          "completion_tokens": 17028,
+          "total_tokens": 68717
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 1.172,
+        "usage": {
+          "prompt_tokens": 68801,
+          "completion_tokens": 168,
+          "total_tokens": 68969
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 1.719,
+        "usage": {
+          "prompt_tokens": 60705,
+          "completion_tokens": 187,
+          "total_tokens": 60892
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 1.235,
+        "usage": {
+          "prompt_tokens": 63696,
+          "completion_tokens": 157,
+          "total_tokens": 63853
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 6.469,
+        "usage": {
+          "prompt_tokens": 63882,
+          "completion_tokens": 1841,
+          "total_tokens": 65723
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 18.984,
+        "usage": {
+          "prompt_tokens": 66786,
+          "completion_tokens": 3247,
+          "total_tokens": 70033
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 1.266,
+        "usage": {
+          "prompt_tokens": 70827,
+          "completion_tokens": 290,
+          "total_tokens": 71117
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 0.672,
+        "usage": {
+          "prompt_tokens": 71183,
+          "completion_tokens": 80,
+          "total_tokens": 71263
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 1.235,
+        "usage": {
+          "prompt_tokens": 72038,
+          "completion_tokens": 237,
+          "total_tokens": 72275
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 24.125,
+        "usage": {
+          "prompt_tokens": 77011,
+          "completion_tokens": 6147,
+          "total_tokens": 83158
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 4.484,
+        "usage": {
+          "prompt_tokens": 83213,
+          "completion_tokens": 1114,
+          "total_tokens": 84327
+        },
+        "attempt": 1
+      }
+    ],
+    "runs": [
+      {
+        "seconds": 64.125,
+        "duration_s": 8.656,
+        "ok": true,
+        "component": true,
+        "sha256": null
+      },
+      {
+        "seconds": 78.578,
+        "duration_s": 8.281,
+        "ok": true,
+        "component": true,
+        "sha256": null
+      },
+      {
+        "seconds": 95.985,
+        "duration_s": 8.672,
+        "ok": true,
+        "component": true,
+        "sha256": null
+      },
+      {
+        "seconds": 169.391,
+        "duration_s": 8.578,
+        "ok": true,
+        "component": true,
+        "sha256": null
+      },
+      {
+        "seconds": 178.813,
+        "duration_s": 9.422,
+        "ok": true,
+        "component": true,
+        "sha256": null
+      },
+      {
+        "seconds": 188.938,
+        "duration_s": 10.125,
+        "ok": true,
+        "component": true,
+        "sha256": null
+      },
+      {
+        "seconds": 198.922,
+        "duration_s": 8.25,
+        "ok": false,
+        "component": false,
+        "sha256": null
+      },
+      {
+        "seconds": 213.235,
+        "duration_s": 6.563,
+        "ok": false,
+        "component": true,
+        "sha256": null
+      },
+      {
+        "seconds": 240.532,
+        "duration_s": 8.282,
+        "ok": false,
+        "component": false,
+        "sha256": null
+      },
+      {
+        "seconds": 251.485,
+        "duration_s": 8.953,
+        "ok": false,
+        "component": false,
+        "sha256": null
+      },
+      {
+        "seconds": 277.266,
+        "duration_s": 24.5,
+        "ok": true,
+        "component": false,
+        "sha256": "fa069d6c941a9fc3ae67786859b55ba2828f179666fa07ec9860652d917b4f1f"
+      }
+    ],
+    "case": "ucp",
+    "pair": 2
+  },
+  {
+    "image": "sha256:fc87edebe85f214835d08ea6f915a9703dba3454e02a4a7b348f75b54757fd55",
+    "model": "deepseek-flash",
+    "limit": 32,
+    "runtime": "dd9e1a68f96b4fe781b675bb2aecd30191e6b20f0182eba846d6dde965accf2c",
+    "cache": "empty project, fresh process",
+    "execution": "docker",
+    "trial": "ucp-2-0",
+    "arm": 0,
+    "rev": "dd9e1a68f96b4fe781b675bb2aecd30191e6b20f0182eba846d6dde965accf2c",
+    "prompt": "从空项目用 SimpleCADAPI 做参数化装配体，实际运行整机并检查装配干涉。单位 mm。参考 SKF UCP 205 的双支点输送轴。轴沿 X，轴线 Y=0、Z=36.5。实心轴半径12.4，X 从−130到130。两座中心 X=±80，各由一件座体及一件轴套组成。每个座体将 38×140×13 的长方形底脚（按 XYZ，底面 Z=0）与沿 X 的环座并为一体，环座宽23，外半径34，内半径23，轴线同上，二者平面中点重合。底脚在局部 X=0、Y=±52.5 各开一条竖直通槽，槽沿 Y 总长18，宽14，两端半圆。各轴套沿 X 宽34，内半径12.5、外半径22.8，轴向与环座居中。共5件。各实例独立，不做螺纹、滚道、倒角、装饰或其它零件。",
+    "attempts": 20,
+    "elapsed_s": 208.094,
+    "delivered": true,
+    "verified": true,
+    "tools": [
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "list_files",
+        "completed"
+      ],
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "failed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "run_model",
+        "failed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "run_model",
+        "failed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "run_model",
+        "failed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "run_model",
+        "failed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "run_model",
+        "completed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "model_acceptance",
+        "completed"
+      ]
+    ],
+    "failed_runs": 4,
+    "missing_usage": 0,
+    "prompt_tokens": 1017380,
+    "completion_tokens": 37199,
+    "total_tokens": 1054579,
+    "status": "checked",
+    "step_sha256": "fe8767f1552a61bded746afce2af38843745498723f33a1f2413713b3b8c8f27",
+    "first_valid_s": 183.937,
+    "model_s": 174.409,
+    "cad_s": 32.485,
+    "first_whole_s": 132.422,
+    "guidance_events": 0,
+    "lookups": 10,
+    "repairs": 4,
+    "retries": 0,
+    "failure": null,
+    "requests": [
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 0.891,
+        "usage": {
+          "prompt_tokens": 5970,
+          "completion_tokens": 91,
+          "total_tokens": 6061
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 4.547,
+        "usage": {
+          "prompt_tokens": 14083,
+          "completion_tokens": 947,
+          "total_tokens": 15030
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 11.531,
+        "usage": {
+          "prompt_tokens": 39367,
+          "completion_tokens": 2329,
+          "total_tokens": 41696
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 2.875,
+        "usage": {
+          "prompt_tokens": 44338,
+          "completion_tokens": 378,
+          "total_tokens": 44716
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 1.532,
+        "usage": {
+          "prompt_tokens": 35631,
+          "completion_tokens": 276,
+          "total_tokens": 35907
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 19.078,
+        "usage": {
+          "prompt_tokens": 54353,
+          "completion_tokens": 4105,
+          "total_tokens": 58458
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 22.187,
+        "usage": {
+          "prompt_tokens": 50925,
+          "completion_tokens": 2471,
+          "total_tokens": 53396
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 61.969,
+        "usage": {
+          "prompt_tokens": 36174,
+          "completion_tokens": 16636,
+          "total_tokens": 52810
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 5.938,
+        "usage": {
+          "prompt_tokens": 53110,
+          "completion_tokens": 1809,
+          "total_tokens": 54919
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 1.219,
+        "usage": {
+          "prompt_tokens": 54979,
+          "completion_tokens": 140,
+          "total_tokens": 55119
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 1.453,
+        "usage": {
+          "prompt_tokens": 57217,
+          "completion_tokens": 441,
+          "total_tokens": 57658
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 0.938,
+        "usage": {
+          "prompt_tokens": 57762,
+          "completion_tokens": 82,
+          "total_tokens": 57844
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 3.422,
+        "usage": {
+          "prompt_tokens": 58562,
+          "completion_tokens": 560,
+          "total_tokens": 59122
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 0.781,
+        "usage": {
+          "prompt_tokens": 59226,
+          "completion_tokens": 95,
+          "total_tokens": 59321
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 2.641,
+        "usage": {
+          "prompt_tokens": 61236,
+          "completion_tokens": 684,
+          "total_tokens": 61920
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 0.734,
+        "usage": {
+          "prompt_tokens": 61985,
+          "completion_tokens": 81,
+          "total_tokens": 62066
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 7.875,
+        "usage": {
+          "prompt_tokens": 64046,
+          "completion_tokens": 1104,
+          "total_tokens": 65150
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 0.734,
+        "usage": {
+          "prompt_tokens": 65179,
+          "completion_tokens": 81,
+          "total_tokens": 65260
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 15.11,
+        "usage": {
+          "prompt_tokens": 69733,
+          "completion_tokens": 3734,
+          "total_tokens": 73467
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 8.954,
+        "usage": {
+          "prompt_tokens": 73504,
+          "completion_tokens": 1155,
+          "total_tokens": 74659
+        },
+        "attempt": 1
+      }
+    ],
+    "runs": [
+      {
+        "seconds": 132.422,
+        "duration_s": 0.0,
+        "ok": false,
+        "component": false,
+        "sha256": null
+      },
+      {
+        "seconds": 138.875,
+        "duration_s": 3.922,
+        "ok": false,
+        "component": false,
+        "sha256": null
+      },
+      {
+        "seconds": 150.515,
+        "duration_s": 7.297,
+        "ok": false,
+        "component": false,
+        "sha256": null
+      },
+      {
+        "seconds": 161.75,
+        "duration_s": 7.735,
+        "ok": false,
+        "component": false,
+        "sha256": null
+      },
+      {
+        "seconds": 183.937,
+        "duration_s": 13.531,
+        "ok": true,
+        "component": false,
+        "sha256": "fe8767f1552a61bded746afce2af38843745498723f33a1f2413713b3b8c8f27"
+      }
+    ],
+    "case": "ucp",
+    "pair": 2
+  },
+  {
+    "image": "sha256:fc87edebe85f214835d08ea6f915a9703dba3454e02a4a7b348f75b54757fd55",
+    "model": "deepseek-flash",
+    "limit": 32,
+    "runtime": "dd9e1a68f96b4fe781b675bb2aecd30191e6b20f0182eba846d6dde965accf2c",
+    "cache": "empty project, fresh process",
+    "execution": "docker",
+    "trial": "ucp-3-0",
+    "arm": 0,
+    "rev": "dd9e1a68f96b4fe781b675bb2aecd30191e6b20f0182eba846d6dde965accf2c",
+    "prompt": "从空项目用 SimpleCADAPI 做参数化装配体，实际运行整机并检查装配干涉。单位 mm。参考 SKF UCP 205 的双支点输送轴。轴沿 X，轴线 Y=0、Z=36.5。实心轴半径12.4，X 从−130到130。两座中心 X=±80，各由一件座体及一件轴套组成。每个座体将 38×140×13 的长方形底脚（按 XYZ，底面 Z=0）与沿 X 的环座并为一体，环座宽23，外半径34，内半径23，轴线同上，二者平面中点重合。底脚在局部 X=0、Y=±52.5 各开一条竖直通槽，槽沿 Y 总长18，宽14，两端半圆。各轴套沿 X 宽34，内半径12.5、外半径22.8，轴向与环座居中。共5件。各实例独立，不做螺纹、滚道、倒角、装饰或其它零件。",
+    "attempts": 24,
+    "elapsed_s": 351.078,
+    "delivered": true,
+    "verified": true,
+    "tools": [
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "list_files",
+        "completed"
+      ],
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "read_skill",
+        "failed"
+      ],
+      [
+        "api_reference",
+        "failed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "run_model",
+        "failed"
+      ],
+      [
+        "run_model",
+        "failed"
+      ],
+      [
+        "run_model",
+        "failed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "run_model",
+        "failed"
+      ],
+      [
+        "run_model",
+        "failed"
+      ],
+      [
+        "run_model",
+        "failed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "run_model",
+        "failed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "run_model",
+        "completed"
+      ],
+      [
+        "run_model",
+        "completed"
+      ],
+      [
+        "run_model",
+        "completed"
+      ],
+      [
+        "run_model",
+        "failed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "run_model",
+        "completed"
+      ],
+      [
+        "run_model",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "model_acceptance",
+        "completed"
+      ]
+    ],
+    "failed_runs": 0,
+    "missing_usage": 0,
+    "prompt_tokens": 1345313,
+    "completion_tokens": 54907,
+    "total_tokens": 1400220,
+    "status": "checked",
+    "step_sha256": "8a8e5c7027ee496c58d3f354a05ad7355e60fdaf18a3e714ca4d98f0d16e09da",
+    "first_valid_s": 327.485,
+    "model_s": 209.938,
+    "cad_s": 139.75,
+    "first_whole_s": 327.485,
+    "guidance_events": 0,
+    "lookups": 11,
+    "repairs": 4,
+    "retries": 0,
+    "failure": null,
+    "requests": [
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 1.422,
+        "usage": {
+          "prompt_tokens": 5970,
+          "completion_tokens": 103,
+          "total_tokens": 6073
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 5.578,
+        "usage": {
+          "prompt_tokens": 14095,
+          "completion_tokens": 1353,
+          "total_tokens": 15448
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 3.063,
+        "usage": {
+          "prompt_tokens": 34934,
+          "completion_tokens": 736,
+          "total_tokens": 35670
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 1.812,
+        "usage": {
+          "prompt_tokens": 51350,
+          "completion_tokens": 456,
+          "total_tokens": 51806
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 1.828,
+        "usage": {
+          "prompt_tokens": 38043,
+          "completion_tokens": 401,
+          "total_tokens": 38444
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 9.5,
+        "usage": {
+          "prompt_tokens": 33633,
+          "completion_tokens": 2183,
+          "total_tokens": 35816
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 13.0,
+        "usage": {
+          "prompt_tokens": 36126,
+          "completion_tokens": 2554,
+          "total_tokens": 38680
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 82.391,
+        "usage": {
+          "prompt_tokens": 30142,
+          "completion_tokens": 22711,
+          "total_tokens": 52853
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 8.657,
+        "usage": {
+          "prompt_tokens": 52949,
+          "completion_tokens": 1520,
+          "total_tokens": 54469
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 2.578,
+        "usage": {
+          "prompt_tokens": 54676,
+          "completion_tokens": 775,
+          "total_tokens": 55451
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 0.953,
+        "usage": {
+          "prompt_tokens": 55492,
+          "completion_tokens": 181,
+          "total_tokens": 55673
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 2.359,
+        "usage": {
+          "prompt_tokens": 57975,
+          "completion_tokens": 535,
+          "total_tokens": 58510
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 1.297,
+        "usage": {
+          "prompt_tokens": 58606,
+          "completion_tokens": 167,
+          "total_tokens": 58773
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 12.859,
+        "usage": {
+          "prompt_tokens": 61135,
+          "completion_tokens": 3603,
+          "total_tokens": 64738
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 3.203,
+        "usage": {
+          "prompt_tokens": 64860,
+          "completion_tokens": 991,
+          "total_tokens": 65851
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 0.828,
+        "usage": {
+          "prompt_tokens": 65925,
+          "completion_tokens": 59,
+          "total_tokens": 65984
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 22.781,
+        "usage": {
+          "prompt_tokens": 67310,
+          "completion_tokens": 7724,
+          "total_tokens": 75034
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 1.625,
+        "usage": {
+          "prompt_tokens": 75093,
+          "completion_tokens": 319,
+          "total_tokens": 75412
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 2.25,
+        "usage": {
+          "prompt_tokens": 76397,
+          "completion_tokens": 409,
+          "total_tokens": 76806
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 5.563,
+        "usage": {
+          "prompt_tokens": 77716,
+          "completion_tokens": 1389,
+          "total_tokens": 79105
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 1.734,
+        "usage": {
+          "prompt_tokens": 79148,
+          "completion_tokens": 236,
+          "total_tokens": 79384
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 1.188,
+        "usage": {
+          "prompt_tokens": 80070,
+          "completion_tokens": 198,
+          "total_tokens": 80268
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 14.282,
+        "usage": {
+          "prompt_tokens": 85061,
+          "completion_tokens": 3527,
+          "total_tokens": 88588
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 9.187,
+        "usage": {
+          "prompt_tokens": 88607,
+          "completion_tokens": 2777,
+          "total_tokens": 91384
+        },
+        "attempt": 1
+      }
+    ],
+    "runs": [
+      {
+        "seconds": 131.578,
+        "duration_s": 0.0,
+        "ok": false,
+        "component": true,
+        "sha256": null
+      },
+      {
+        "seconds": 131.594,
+        "duration_s": 0.016,
+        "ok": false,
+        "component": true,
+        "sha256": null
+      },
+      {
+        "seconds": 131.594,
+        "duration_s": 0.0,
+        "ok": false,
+        "component": true,
+        "sha256": null
+      },
+      {
+        "seconds": 144.313,
+        "duration_s": 8.906,
+        "ok": false,
+        "component": true,
+        "sha256": null
+      },
+      {
+        "seconds": 152.25,
+        "duration_s": 7.937,
+        "ok": false,
+        "component": true,
+        "sha256": null
+      },
+      {
+        "seconds": 160.391,
+        "duration_s": 8.141,
+        "ok": false,
+        "component": true,
+        "sha256": null
+      },
+      {
+        "seconds": 186.453,
+        "duration_s": 9.078,
+        "ok": false,
+        "component": true,
+        "sha256": null
+      },
+      {
+        "seconds": 223.985,
+        "duration_s": 13.0,
+        "ok": true,
+        "component": true,
+        "sha256": null
+      },
+      {
+        "seconds": 237.641,
+        "duration_s": 13.656,
+        "ok": true,
+        "component": true,
+        "sha256": null
+      },
+      {
+        "seconds": 247.922,
+        "duration_s": 10.281,
+        "ok": true,
+        "component": true,
+        "sha256": null
+      },
+      {
+        "seconds": 262.407,
+        "duration_s": 12.235,
+        "ok": false,
+        "component": true,
+        "sha256": null
+      },
+      {
+        "seconds": 287.922,
+        "duration_s": 18.125,
+        "ok": true,
+        "component": true,
+        "sha256": null
+      },
+      {
+        "seconds": 327.485,
+        "duration_s": 38.375,
+        "ok": true,
+        "component": false,
+        "sha256": "8a8e5c7027ee496c58d3f354a05ad7355e60fdaf18a3e714ca4d98f0d16e09da"
+      }
+    ],
+    "case": "ucp",
+    "pair": 3
+  },
+  {
+    "image": "sha256:fc87edebe85f214835d08ea6f915a9703dba3454e02a4a7b348f75b54757fd55",
+    "model": "deepseek-flash",
+    "limit": 32,
+    "runtime": "dd9e1a68f96b4fe781b675bb2aecd30191e6b20f0182eba846d6dde965accf2c",
+    "cache": "empty project, fresh process",
+    "execution": "docker",
+    "trial": "ucp-3-1",
+    "arm": 1,
+    "rev": "dd9e1a68f96b4fe781b675bb2aecd30191e6b20f0182eba846d6dde965accf2c",
+    "prompt": "从空项目用 SimpleCADAPI 做参数化装配体，实际运行整机并检查装配干涉。单位 mm。参考 SKF UCP 205 的双支点输送轴。轴沿 X，轴线 Y=0、Z=36.5。实心轴半径12.4，X 从−130到130。两座中心 X=±80，各由一件座体及一件轴套组成。每个座体将 38×140×13 的长方形底脚（按 XYZ，底面 Z=0）与沿 X 的环座并为一体，环座宽23，外半径34，内半径23，轴线同上，二者平面中点重合。底脚在局部 X=0、Y=±52.5 各开一条竖直通槽，槽沿 Y 总长18，宽14，两端半圆。各轴套沿 X 宽34，内半径12.5、外半径22.8，轴向与环座居中。共5件。各实例独立，不做螺纹、滚道、倒角、装饰或其它零件。",
+    "attempts": 20,
+    "elapsed_s": 471.312,
+    "delivered": true,
+    "verified": true,
+    "tools": [
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "list_files",
+        "completed"
+      ],
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "read_skill",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "failed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "run_model",
+        "completed"
+      ],
+      [
+        "run_model",
+        "failed"
+      ],
+      [
+        "run_model",
+        "failed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "run_model",
+        "completed"
+      ],
+      [
+        "run_model",
+        "failed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "run_model",
+        "completed"
+      ],
+      [
+        "run_model",
+        "failed"
+      ],
+      [
+        "api_reference",
+        "completed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "run_model",
+        "failed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "run_model",
+        "completed"
+      ],
+      [
+        "write_file",
+        "completed"
+      ],
+      [
+        "edit_file",
+        "completed"
+      ],
+      [
+        "model_acceptance",
+        "completed"
+      ]
+    ],
+    "failed_runs": 0,
+    "missing_usage": 0,
+    "prompt_tokens": 1477464,
+    "completion_tokens": 81634,
+    "total_tokens": 1559098,
+    "status": "checked",
+    "step_sha256": "9bf6f827fa768aa31e1666c968ab0f04fd7399c1496f65acc3aee48dd535add1",
+    "first_valid_s": 448.547,
+    "model_s": 354.313,
+    "cad_s": 115.657,
+    "first_whole_s": 448.547,
+    "guidance_events": 1,
+    "lookups": 15,
+    "repairs": 4,
+    "retries": 0,
+    "failure": null,
+    "requests": [
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 8.985,
+        "usage": {
+          "prompt_tokens": 5970,
+          "completion_tokens": 1903,
+          "total_tokens": 7873
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 1.641,
+        "usage": {
+          "prompt_tokens": 16113,
+          "completion_tokens": 399,
+          "total_tokens": 16512
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 16.468,
+        "usage": {
+          "prompt_tokens": 38591,
+          "completion_tokens": 3455,
+          "total_tokens": 42046
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 9.079,
+        "usage": {
+          "prompt_tokens": 50880,
+          "completion_tokens": 1981,
+          "total_tokens": 52861
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 15.61,
+        "usage": {
+          "prompt_tokens": 37256,
+          "completion_tokens": 3665,
+          "total_tokens": 40921
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 29.125,
+        "usage": {
+          "prompt_tokens": 36896,
+          "completion_tokens": 6953,
+          "total_tokens": 43849
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 101.485,
+        "usage": {
+          "prompt_tokens": 51060,
+          "completion_tokens": 28478,
+          "total_tokens": 79538
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 8.906,
+        "usage": {
+          "prompt_tokens": 76347,
+          "completion_tokens": 1065,
+          "total_tokens": 77412
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 3.343,
+        "usage": {
+          "prompt_tokens": 74631,
+          "completion_tokens": 726,
+          "total_tokens": 75357
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 76.187,
+        "usage": {
+          "prompt_tokens": 75455,
+          "completion_tokens": 13280,
+          "total_tokens": 88735
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 2.0,
+        "usage": {
+          "prompt_tokens": 88821,
+          "completion_tokens": 318,
+          "total_tokens": 89139
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 31.031,
+        "usage": {
+          "prompt_tokens": 90068,
+          "completion_tokens": 7366,
+          "total_tokens": 97434
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 1.266,
+        "usage": {
+          "prompt_tokens": 97467,
+          "completion_tokens": 119,
+          "total_tokens": 97586
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 10.969,
+        "usage": {
+          "prompt_tokens": 98680,
+          "completion_tokens": 2221,
+          "total_tokens": 100901
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 7.625,
+        "usage": {
+          "prompt_tokens": 100944,
+          "completion_tokens": 1957,
+          "total_tokens": 102901
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 1.437,
+        "usage": {
+          "prompt_tokens": 102935,
+          "completion_tokens": 206,
+          "total_tokens": 103141
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 5.875,
+        "usage": {
+          "prompt_tokens": 103974,
+          "completion_tokens": 1594,
+          "total_tokens": 105568
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 0.781,
+        "usage": {
+          "prompt_tokens": 105602,
+          "completion_tokens": 94,
+          "total_tokens": 105696
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 17.797,
+        "usage": {
+          "prompt_tokens": 110531,
+          "completion_tokens": 4675,
+          "total_tokens": 115206
+        },
+        "attempt": 1
+      },
+      {
+        "reserved": true,
+        "response": true,
+        "seconds": 4.703,
+        "usage": {
+          "prompt_tokens": 115243,
+          "completion_tokens": 1179,
+          "total_tokens": 116422
+        },
+        "attempt": 1
+      }
+    ],
+    "runs": [
+      {
+        "seconds": 202.922,
+        "duration_s": 10.953,
+        "ok": true,
+        "component": true,
+        "sha256": null
+      },
+      {
+        "seconds": 213.235,
+        "duration_s": 10.313,
+        "ok": false,
+        "component": true,
+        "sha256": null
+      },
+      {
+        "seconds": 223.532,
+        "duration_s": 10.297,
+        "ok": false,
+        "component": true,
+        "sha256": null
+      },
+      {
+        "seconds": 316.297,
+        "duration_s": 11.047,
+        "ok": true,
+        "component": true,
+        "sha256": null
+      },
+      {
+        "seconds": 326.532,
+        "duration_s": 10.235,
+        "ok": false,
+        "component": true,
+        "sha256": null
+      },
+      {
+        "seconds": 378.188,
+        "duration_s": 19.297,
+        "ok": true,
+        "component": true,
+        "sha256": null
+      },
+      {
+        "seconds": 391.813,
+        "duration_s": 13.625,
+        "ok": false,
+        "component": true,
+        "sha256": null
+      },
+      {
+        "seconds": 423.672,
+        "duration_s": 11.75,
+        "ok": false,
+        "component": true,
+        "sha256": null
+      },
+      {
+        "seconds": 448.547,
+        "duration_s": 18.14,
+        "ok": true,
+        "component": false,
+        "sha256": "9bf6f827fa768aa31e1666c968ab0f04fd7399c1496f65acc3aee48dd535add1"
+      }
+    ],
+    "case": "ucp",
+    "pair": 3
+  }
+]

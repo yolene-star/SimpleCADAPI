@@ -33,6 +33,14 @@ INCLUDE = (
     "tools/attempt_limit.py",
     "tools/bench_linkage_chat.py",
     "tools/compare_infra.py",
+    "tools/bench_cad_pairs.py",
+    "tools/review_cad_pairs.py",
+    "test/test_assembly_guidance.py",
+    "test/test_assembly_progress.py",
+    "test/test_agent_preflight.py",
+    "test/test_probe_budget.py",
+    "test/test_isolated_drafts.py",
+    "test/test_cad_pairs.py",
     "tools/bench_image_plate.py",
     "test/test_image_requirements.py",
     "tools/package_course.py",
@@ -70,6 +78,45 @@ INCLUDE = (
 )
 
 
+def check_deliveries(files, folder, cases):
+    rows = json.loads(files[folder + "/trials.json"])
+    names = (
+        {
+            f"{case}-{pair}-{arm}"
+            for case in cases
+            for pair in (1, 2, 3)
+            for arm in (0, 1)
+        }
+        if cases
+        else {"plate-A", "plate-B"}
+    )
+    if len(rows) != len(names) or {row["trial"] for row in rows} != names:
+        raise ValueError("Duplicate or missing trial")
+    for row in rows:
+        name = row["trial"]
+        prefix = f"{folder}/{name}"
+        step = prefix + ".step"
+        if not row["delivered"]:
+            if step in files or row["verified"]:
+                raise ValueError(f"Unexpected STEP for {name}")
+            continue
+        if (
+            step not in files
+            or hashlib.sha256(files[step]).hexdigest() != row["step_sha256"]
+        ):
+            raise ValueError(f"Invalid trial file {step}")
+        if not cases:
+            image = f"docs/evidence/image-pair/{name[-1]}.png"
+            if hashlib.sha256(files[image]).hexdigest() != row["detection"]["sha256"]:
+                raise ValueError(f"Unrelated drawing for {name}")
+            if row["entry"] not in row["files"]:
+                raise ValueError("Missing plate entry")
+            for path, digest in row["files"].items():
+                key = prefix + "/" + path
+                if key not in files or hashlib.sha256(files[key]).hexdigest() != digest:
+                    raise ValueError(f"Invalid source file {key}")
+
+
 def check_files(files):
     for name in files:
         if any(
@@ -92,6 +139,14 @@ def check_files(files):
         "docs/evidence/linkage/live/report.json",
         "docs/evidence/infra/trials.json",
         "docs/evidence/infra/guidance.patch",
+        "src/simplecadapi/editor/assembly_guidance.py",
+        "tools/bench_cad_pairs.py",
+        "tools/review_cad_pairs.py",
+        "docs/evidence/infra/retest/trials.json",
+        "docs/evidence/image-pair/live/trials.json",
+        "docs/evidence/image-pair/live/README.md",
+        "docs/evidence/infra/retest/README.md",
+        "docs/evidence/image-pair/guided/results.json",
         "docs/evidence/image-pair/results.json",
         "tools/compare_infra.py",
         "tools/bench_image_plate.py",
@@ -101,21 +156,24 @@ def check_files(files):
     ):
         if required not in files:
             raise ValueError(f"Missing {required}")
-    for row in json.loads(files["docs/evidence/image-pair/results.json"])["cases"]:
-        base = "docs/evidence/image-pair/" + row["image"]
-        for ext, expected in (
-            (".step", row["step_sha256"]),
-            (".png", row["detection"]["sha256"]),
-        ):
-            if hashlib.sha256(files[base + ext]).hexdigest() != expected:
-                raise ValueError(f"Invalid plate file {base}{ext}")
-    for row in json.loads(files["docs/evidence/infra/trials.json"]):
-        name = "docs/evidence/infra/" + row["trial"] + ".step"
-        if (
-            row["delivered"]
-            and hashlib.sha256(files[name]).hexdigest() != row["step_sha256"]
-        ):
-            raise ValueError(f"Invalid trial file {name}")
+    for variant in ("", "guided/"):
+        root = "docs/evidence/image-pair/"
+        rows = json.loads(files[root + variant + "results.json"])["cases"]
+        if [r["image"] for r in rows] != ["A", "B"]:
+            raise ValueError("Expected two drawings")
+        for row in rows:
+            base = root + variant + row["image"]
+            if base + ".py" not in files:
+                raise ValueError("Missing notebook")
+            for path, expected in (
+                (base + ".step", row["step_sha256"]),
+                (root + row["image"] + ".png", row["detection"]["sha256"]),
+            ):
+                if hashlib.sha256(files[path]).hexdigest() != expected:
+                    raise ValueError(f"Invalid plate file {path}")
+    check_deliveries(files, "docs/evidence/infra", ("hsr", "ucp"))
+    check_deliveries(files, "docs/evidence/infra/retest", ("ucp",))
+    check_deliveries(files, "docs/evidence/image-pair/live", ())
     cases = json.loads(files["docs/evidence/cases.json"])
     if set(cases) != {"flange", "linkage", "hsr"}:
         raise ValueError("Missing example")

@@ -5,9 +5,9 @@ import base64
 import hashlib
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = "https://api.deepseek.com"
@@ -39,14 +39,14 @@ def controls():
     for path in paths:
         digest.update(path.relative_to(ROOT).as_posix().encode())
         digest.update(hashlib.sha256(path.read_bytes()).digest())
-    return dict(
-        image=image,
-        model=MODEL,
-        limit=32,
-        runtime=digest.hexdigest(),
-        cache="empty project, fresh process",
-        execution="docker",
-    )
+    return {
+        "image": image,
+        "model": MODEL,
+        "limit": 32,
+        "runtime": digest.hexdigest(),
+        "cache": "empty project, fresh process",
+        "execution": "docker",
+    }
 
 
 def attach(client, raw):
@@ -57,11 +57,12 @@ def attach(client, raw):
     return encoded
 
 
-def run_one(folder, name, settings):
-    from simplecadapi.editor.direct_chat import connect_direct
-    from tools.bench_linkage_chat import run_turn
+def run_one(folder, name, settings, *, key=None):
     from industrial_cases import PROMPTS
     from industrial_oracle import check_step
+
+    from simplecadapi.editor.direct_chat import DirectChat, connect_direct
+    from tools.bench_linkage_chat import run_turn
 
     if settings != controls():
         raise ValueError("Changed runtime or image")
@@ -70,7 +71,12 @@ def run_one(folder, name, settings):
     plate = name.startswith("plate-")
     os.environ["SCA_AGENT_EXECUTION"] = "docker"
     os.environ["SCA_AGENT_ASSEMBLY_HINTS"] = "0" if plate else name[-1]
-    client = connect_direct(trial / "workspace", BASE, MODEL)
+    workspace = trial / "workspace"
+    client = (
+        connect_direct(workspace, BASE, MODEL)
+        if key is None
+        else DirectChat(workspace, BASE, MODEL, key)
+    )
     thread = client.execute("create", {"title": "plate" if plate else "ucp"})["id"]
     prompt = PLATE_PROMPT if plate else PROMPTS["ucp"][0]
     meta = dict(settings, trial=name, hints=os.environ["SCA_AGENT_ASSEMBLY_HINTS"])
@@ -126,7 +132,7 @@ def run_one(folder, name, settings):
             else:
                 check_step(path, "ucp", 1)
             row["verified"] = True
-        except Exception as exc:
+        except (AssertionError, OSError, ValueError, RuntimeError, TypeError) as exc:
             row["geometry_error"] = type(exc).__name__
     (dest / "result.json").write_text(
         json.dumps(row, ensure_ascii=False, indent=2), "utf8"
@@ -141,6 +147,24 @@ def run_one(folder, name, settings):
     )
 
 
+def batch_key():
+    """Prompt only once for concurrent workers on a clean installation."""
+    import getpass
+    import warnings
+
+    from simplecadapi.editor import direct_chat
+
+    store = getattr(direct_chat, "deepseek_credentials", None)
+    if store and store.load(BASE):
+        return None
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", getpass.GetPassWarning)
+        key = getpass.getpass(f"API key for {BASE} ({MODEL}): ").strip()
+    if not key or not key.isascii() or not key.isprintable():
+        raise ValueError("Invalid API key")
+    return key
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--batch", choices=["ucp", "plate", "all"], required=True)
@@ -151,6 +175,7 @@ def main():
         choices=[n for wave in PAIRS + DRAWINGS for n in wave],
         help=argparse.SUPPRESS,
     )
+    parser.add_argument("--key-stdin", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
     waves = (
         PAIRS
@@ -170,11 +195,17 @@ def main():
             args.single in w for w in waves
         ):
             raise ValueError("Not in this batch")
-        run_one(folder, args.single, record["settings"])
+        key = sys.stdin.readline().strip() if args.key_stdin else None
+        if key == "":
+            raise ValueError("Missing API key")
+        run_one(folder, args.single, record["settings"], key=key)
         return
     settings = controls()
     folder.mkdir(parents=True, exist_ok=False)
-    lock.write_text(json.dumps(dict(settings=settings, waves=waves), indent=2), "utf8")
+    lock.write_text(
+        json.dumps({"settings": settings, "waves": waves}, indent=2), "utf8"
+    )
+    key = batch_key()
     for wave in waves:
         jobs = []
         for name in wave:
@@ -192,9 +223,14 @@ def main():
                         str(folder),
                         "--single",
                         name,
-                    ]
+                        *(["--key-stdin"] if key else []),
+                    ],
+                    stdin=subprocess.PIPE if key else None,
                 )
             )
+            if key:
+                with jobs[-1].stdin as pipe:
+                    pipe.write((key + "\n").encode("ascii"))
         codes = [job.wait() for job in jobs]
         if any(codes):
             raise RuntimeError("Incomplete wave; no automatic retries")

@@ -18,6 +18,8 @@
 $env:PYTHONPATH = (Resolve-Path src).Path
 .venv/Scripts/python.exe -m tools.check_cases
 .venv/Scripts/python.exe -m tools.compare_infra
+.venv/Scripts/python.exe -m tools.review_cad_pairs --batch ucp
+.venv/Scripts/python.exe -m tools.review_cad_pairs --batch plate --rebuild
 ~~~
 
 四杆另有[同会话付费改径实测](../evidence/linkage/README.md#同会话真实模型改径复测)。两轮 50 次请求，3,699,865 Token，总计 1,262.922 秒。Agent 将销径改到 5 mm 后，运行时没有测完所有条件。另用独立参考核对 8 件，双向差体积均为零。该组基于已有四杆示例，不能算作空目录初建。
@@ -75,9 +77,9 @@ Windows 11、Python 3.12.13、SimpleCADAPI 2.3.0.post1、marimo 0.25.2。模型�
 
 [五姿态复核](../evidence/linkage/poses.zh-CN.md)在基准副本上覆盖 −30° 至 30° 的五个曲柄角，轴距为 40、20、50、35 mm，无体积交叠。未验证连续扫掠。[联动改径](../evidence/linkage/README.md)将销径 4 改为 5 mm，孔径随之从 4.1 改为 5.1 mm，八处径向间隙保持 0.05 mm。该改径实验由参数化源码驱动。
 
-**重复对照。** [双导轨和输送轴 12 次初建](../evidence/infra/README.md)共用 242 次请求。按独立几何验收，关闭装配提示通过 4/6，开启通过 5/6。共同通过的三对，Token 合计降低 35.22%，交付耗时合计降低 26.37%。双导轨有一次误收，输送轴有一次误拒，另有一次达到上限未交付。修复验收器后未重跑付费样本。结论限于本次任务。
+**重复对照。** [双导轨和输送轴 12 次初建](../evidence/infra/README.md)共用 242 次请求。按独立几何验收，关闭装配提示通过 4/6，开启通过 5/6。共同通过的三对，Token 合计降低 35.22%，交付耗时合计降低 26.37%。双导轨有一次误收，输送轴有一次误拒，另有一次达到上限未交付。修复验收器后，[输送轴三对复测](../evidence/infra/retest/README.md)独立重开 6 份 STEP，双方均通过 3/3。开启提示的总 Token 下降 1.05%，首次合格与交付时间分别增加 19.60% 和 18.25%。优化效果不稳定，提示默认关闭。两批实验分开报告。
 
-**同文换图。** [孔板实测](../evidence/image-pair/README.md)根据自制的 PNG 俯视图测得 Ø6 孔及孔心。保持 100×60×5 mm 板材指令不变，孔数由 2 变为 4。工作台演示采用固定回复和真实几何执行。分别在空目录运行的断网容器实验也重开了两份 STEP。本项未验证付费模型自主建模。
+**同文换图。** [孔板实测](../evidence/image-pair/README.md)根据自制的 PNG 俯视图测得 Ø6 孔及孔心。保持 100×60×5 mm 板材指令不变，孔数由 2 变为 4。工作台演示采用固定回复和真实几何执行。分别在空目录运行的断网容器实验也重开了两份 STEP。[付费自主建模](../evidence/image-pair/live/README.md)采用本地读图、deepseek-flash 读取测量值的方式，原图留在本机。两图识别正确，均在临时试跑阶段达到上限，正式交付 0/2。改进后以固定调用执行工作流提供的示例，断网重建 2/2 通过，未计入自主成绩。
 
 ## 5　提交与复核
 
@@ -107,7 +109,9 @@ $env:PYTHONPATH = "src;test;."
 .venv/Scripts/python.exe tools/check_submission.py
 .venv/Scripts/python.exe -m tools.check_cases
 .venv/Scripts/python.exe -m tools.compare_infra
-.venv/Scripts/python.exe -m pytest -q test/test_course_package.py test/test_course_cases.py test/test_linkage_chat.py test/test_compare_infra.py test/test_image_requirements.py
+.venv/Scripts/python.exe -m tools.review_cad_pairs --batch ucp
+.venv/Scripts/python.exe -m tools.review_cad_pairs --batch plate --rebuild
+.venv/Scripts/python.exe -m pytest -q test/test_course_package.py test/test_course_cases.py test/test_linkage_chat.py test/test_compare_infra.py test/test_image_requirements.py test/test_cad_pairs.py
 .\tools\sca-local.ps1 edit examples\flange_plate --no-browser
 ~~~
 

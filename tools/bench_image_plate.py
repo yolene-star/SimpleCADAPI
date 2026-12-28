@@ -3,22 +3,24 @@
 import base64
 import json
 import os
-from pathlib import Path
 import tempfile
+from pathlib import Path
 from unittest.mock import Mock
 
-from simplecadapi.editor import task_trace
-from simplecadapi.versioning.geometry import _native, _solids
 from test_image_requirements import PROMPT, build_reply, png
 from test_model_acceptance import outcome, reply, route
 from test_plate_requirements import setup
+
+from simplecadapi.editor import task_trace
+from simplecadapi.versioning.geometry import _native, _solids
 from tools.bench_suite import verify_snapshot
 
 
 def reopened(step):
+    import math
+
     from simplecadapi.editor.model_acceptance import _cylinders
     from simplecadapi.versioning.geometry import _volume
-    import math
 
     (solid,) = _solids(_native.import_step(step, require_valid=True)._native_wrapped)
     bounds = solid._bounds()
@@ -35,24 +37,37 @@ def reopened(step):
     return dims, sorted(holes)
 
 
-def run():
+def run(*, guidance=False):
     os.environ["SCA_AGENT_EXECUTION"] = "docker"
-    target = Path("docs/evidence/image-pair")
+    drawings = Path("docs/evidence/image-pair")
+    target = drawings / "guided" if guidance else drawings
     target.mkdir(exist_ok=True, parents=True)
     reports = []
     for label, points in [
         ("A", [(-35, 0), (35, 0)]),
         ("B", [(-35, -15), (-35, 15), (35, -15), (35, 15)]),
     ]:
-        image = png(points)
-        (target / f"{label}.png").write_bytes(base64.b64decode(image))
+        if guidance:
+            image = base64.b64encode((drawings / f"{label}.png").read_bytes()).decode(
+                "ascii"
+            )
+        else:
+            image = png(points)
+            (target / f"{label}.png").write_bytes(base64.b64decode(image))
         with tempfile.TemporaryDirectory() as tmp:
             c, t = setup(Path(tmp))
 
-            def respond(payload):
+            def respond(payload, c=c):
                 if c._agent_request.call_count == 1:
                     return route()
                 if c._agent_request.call_count == 2:
+                    if guidance:
+                        data = json.loads(payload["messages"][-1]["content"])
+                        source = data["plate_guidance"]["example"]
+                        return reply(
+                            ("write_file", {"path": "plate.py", "content": source}),
+                            ("run_model", {"path": "plate.py"}),
+                        )
                     text = next(
                         m["content"] for m in payload["messages"] if m["role"] == "user"
                     )
@@ -62,13 +77,13 @@ def run():
             c._agent_request = Mock(side_effect=respond)
             chunks = list(
                 c.stream(
-                    dict(
-                        thread=t,
-                        client_message_id=label,
-                        agent_mode=True,
-                        text=PROMPT,
-                        plate_png=image,
-                    )
+                    {
+                        "thread": t,
+                        "client_message_id": label,
+                        "agent_mode": True,
+                        "text": PROMPT,
+                        "plate_png": image,
+                    }
                 )
             )
             result = outcome(chunks[-1]["items"][-1]["parts"])
@@ -90,23 +105,27 @@ def run():
             (log,) = task_trace.directory(c.root).glob("*.jsonl")
             events = task_trace.read(c.root, log.stem)
             reports.append(
-                dict(
-                    image=label,
-                    prompt=PROMPT,
-                    detection=next(
+                {
+                    "image": label,
+                    "prompt": PROMPT,
+                    "detection": next(
                         e["report"] for e in events if e["event"] == "image_plate"
                     ),
-                    tools=[e["name"] for e in events if e["event"] == "tool"],
-                    step_sha256=result["step_sha256"],
-                    dimensions=dims,
-                    holes=holes,
-                    checks=result["checks"],
-                )
+                    "tools": [e["name"] for e in events if e["event"] == "tool"],
+                    "step_sha256": result["step_sha256"],
+                    "dimensions": dims,
+                    "holes": holes,
+                    "checks": result["checks"],
+                }
             )
             print(label, dims, holes, flush=True)
     (target / "results.json").write_text(
         json.dumps(
-            {"provider": "scripted", "execution": "docker", "cases": reports},
+            {
+                "provider": "scripted-guidance" if guidance else "scripted",
+                "execution": "docker",
+                "cases": reports,
+            },
             indent=2,
             ensure_ascii=False,
         )
@@ -116,4 +135,10 @@ def run():
 
 
 if __name__ == "__main__":
-    run()
+    import argparse
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--guidance", action="store_true", help="Use the image workflow SDK example"
+    )
+    run(guidance=parser.parse_args().guidance)

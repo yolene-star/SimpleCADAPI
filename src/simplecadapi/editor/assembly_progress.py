@@ -8,7 +8,7 @@ import re
 
 from . import assembly_guidance
 from .isolated_draft import followup
-from .probe_budget import ASSEMBLY, EXHAUSTED, RESERVED_ROUNDS
+from .probe_budget import ASSEMBLY, EXHAUSTED, RESERVED_ROUNDS, SINGLE
 
 REFERENCES = {"read_skill", "api_reference"}
 LOOKUP_ROUNDS = 6
@@ -29,7 +29,8 @@ _READ_ONLY = re.compile(
 class AssemblyProgress:
     """One observation per provider reply, independent of tool fan-out and retries."""
 
-    def __init__(self, prompt, resumed, limit):
+    def __init__(self, prompt, resumed, limit, *, plate=None):
+        self.plate = plate
         self.limit = limit
         self.resumed = resumed and resumed["kind"]
         self.requested = bool(
@@ -49,9 +50,24 @@ class AssemblyProgress:
         self._component = None
 
     def active(self, workflow):
-        return self.requested and workflow == ASSEMBLY
+        return self.requested and (
+            workflow == ASSEMBLY or (self.plate is not None and workflow == SINGLE)
+        )
 
     def guidance(self, workflow):
+        if self.plate is not None and workflow == SINGLE and self.active(workflow):
+            if not self._guided:
+                from .image_plate import example
+
+                self._guided = True
+                return {
+                    "instructions": "PLATE_MM is already measured locally. Use the SDK example "
+                    "to avoid probing OCP. Inspect existing files before editing. Preserve "
+                    "other features. Write the actual notebook, then run_model on it with "
+                    "component_only=false and check every measured hole before delivery.",
+                    "example": example(self.plate),
+                }
+            return None
         if self.hints and not self._guided and self.active(workflow):
             self._guided = True
             return assembly_guidance.guidance(
@@ -158,23 +174,41 @@ class AssemblyProgress:
             available[:] = [
                 t for t in available if t["function"]["name"] not in REFERENCES
             ]
-        phase, action = self._action(step)
+        plate = workflow == SINGLE
+        if plate:
+            if self.whole is False:
+                phase, action = (
+                    "repair",
+                    "Repair the reported failure and recheck the plate.",
+                )
+            elif self.source:
+                phase, action = (
+                    "verify",
+                    "Run the plate notebook with component_only=false.",
+                )
+            else:
+                phase, action = (
+                    "start",
+                    "Use the measured dimensions to write the plate notebook.",
+                )
+            deadline = "Save time for full verification. Scratch tests cannot deliver."
+        else:
+            phase, action = self._action(step)
+            deadline = self._deadline(phase, step, urgent)
         if self.paused:
             action = (
                 "Reference tools paused for this reply only. Inspect files, implement or verify now. "
                 + action
             )
-        deadline = self._deadline(phase, step, urgent)
         unit = "request" if remaining == 1 else "requests"
         hint = f"{remaining} {unit} left including this one. {action} {deadline}"
         latest = messages[-1]
         result = json.loads(latest["content"])
-        if not isinstance(result, dict) or "assembly_progress" in result:
+        key = "plate_progress" if plate else "assembly_progress"
+        if not isinstance(result, dict) or key in result:
             result = {"result": result}
         messages[-1] = dict(
             latest,
-            content=json.dumps(
-                dict(result, assembly_progress=hint), ensure_ascii=False
-            ),
+            content=json.dumps({**result, key: hint}, ensure_ascii=False),
         )
         return {"phase": phase, "remaining": remaining, "paused": self.paused}

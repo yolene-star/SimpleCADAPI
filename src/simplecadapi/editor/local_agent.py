@@ -14,13 +14,13 @@ from pathlib import Path
 
 from . import assembly_guidance, response_stream
 from .assembly_progress import REFERENCES, AssemblyProgress
-from .flange_edits import flange_request
 from .fit_requirements import fit_request
+from .flange_edits import flange_request
 from .model_acceptance import requirements
 from .modeling_skill import INITIAL, MAX_PAGES, REPAIR, TARGET, ModelingSkill
 from .physpace import CloudError
 from .plate_requirements import plate_request, question
-from .probe_budget import EXHAUSTED, ProbeBudget
+from .probe_budget import EXHAUSTED, SINGLE, ProbeBudget
 from .scratch import Scratch
 from .tool_efficiency import ComponentCache, ReferenceCache, compact_messages
 
@@ -692,8 +692,8 @@ def generate(client, rows, text, *, trace=None, stage=None, on_verified=None,
             + json.dumps({k: v for k, v in flange.items() if k != "angles"})
         )
     outcome = ModelOutcome()
-    budget = ProbeBudget(tools, limit=MAX_ROUNDS)
-    progress = AssemblyProgress(text, resumed, MAX_ROUNDS)
+    progress = AssemblyProgress(text, resumed, MAX_ROUNDS, plate=image and image["plate"])
+    budget = ProbeBudget(tools, limit=MAX_ROUNDS, image_plate=progress.active(SINGLE))
     skill = ModelingSkill()
     read_skill = skill_tool(skill)
     if trace:
@@ -811,7 +811,8 @@ def generate(client, rows, text, *, trace=None, stage=None, on_verified=None,
                     if result["workflow"] and (notice := budget.guidance(skill.selected)):
                         result["probe_budget"] = notice
                         if guide := progress.guidance(skill.selected):
-                            result["assembly_guidance"] = guide
+                            key = "plate_guidance" if skill.selected == SINGLE else "assembly_guidance"
+                            result[key] = guide
                 else:
                     result = budget.execute(skill.selected, step, name, arguments)
                 if (on_verified and name == "run_model" and result.get("ok")

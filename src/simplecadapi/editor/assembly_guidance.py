@@ -7,6 +7,11 @@ import os
 from collections import ChainMap
 from typing import NamedTuple
 
+CONNECTOR = (
+    "For connector_a and connector_b pass a ConnectorRef, e.g. "
+    "scad.make_connector_ref_rconnectorref(component_id=..., connector_id=...). "
+    "Use the actual component and connector IDs. Strings and tuples are invalid."
+)
 MEASURE = (
     "Use SimpleCAD operations like solid.get_volume(), scad.ql.faces().resolve(solid), "
     "and face.get_area() to check existing geometry. "
@@ -30,6 +35,10 @@ def enabled():
 
 def repair_hint(detail):
     """Explain confirmed runtime failures even when their cause was dynamic."""
+    if any(
+        f"TypeError: connector_{side} must be a ConnectorRef" in detail for side in "ab"
+    ):
+        return CONNECTOR
     if "ProductSceneError: entity feature output does not resolve" in detail:
         return (
             "Check the feature references. If a verifier calls cut_rsolid on the "
@@ -224,6 +233,58 @@ def _outputs(cells, sdk):
     return []
 
 
+def _invalid_connector(tree, sdk):
+    supported = {
+        "add_fixed_constraint_rassembly",
+        "add_prismatic_constraint_rassembly",
+        "add_revolute_constraint_rassembly",
+        "add_belt_constraint_rassembly",
+        "add_gear_constraint_rassembly",
+    }
+    for node in ast.walk(tree):
+        if not (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr in supported
+            and isinstance(node.func.value, ast.Name)
+            and node.func.value.id in sdk
+        ):
+            continue
+        refs = [
+            k.value for k in node.keywords if k.arg in ("connector_a", "connector_b")
+        ]
+        if not any(isinstance(a, ast.Starred) for a in node.args):
+            refs.extend(node.args[2:4])
+        if any(
+            isinstance(v, (ast.Tuple, ast.List, ast.JoinedStr))
+            or (isinstance(v, ast.Constant) and isinstance(v.value, str))
+            for v in refs
+        ):
+            return node.lineno
+    return None
+
+
+def _invalid_access(tree):
+    """Flag calls on the tuple and direct attempts to iterate the method."""
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        if (
+            isinstance(node.func, ast.Attribute)
+            and node.func.attr == "grounded_component_ids"
+        ):
+            return node.lineno
+        if (
+            isinstance(node.func, ast.Name)
+            and node.func.id in {"list", "tuple", "set", "sorted", "len"}
+            and node.args
+            and isinstance(node.args[0], ast.Attribute)
+            and node.args[0].attr == "component_ids"
+        ):
+            return node.lineno
+    return None
+
+
 def notes(tree, cells, *, docker):
     """Advisories for a just-saved notebook. The worker has the final say."""
     setup = [
@@ -249,6 +310,17 @@ def notes(tree, cells, *, docker):
         for a in stmt.names
         if a.name == "simplecadapi"
     }
+    if sdk and (line := _invalid_connector(tree, sdk)):
+        out.append({"code": "connector_ref", "line": line, "diagnostic": CONNECTOR})
+    if sdk and (line := _invalid_access(tree)):
+        out.append(
+            {
+                "code": "assembly_ids",
+                "line": line,
+                "diagnostic": "On an SDK Assembly use component_ids() to read the IDs. "
+                "grounded_component_ids is a tuple, read it without parentheses.",
+            }
+        )
     if sdk and (candidates := _outputs(cells, sdk)):
         out.append(
             {

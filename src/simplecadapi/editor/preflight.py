@@ -122,6 +122,20 @@ def write_diagnostics(source):
     return write_feedback(source).get("preflight")
 
 
+def _revision_issue(source):
+    if "[tool.simplecadapi]" not in source:
+        return None
+    header = source.split("# /// script", 1)[-1].split("# ///", 1)[0]
+    match = re.search(r"(?m)^#\s*revision\s*=\s*\d", header)
+    if not match:
+        return None
+    return {
+        "code": "revision_invalid",
+        "line": source[: source.index(header) + match.start()].count("\n") + 1,
+        "diagnostic": 'Use a TOML string in the script header, e.g. # revision = "r1".',
+    }
+
+
 def write_feedback(source, *, assembly=False, docker=False):
     """Check one just-compiled file without resolving imports or unfinished dependencies."""
     if "cell" not in source or "marimo" not in source:
@@ -132,13 +146,19 @@ def write_feedback(source, *, assembly=False, docker=False):
     result = {}
     if issue := _definitions(tree)[1]:
         result["preflight"] = issue
+    advice = []
+    if assembly and (issue := _revision_issue(source)):
+        advice.append(issue)
     if assembly and (
-        "make_assembly_rassembly" in source or (docker and "OCP" in source)
+        "make_assembly_rassembly" in source
+        or "_constraint_rassembly" in source
+        or (docker and "OCP" in source)
     ):
         from .assembly_guidance import notes
 
-        if advice := notes(tree, list(_cells(tree)), docker=docker):
-            result["modeling_notes"] = advice
+        advice.extend(notes(tree, list(_cells(tree)), docker=docker))
+    if advice:
+        result["modeling_notes"] = advice
     return result
 
 
@@ -182,15 +202,8 @@ def diagnose(root: Path, entry: Path):
             return error("syntax", exc.lineno or 1, exc.msg)
         except (UnicodeError, OSError):
             return None
-        if "[tool.simplecadapi]" in source:
-            header = source.split("# /// script", 1)[-1].split("# ///", 1)[0]
-            match = re.search(r"(?m)^#\s*revision\s*=\s*\d", header)
-            if match:
-                return error(
-                    "revision_invalid",
-                    source[: source.index(header) + match.start()].count("\n") + 1,
-                    'Use a TOML string in the script header, e.g. # revision = "r1".',
-                )
+        if issue := _revision_issue(source):
+            return error(issue["code"], issue["line"], issue["diagnostic"])
         if not _is_notebook(tree):
             return error(
                 "not_notebook",

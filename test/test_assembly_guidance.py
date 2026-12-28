@@ -308,3 +308,75 @@ def test_constraints_on_a_different_chain_do_not_affect_identity(tools):
     side = NEW.replace("stage", "_side")
     add = "_side = scad.add_fixed_constraint_rassembly(assembly=_side, **_mate)"
     assert not notes(save(tools, cell(f"{NEW}\n{side}\n{add}\n{SOLVE}")))
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        'connector_a="seat.axis", connector_b="shaft.axis"',
+        'connector_a=ref, connector_b=("shaft","axis")',
+        '("seat", "axis"), ref',
+    ],
+)
+def test_connector_literals_get_an_actionable_note(tools, args):
+    op = f"result = scad.add_fixed_constraint_rassembly(assembly, 'id', {args})"
+    advice = notes(save(tools, cell(op)))["connector_ref"]
+    assert "make_connector_ref_rconnectorref" in advice["diagnostic"]
+    assert (
+        "add_fixed_constraint_rassembly"
+        in (tools.root / "unit.py").read_text().splitlines()[advice["line"] - 1]
+    )
+
+
+@pytest.mark.parametrize(
+    "op",
+    [
+        "scad.add_fixed_constraint_rassembly(a, 'id', left, right)",
+        "scad.add_fixed_constraint_rassembly(a, 'id', scad.ConnectorRef('a','b'), right)",
+        "other.add_fixed_constraint_rassembly(a, 'id', 'a.b', 'c.d')",
+        "scad.make_placement_rplacement((1,2,3))",
+    ],
+)
+def test_connector_note_excludes_valid_and_unrelated_calls(tools, op):
+    assert not notes(save(tools, cell("result = " + op)))
+
+
+def test_connector_runtime_hint_is_opt_in(tools, monkeypatch):
+    detail = "TypeError: connector_b must be a ConnectorRef"
+    assert "make_connector_ref_rconnectorref" in notebook_error(detail)["diagnostic"]
+    monkeypatch.setenv("SCA_AGENT_ASSEMBLY_HINTS", "0")
+    assert "diagnostic" not in notebook_error(detail)
+    op = "result = scad.add_fixed_constraint_rassembly(a, 'id', 'a.b', 'c.d')"
+    assert not notes(save(tools, cell(op)))
+
+
+@pytest.mark.parametrize(
+    "expr", ["tuple(stage.component_ids)", "stage.grounded_component_ids()"]
+)
+def test_component_accessor_notes_follow_live_sdk(tools, expr):
+    import simplecadapi as scad
+
+    obj = scad.make_assembly_rassembly("unit")
+    assert tuple(obj.component_ids()) == tuple(obj.grounded_component_ids) == ()
+    note = notes(save(tools, cell(NEW + "\nids = " + expr)))["assembly_ids"]
+    assert "component_ids()" in note["diagnostic"]
+    assert "grounded_component_ids is a tuple" in note["diagnostic"]
+    assert not notes(
+        save(
+            tools,
+            cell(
+                NEW
+                + "\nids = tuple(stage.component_ids())\nfixed = stage.grounded_component_ids"
+            ),
+        )
+    )
+
+
+def test_invalid_revision_surfaces_on_write_without_rewriting(tools, monkeypatch):
+    src = notebook_text(cell("value = 2"), table='id = "unit"\nrevision = 2')
+    output = tools.execute("write_file", {"path": "unit.py", "content": src})
+    issue = notes(output)["revision_invalid"]
+    assert "revision = 2" in src.splitlines()[issue["line"] - 1]
+    assert (tools.root / "unit.py").read_text(encoding="utf8") == src
+    monkeypatch.setenv("SCA_AGENT_ASSEMBLY_HINTS", "0")
+    assert not notes(tools.execute("write_file", {"path": "second.py", "content": src}))
