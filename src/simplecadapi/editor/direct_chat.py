@@ -157,7 +157,7 @@ class DirectChat:
     def _agent_request(self, payload):
         req = Request(self.base + "/chat/completions", data=json.dumps(payload).encode(), headers={
             "Content-Type": "application/json", "Authorization": "Bearer " + self._key})
-        from .response_stream import agent_timeout, completion
+        from .response_stream import ResponseError, agent_timeout, completion
 
         try:
             with self._http.open(req, timeout=agent_timeout()) as response:
@@ -168,7 +168,9 @@ class DirectChat:
         except OSError as exc:
             raise CloudError(_connection_code(exc)) from None
         except HTTPException:
-            raise CloudError("INCOMPLETE_RESPONSE") from None
+            # A disconnect before the first response header does not prove
+            # the server never received this potentially billable POST.
+            raise ResponseError("INCOMPLETE_RESPONSE", None, "open", cause="http_interruption") from None
         except (ValueError, TypeError, KeyError, IndexError, AttributeError):
             raise CloudError("INVALID_RESPONSE") from None
 

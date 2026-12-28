@@ -797,27 +797,32 @@ def generate(client, rows, text, *, trace=None, stage=None, on_verified=None,
                                  assembly_progress=state,
                                  skill_context=skill.context_stats,
                                  usage=token_usage(reply.get("usage")),
-                                 **({"stream_timeout": "trailer"} if reply.get("stream_timeout") else {}),
+                                 **{k: "trailer" for k in ("stream_timeout", "stream_interruption")
+                                    if reply.get(k) == "trailer"},
                                  seconds=round(time.monotonic() - started, 4))
                 break
             except CloudError as error:
                 timeout = str(error) == "CONNECTION_TIMEOUT"
-                details = {"phase": getattr(error, "phase", "open")} if timeout else {}
+                received = isinstance(error, response_stream.ResponseError)
+                details = error.diagnostics if received else {"phase": "open"}
                 if trace:
                     trace.record("provider", attempt=attempt + 1, remaining=remaining, error=str(error),
                                  usage=token_usage(getattr(error, "usage", None)), **details,
                                  assembly_progress=state,
                                  skill_context=skill.context_stats,
                                  seconds=round(time.monotonic() - started, 4))
-                if timeout and on_verified is not None:
-                    # Commit the failed turn so a saved draft can resolve its
-                    # original drawing from this thread on explicit retry.
-                    outcome.failure = "模型请求超时，未自动重发。"
-                    outcome.failure_details = {"code": str(error), **details}
+                if on_verified is not None and (timeout or received or str(error) == "CONNECTION_FAILED"):
+                    # A consumed reply may be billed. Commit a failed turn instead
+                    # of replaying the request or losing the original drawing.
+                    outcome.failure = {
+                        "CONNECTION_TIMEOUT": "模型请求超时，未自动重发。",
+                        "INCOMPLETE_RESPONSE": "模型响应不完整，未执行中断批次的工具。",
+                        "RESPONSE_TOO_LARGE": "模型响应超过限制，未执行该批次的工具。",
+                    }.get(str(error), "模型连接中断或响应格式无效，未执行该批次的工具。")
+                    outcome.failure_details = {"code": str(error), "provider_interruption": True, **details}
                     yield from outcome.finish(tools, "")
                     return
-                if (isinstance(error, response_stream.ResponseError)
-                        or str(error) != "INCOMPLETE_RESPONSE" or attempt == 2):
+                if received or str(error) != "INCOMPLETE_RESPONSE" or attempt == 2:
                     raise
         if not remaining:
             break

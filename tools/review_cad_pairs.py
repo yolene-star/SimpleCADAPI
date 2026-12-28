@@ -130,6 +130,39 @@ def match_attempts(events, requests, model):
             and event.get("phase") in ("open", "first_event", "stream", "trailer")
         ):
             req["timeout_phase"] = event["phase"]
+        if failed and event.get("phase") in (
+            "open",
+            "first_event",
+            "stream",
+            "trailer",
+        ):
+            # Never publish a raw upstream status, exception or tool payload.
+            req["phase"] = event["phase"]
+            if event.get("cause") in (
+                "http_interruption",
+                "length",
+                "provider_incomplete",
+                "done",
+                "eof",
+                "transport",
+                "timeout",
+                "invalid_data",
+                "limit",
+            ):
+                req["cause"] = event["cause"]
+            if event.get("finish_reason") in (
+                "length",
+                "stop",
+                "tool_calls",
+                "content_filter",
+                "other",
+            ):
+                req["finish_reason"] = event["finish_reason"]
+            for key in ("calls_seen", "complete_calls", "events_received"):
+                if type(event.get(key)) is int and event[key] >= 0:
+                    req[key] = event[key]
+        if not failed and event.get("stream_interruption") == "trailer":
+            req["trailer_interruption"] = True
         if not failed and event.get("stream_timeout") == "trailer":
             req["trailer_timeout"] = True
     return provider

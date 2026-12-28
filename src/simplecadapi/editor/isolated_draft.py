@@ -65,6 +65,53 @@ def original_request(rows, request_id):
     return ""
 
 
+def interrupted_turn(rows):
+    """Only the directly preceding failed assistant turn can authorize a retry."""
+    if len(rows) < 2 or rows[-2]["role"] != "user" or rows[-1]["role"] != "assistant":
+        return None
+    for part in rows[-1]["parts"]:
+        content = part["content"]
+        if part["type"] == "tool" and content.get("name") == "model_acceptance":
+            report = json.loads(content["text"])
+            if report.get("status") == "failed":
+                return report.get("continuation")
+    return None
+
+
+def continuation(path, before, request, drawing, kind):
+    """Bind the retry to this thread's base and the exact saved artifact, if any."""
+    state = {"kind": kind, "request": request, "base": baseline(path, before)}
+    if drawing:
+        state["drawing"] = drawing
+    if kind != "request":
+        state["manifest"] = hashlib.sha256(path.read_bytes()).hexdigest()
+    return state
+
+
+def resolve_interruption(rows, recovery, before, pending, draft, limit):
+    """Resolve only a matching saved request and unchanged isolated snapshot."""
+    kind = recovery["kind"]
+    if kind not in {"draft", "checkpoint", "request"}:
+        raise ValueError("Invalid continuation source")
+    path = pending if kind == "checkpoint" else draft
+    if kind != "request" and path.stat().st_size > 2 * limit:
+        raise ValueError("Invalid resume manifest size")
+    original = original_request(rows, recovery["request"])
+    expected = continuation(
+        path, before, recovery["request"], recovery.get("drawing"), kind
+    )
+    if not original or recovery != expected:
+        raise ValueError("Changed interrupted turn")
+    # Reuse measured dimensions in this turn, never raw image data.
+    for part in rows[-1]["parts"]:
+        if part["type"] == "tool" and part["content"].get("name") == "image_plate":
+            image = json.loads(part["content"]["text"])
+            if not image.pop("ready", False) or "plate" not in image:
+                raise ValueError("Missing original image measurements")
+            return original, image
+    return original, None
+
+
 def failed_drawing_id(rows, *, before=None):
     """Only the adjacent failed build can supply a drawing without a draft.
 

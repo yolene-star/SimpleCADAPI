@@ -5,7 +5,7 @@ from __future__ import annotations
 import io
 import json
 import os
-from http.client import HTTPException
+from http.client import HTTPException, IncompleteRead
 
 from .physpace import CloudError
 
@@ -24,30 +24,35 @@ def agent_timeout():
     return seconds if 1 <= seconds <= 600 else 240
 
 
-class _IdleBetweenEvents(TimeoutError):
+class _BetweenEvents(Exception):
     pass
 
 
 class ResponseError(CloudError):
     """The host can record a failed request without logging provider content."""
 
-    def __init__(self, code, usage, phase="stream"):
+    def __init__(self, code, usage, phase="stream", **details):
         super().__init__(code)
         self.usage = usage
         self.phase = phase
+        self.diagnostics = {
+            "phase": phase,
+            "usage_received": usage is not None,
+            **details,
+        }
 
 
-def events(response):
+def events(response, *, track_boundary=False):
     """Decode multiline SSE and plain JSON with bounded reads, including keepalives."""
     remaining = MAX_WIRE_BYTES
     data = bytearray()
     while True:
         try:
             line = response.readline(min(remaining, MAX_EVENT_BYTES) + 1)
-        except TimeoutError:
-            if data:
+        except (TimeoutError, IncompleteRead, ConnectionError) as exc:
+            if not track_boundary or data or getattr(exc, "partial", None):
                 raise
-            raise _IdleBetweenEvents from None
+            raise _BetweenEvents from exc
         remaining -= len(line)
         if remaining < 0 or len(line) > MAX_EVENT_BYTES:
             raise CloudError("RESPONSE_TOO_LARGE")
@@ -67,8 +72,13 @@ def events(response):
             data.extend(fragment)
         elif not line.strip() and data:
             if data.strip() == b"[DONE]":
-                return
-            item = json.loads(data)
+                return "done"
+            try:
+                item = json.loads(data)
+            except ValueError:
+                if track_boundary and not line:
+                    raise IncompleteRead(bytes(data)) from None
+                raise
             data.clear()
             yield item
         if not line:
@@ -161,6 +171,40 @@ class _ChatMessage:
             # Some non-streaming gateways omit finish_reason on plain text.
             self.finish = "stop"
 
+    def decoded_calls(self):
+        """Validate each call, retaining no partial batch for execution."""
+        seen = set()
+        for index in range(len(self.calls)):
+            call = self.calls.get(index)
+            if (
+                not call
+                or not call["id"]
+                or call["id"] in seen
+                or not call["name"].tell()
+            ):
+                raise CloudError("INVALID_RESPONSE")
+            seen.add(call["id"])
+            function = {k: call[k].getvalue() for k in ("name", "arguments")}
+            if not isinstance(json.loads(function["arguments"]), dict):
+                raise CloudError("INVALID_RESPONSE")
+            yield {"id": call["id"], "type": "function", "function": function}
+
+    def diagnostics(self):
+        complete = 0
+        try:
+            for _ in self.decoded_calls():
+                complete += 1
+        except (CloudError, ValueError, RecursionError):
+            pass
+        finish = self.finish
+        if finish not in (None, "stop", "length", "tool_calls", "content_filter"):
+            finish = "other"
+        return {
+            "finish_reason": finish,
+            "calls_seen": len(self.calls),
+            "complete_calls": complete,
+        }
+
     def build(self):
         if self.finish not in ("stop", "tool_calls"):
             raise CloudError("INCOMPLETE_RESPONSE")
@@ -170,26 +214,7 @@ class _ChatMessage:
         if self.finish == "tool_calls" and not self.calls:
             raise CloudError("INVALID_RESPONSE")
         if self.calls:
-            calls = []
-            seen = set()
-            for index in range(len(self.calls)):
-                call = self.calls.get(index)
-                if (
-                    not call
-                    or not call["id"]
-                    or call["id"] in seen
-                    or not call["name"].tell()
-                ):
-                    raise CloudError("INVALID_RESPONSE")
-                seen.add(call["id"])
-                function = {k: call[k].getvalue() for k in ("name", "arguments")}
-                # Validate the whole batch before any complete call can change files.
-                if not isinstance(json.loads(function["arguments"]), dict):
-                    raise CloudError("INVALID_RESPONSE")
-                calls.append(
-                    {"id": call["id"], "type": "function", "function": function}
-                )
-            message["tool_calls"] = calls
+            message["tool_calls"] = list(self.decoded_calls())
         return message
 
 
@@ -198,24 +223,33 @@ def completion(response):
     collector = _ChatMessage()
     model = usage = None
     phase = "first_event"
-    stream = iter(events(response))
+    stream = iter(events(response, track_boundary=True))
+    received = 0
+    cause = None
     try:
         while True:
             try:
                 event = next(stream)
-            except StopIteration:
+            except StopIteration as end:
+                cause = end.value or "eof"
                 break
-            except _IdleBetweenEvents:
+            except _BetweenEvents as gap:
                 if collector.finish not in ("stop", "tool_calls"):
-                    raise
+                    raise gap.__cause__
+                key = (
+                    "stream_timeout"
+                    if isinstance(gap.__cause__, TimeoutError)
+                    else "stream_interruption"
+                )
                 # Only the optional trailer is missing. build validates the
                 # entire batch, including every tool's JSON, before release.
                 return {
                     "model": model,
                     "choices": [{"message": collector.build()}],
                     "usage": usage,
-                    "stream_timeout": "trailer",
+                    key: "trailer",
                 }
+            received += 1
             phase = "stream"
             if event.get("type") == "response.completed":
                 event = event["response"]
@@ -226,6 +260,7 @@ def completion(response):
                 event.get("status") == "incomplete"
                 or event.get("type") == "response.incomplete"
             ):
+                cause = "provider_incomplete"
                 raise CloudError("INCOMPLETE_RESPONSE")
             model = event.get("model") or model
             for choice in event.get("choices", [])[:1]:
@@ -258,4 +293,19 @@ def completion(response):
             code = "INCOMPLETE_RESPONSE"
         else:
             code = "INVALID_RESPONSE"
-        raise ResponseError(code, usage, phase) from None
+        if isinstance(exc, HTTPException):
+            cause = "http_interruption"
+        elif isinstance(exc, OSError):
+            cause = "timeout" if isinstance(exc, TimeoutError) else "transport"
+        elif code == "INCOMPLETE_RESPONSE" and collector.finish == "length":
+            cause = "length"
+        elif code != "INCOMPLETE_RESPONSE":
+            cause = "limit" if code == "RESPONSE_TOO_LARGE" else "invalid_data"
+        raise ResponseError(
+            code,
+            usage,
+            phase,
+            cause=cause,
+            events_received=received,
+            **collector.diagnostics(),
+        ) from None

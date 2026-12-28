@@ -81,6 +81,7 @@ def _save_draft(path, before, stage, request_id, trace):
         trace.record("draft", action="save_failed", error=type(error).__name__)
         return "本轮草稿未能保存，正式版本未变。\n"
     if count:
+        trace.saved_draft = True
         trace.record(
             "draft",
             action="saved",
@@ -289,12 +290,36 @@ def isolated_turn(client, thread, trace, rows, text):
             not (restore or resume) and isolated_draft.NEW_TASK.search(text)
         )
         trace.saved_checkpoint = False
+        trace.saved_draft = False
         # A retry has two separate inputs: the last edit and the initial drawing.
         # Store only their IDs and resolve both from this conversation.
         trace.drawing_id = None
         baseline = None
         resumed = None
-        if resume or (auto and pending.exists()):
+        recovery = None
+        if isolated_draft.retry(text) and not getattr(trace, "image_plate", None):
+            recovery = isolated_draft.interrupted_turn(rows)
+        recovery_kind = None
+        if recovery:
+            try:
+                text, trace.image_plate = isolated_draft.resolve_interruption(
+                    rows, recovery, before, pending, draft, MAX_SOURCE
+                )
+            except (KeyError, OSError, TypeError, ValueError):
+                trace.record("continuation", action="rejected")
+                yield {
+                    "text": "中断任务的原始要求、源码或恢复记录已变化，请重新指定建模要求。正式版本未变。\n"
+                }
+                return
+            recovery_kind = recovery["kind"]
+            request_id = recovery["request"]
+            trace.drawing_id = recovery.get("drawing")
+            auto = False
+            trace.new_task = bool(isolated_draft.NEW_TASK.search(text))
+            trace.record("continuation", action="restored", source=recovery_kind)
+            if recovery_kind == "request":
+                yield {"text": "已恢复中断前的建模要求，本轮从原工作区继续。\n"}
+        if resume or (auto and pending.exists()) or recovery_kind == "checkpoint":
             try:
                 saved_id, record, files, previous_pose, drawing_id = _load_verified(
                     pending, before, root
@@ -308,7 +333,11 @@ def isolated_turn(client, thread, trace, rows, text):
             updates = {k: v for k, v in files.items() if before.get(k) != v}
             baseline = record.get("placement", {}).get("static", {})
             note = (resume[1] or "").strip() if resume else text
-            if not note or isolated_draft.retry(note):
+            if (
+                not note
+                or isolated_draft.retry(note)
+                or (recovery and saved_id == request_id)
+            ):
                 original = isolated_draft.original_request(rows, saved_id)
                 if original:
                     request_id = saved_id
@@ -329,7 +358,11 @@ def isolated_turn(client, thread, trace, rows, text):
             yield {
                 "text": f"已从本会话最近验证通过的整机副本继续（{record['revision'][:12]}），本轮需重新验收。\n"
             }
-        elif restore or (auto and draft.exists() and not pointer.exists()):
+        elif (
+            restore
+            or (auto and draft.exists() and not pointer.exists())
+            or recovery_kind == "draft"
+        ):
             try:
                 saved_id, updates, probe_task, drawing_id = isolated_draft.load(
                     draft, before, stage, MAX_SOURCE
@@ -349,15 +382,23 @@ def isolated_turn(client, thread, trace, rows, text):
                     "text": "上轮请求中断，请发送“恢复失败草稿，……”并补充原建模要求。\n"
                 }
                 return
-            if original and (
-                isolated_draft.retry(note)
-                or (restore and not POSITION_EDIT.search(note))
+            if (
+                original
+                and not recovery
+                and (
+                    isolated_draft.retry(note)
+                    or (restore and not POSITION_EDIT.search(note))
+                )
             ):
                 request_id = saved_id
                 # A bare retry carries no new design constraints. Keep the
                 # drawing exact and let generate() add the restoration notice.
-                note = original if isolated_draft.retry(note) or not note else (
-                    original + "\n已恢复失败草稿，请继续修复并重新验证。\n" + note
+                note = (
+                    original
+                    if isolated_draft.retry(note) or not note
+                    else (
+                        original + "\n已恢复失败草稿，请继续修复并重新验证。\n" + note
+                    )
                 )
             text = note
             resumed = {"kind": "draft"}
@@ -440,6 +481,22 @@ def isolated_turn(client, thread, trace, rows, text):
                         if dirty or retry_move:
                             notice += _save_draft(
                                 draft, before, stage, request_id, trace
+                            )
+                        if report.get("failed_run", {}).get("provider_interruption"):
+                            # Never accidentally resume an older draft just because
+                            # it happens to exist in the same conversation.
+                            if trace.saved_checkpoint:
+                                kind = "checkpoint"
+                            elif trace.saved_draft:
+                                kind = "draft"
+                            else:
+                                kind = resumed["kind"] if resumed else "request"
+                            path = pending if kind == "checkpoint" else draft
+                            report["continuation"] = isolated_draft.continuation(
+                                path, before, request_id, trace.drawing_id, kind
+                            )
+                            notice += (
+                                "发送“继续”可按原要求恢复并重新验收。未自动重发请求。\n"
                             )
                     event["text"] = json.dumps(report, ensure_ascii=False)
                     chunk = {"tool": json.dumps(event, ensure_ascii=False)}
