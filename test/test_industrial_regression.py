@@ -86,7 +86,13 @@ def _turn(client, thread, text, case, turn, *, faulty=False):
     logs = task_trace.directory(client.root)
     before = set(logs.glob("*.jsonl"))
     parts = send(client, thread, text, str(turn))
-    assert client._agent_request.call_count == 3
+    automatic = (
+        os.getenv("SCA_AGENT_EXECUTION") == "docker"
+        and os.getenv("SCA_AGENT_AUTO_DELIVERY", "1") == "1"
+        and case == "ucp" and turn == 1 and not faulty
+    )
+    assert client._agent_request.call_count == (2 if automatic else 3)
+    assert outcome(parts).get("auto_delivered", False) == automatic
     # The chat's short tool preview can end mid-JSON. Use the actual run record.
     (log,) = set(logs.glob("*.jsonl")) - before
     (result,) = [

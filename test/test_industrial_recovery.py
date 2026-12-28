@@ -139,6 +139,8 @@ def test_verified_assembly_survives_trials_and_plain_followup(
 ):
     monkeypatch.setenv("SCA_AGENT_EXECUTION", "docker")
     client, thread = setup(tmp_path)
+    # This fixture deliberately edits the source after a complete build.
+    monkeypatch.setenv("SCA_AGENT_AUTO_DELIVERY", "0")
     initial, followup = PROMPTS[case]
     files = notebooks(case)
     first, calls = _turn(client, thread, initial, "initial", _initial(case, files))

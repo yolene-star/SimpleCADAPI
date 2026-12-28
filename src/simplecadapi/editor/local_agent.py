@@ -12,7 +12,8 @@ import time
 import uuid
 from pathlib import Path
 
-from . import assembly_guidance, response_stream
+from . import assembly_guidance, response_stream, sketch_feedback
+from .assembly_delivery import static_summary
 from .assembly_progress import REFERENCES, AssemblyProgress
 from .fit_requirements import fit_request
 from .flange_edits import flange_request
@@ -20,7 +21,7 @@ from .model_acceptance import requirements
 from .modeling_skill import INITIAL, MAX_PAGES, REPAIR, TARGET, ModelingSkill
 from .physpace import CloudError
 from .plate_requirements import plate_request, question
-from .probe_budget import EXHAUSTED, SINGLE, ProbeBudget
+from .probe_budget import ASSEMBLY, EXHAUSTED, SINGLE, ProbeBudget
 from .scratch import Scratch
 from .tool_efficiency import ComponentCache, ReferenceCache, compact_messages
 
@@ -358,6 +359,8 @@ class LocalTools:
 def notebook_error(detail):
     """Explain common notebook format errors without altering the source or retrying."""
     result = {"ok": False, "error": detail[-12000:]}
+    if sketch := sketch_feedback.diagnose(detail.replace("\r\n", "\n")):
+        return {"ok": False, **sketch, "error": result["error"]}
     if assembly_guidance.enabled() and (hint := assembly_guidance.repair_hint(detail)):
         return {**result, "diagnostic": hint}
     if "ArtifactValidationError: revision_invalid" in detail:
@@ -408,14 +411,34 @@ class ModelOutcome:
         self.last_good = None
         self.ended_with_whole = False
         self.wrote_notes = False
+        self.rechecked_components = set()
         self.failure = None
         self.failure_details = {}
 
     def record(self, name, args, result):
-        if (name in {"write_file", "edit_file"} and result.get("written") == args.get("path")
-                and str(result.get("written", "")).endswith(".md")):
-            self.wrote_notes = True
-            return  # Notes do not change the validated sources or STEP.
+        if name in {"write_file", "edit_file"}:
+            written = str(result.get("written", "")).replace("\\", "/")
+            if written.endswith(".md") and written == str(args.get("path")).replace("\\", "/"):
+                self.wrote_notes = True
+                return  # Notes do not change the validated sources or STEP.
+        if name == "run_model" and result.get("ok") and result["component_only"]:
+            # Never substitute a part STEP for the frozen assembly. Target
+            # selection is fixed for the turn. A changed or failed run is sticky.
+            good = self.last_good
+            if (
+                not self.failure and good and self._checked_delivery()
+                and result["path"] != good["path"]
+                and result["path"] in good["report"].get("sources", ())
+                and result.get("revision") == good.get("working_revision", good["revision"])
+                and result["report"].get("step_valid") is True
+                and not args.get("poses")
+            ):
+                self.rechecked_components.add(result["path"])
+                return
+            self.ended_with_whole = False
+            if not self.failure or (not good and not self.failure_details):
+                self.failure = "只检查了子零件，尚未验证完整模型。"
+            return
         self.ended_with_whole = False
         if isinstance(result, dict) and result.get("code") == EXHAUSTED:
             return
@@ -432,7 +455,7 @@ class ModelOutcome:
             if not result.get("ok"):
                 self.failure_details = {
                     k: result[k]
-                    for k in ("path", "revision", "failures", "missing", "code", "line", "diagnostic")
+                    for k in ("path", "revision", "failures", "missing", "code", "line", "diagnostic", "sketch")
                     if k in result
                 }
                 if coverage := result.get("report", {}).get("coverage"):
@@ -449,18 +472,17 @@ class ModelOutcome:
                     if result.get("missing")
                     else "模型运行或几何检查失败，请查看 run_model 记录。"
                 )
-            elif result["component_only"]:
-                self.failure = "只检查了子零件，尚未验证完整模型。"
             else:
+                self.rechecked_components.clear()
                 self.last_good = result
                 self.failure = None
                 self.ended_with_whole = True
 
-    def _can_finish_at_limit(self):
-        """Only a checked whole run, optionally followed by notes, can finish."""
-        if not self.ended_with_whole:
-            return False
+    def _checked_delivery(self):
+        """The most recent complete build must carry its own delivery evidence."""
         good = self.last_good
+        if not good:
+            return False
         report = good["report"]
         return bool(
             not good["path"].startswith("scratch/")
@@ -469,9 +491,10 @@ class ModelOutcome:
             and report.get("step") and report.get("step_sha256")
             and report["checks"] and all(c.get("ok") is True for c in report["checks"])
             and report.get("coverage", {}).get("status", "full") == "full"
+            and not report.get("coverage", {}).get("unverified")
         )
 
-    def finish(self, tools, reply, *, limit=False, rounds=MAX_ROUNDS):
+    def finish(self, tools, reply, *, limit=False, rounds=MAX_ROUNDS, automatic=False):
         good = self.last_good
         if limit and self.wrote_notes and not (self.failure or good):
             self.failure = "仅写入了文档，尚未验证完整模型。"
@@ -508,7 +531,7 @@ class ModelOutcome:
             reason = UNVERIFIED_POSITION
         if good and not reason and source_revision(tools.root) != good.get("working_revision", good["revision"]):
             reason = "运行后源码发生变化，请重新验证。"
-        if limit and (reason or not self._can_finish_at_limit()):
+        if limit and (reason or not self.ended_with_whole or not self._checked_delivery()):
             reason = f"已达到 {rounds} 轮上限。" + (reason or "")
         evidence = {
             "status": "failed"
@@ -524,6 +547,10 @@ class ModelOutcome:
                 checks=good["report"]["checks"],
             )
             if not reason:
+                if automatic:
+                    evidence["auto_delivered"] = True
+                if self.rechecked_components:
+                    evidence["rechecked_components"] = sorted(self.rechecked_components)
                 if limit:
                     evidence["finished_at_limit"] = True
                 for field in ("coverage", "placement"):
@@ -557,12 +584,16 @@ class ModelOutcome:
                         reason += f" {first['feature']} 的目标值为 {first['expected']}，实测值为 {first['actual']}。"
 
             text = "本次建模未通过验收。" + reason
+            if "sketch" in self.failure_details:
+                text += " " + self.failure_details["diagnostic"]
             if good:
                 text += f" 上次有效运行：{good['path']}（{good['revision'][:12]}）。"
         elif evidence["status"] == "built":
             text = f"{good['path']} 已重建，实体有效。尚未核对任务尺寸或特征。"
         else:
             text = f"{good['path']} 已重建，已通过 {len(evidence['checks'])} 项实测。仅验证工具记录中列出的项目。"
+        if evidence.get("rechecked_components"):
+            text += " 已复查同一版本的子装配或零件，交付文件仍为整机。"
         if evidence.get("finished_at_limit"):
             text += f" 已在第 {rounds} 轮完成整机验收。"
         yield {
@@ -712,6 +743,7 @@ def generate(client, rows, text, *, trace=None, stage=None, on_verified=None,
             + json.dumps({k: v for k, v in flange.items() if k != "angles"})
         )
     outcome = ModelOutcome()
+    sketches = sketch_feedback.SketchProgress()
     progress = AssemblyProgress(text, resumed, MAX_ROUNDS, plate=image and image["plate"])
     budget = ProbeBudget(tools, limit=MAX_ROUNDS, image_plate=progress.active(SINGLE))
     skill = ModelingSkill()
@@ -821,6 +853,7 @@ def generate(client, rows, text, *, trace=None, stage=None, on_verified=None,
                 if k in message
             }
         )
+        batch_ok = True
         for call in calls:
             name = call["function"]["name"]
             yield {"tool": json.dumps({"name": name, "state": "running"})}
@@ -860,7 +893,11 @@ def generate(client, rows, text, *, trace=None, stage=None, on_verified=None,
                 result = {"ok": False, "error": full_error[-2000:]}
             # Keep the compiled pages in turn history. Store just the page list
             # in the persistent transcript and task log, not a second copy of the SDK.
+            if name == "run_model":
+                path = arguments.get("path") if isinstance(arguments, dict) else None
+                sketches.observe(path, result)
             failed = isinstance(result, dict) and result.get("ok") is False
+            batch_ok = batch_ok and not failed
             feedback = result
             if (name == "run_model" and not failed and progress.active(skill.selected)
                     and not arguments.get("component_only") and result.get("ok")
@@ -899,6 +936,17 @@ def generate(client, rows, text, *, trace=None, stage=None, on_verified=None,
             messages.append(
                 {"role": "tool", "tool_call_id": call["id"], "content": content}
             )
+        # Never stop between calls in the same reply. The normal finalizer
+        # still verifies source identity, placement and the frozen STEP.
+        if (
+            on_verified is not None and remaining > 1 and batch_ok
+            and skill.selected == ASSEMBLY and progress.active(skill.selected)
+            and outcome.ended_with_whole and not outcome.failure
+            and outcome._checked_delivery()
+            and (summary := static_summary(tools.targets, outcome.last_good["report"]))
+        ):
+            yield from outcome.finish(tools, summary, automatic=True)
+            return
     if balance and not (outcome.last_good or outcome.failure or outcome.wrote_notes):
         outcome.failure = "请求额度内未完成整机验证。"
     if progress.active(skill.selected) and not (outcome.last_good or outcome.failure or outcome.wrote_notes):

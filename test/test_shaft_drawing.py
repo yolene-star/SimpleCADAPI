@@ -88,6 +88,8 @@ def test_timeout_then_resume_at_limit_in_docker(tmp_path, monkeypatch):
     if os.getenv("SCA_TEST_DOCKER") != "1":
         pytest.skip("requires real Docker worker")
     monkeypatch.setenv("SCA_AGENT_EXECUTION", "docker")
+    # Keep the scripted 32nd response to test the limit fallback.
+    monkeypatch.setenv("SCA_AGENT_AUTO_DELIVERY", "0")
     client, thread = setup(tmp_path)
     select = route("assembly-product-build")
     client._agent_request = Mock(
