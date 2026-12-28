@@ -104,6 +104,7 @@ def _cylinders(body):
     import simplecadapi as scad
     from simplecadapi._cpp._native import _occt as occ
     from simplecadapi.versioning.geometry import _solids
+    from .local_features import inner_wall
 
     lo, hi = body._bounds()[2::3]
     faces = (
@@ -119,7 +120,7 @@ def _cylinders(body):
         if not math.isclose(face.get_area(), math.tau * r * (z2 - z1), rel_tol=1e-6):
             continue
         x, y = cylinder.Location().X(), cylinder.Location().Y()
-        inner = raw.Orientation() == occ.TopAbs_REVERSED
+        inner = inner_wall(raw, cylinder)
         through = False
         if inner:
             probe = scad.make_cylinder_rsolid(

@@ -71,3 +71,47 @@ def test_report_and_recheck_same_slot_goal():
                              rows.append((feature, actual, target)))
         floors = [v for f,v,t in rows if f=="slider.groove_floor_count"]
         assert len(floors) == 4 and sum(floors) == 4-int(broken)
+
+
+@pytest.mark.parametrize("radius,shift", [(4.0, 0), (4.5, 0), (4.5, 1)])
+def test_matching_slider_and_table_holes(radius, shift):
+    def drilled(length, width, r, offset):
+        return scad.cut_rsolid(box(length, width, 0, 10), [
+            z(r, -1, 11, x + offset, y) for x in (-12,12) for y in (-9,9)
+        ])
+    rows = check(
+        "每滑块长40宽30高10。每块在局部 X=±12、Y=±9 组合处开四个半径4.5竖直通孔。"
+        "共用承载台面长60宽40高10，开4个同轴同半径通孔。每孔放半径4的销。",
+        [(drilled(40,30,4.5,0), (0,0,0)), (drilled(60,40,radius,shift), (0,0,10))])
+    diameter = [r for r in rows if r["feature"] == "table.hole_diameter"]
+    assert len(diameter) == 4
+    assert all(r["ok"] for r in diameter) == (radius == 4.5)
+    axes = [r for r in rows if r["feature"] == "table.axis_offset"]
+    assert len(axes) == 4
+    assert all(r["ok"] for r in axes) == (shift == 0)
+
+
+def test_sketch_extruded_slot_walls_in_rejected_draft(tmp_path):
+    """The same exact STEP passed the oracle but its left-handed walls were missed."""
+    import json
+    import os
+    from pathlib import Path
+    from industrial_cases import PROMPTS
+    from industrial_oracle import check_step
+    from simplecadapi.editor import model_worker
+    from simplecadapi.editor.model_acceptance import requirements
+
+    if os.environ.get("SCA_TEST_DOCKER") != "1":
+        pytest.skip("Rebuild generated code only in the isolated worker")
+    source = Path("docs/evidence/infra/rejected").resolve()
+    proc, step = model_worker.execute(
+        source, source / "assembly.py", requirements(PROMPTS["ucp"][0])
+    )
+    assert proc.returncode == 0 and step
+    report = json.loads(proc.stdout.strip().splitlines()[-1].removeprefix("SCA_ACCEPTANCE "))
+    ends = [row for row in report["checks"] if row["feature"] == "seat.slot_ends"]
+    assert [row["actual"] for row in ends] == [4, 4]
+    assert all(row["ok"] for row in report["checks"])
+    path = tmp_path / "replayed.step"
+    path.write_bytes(step)
+    check_step(path, "ucp", 1)

@@ -54,6 +54,7 @@ def _symmetric(text, unit):
 def _rectangles(text, unit):
     """Axis-aligned length/width/height descriptions with explicit centres."""
     rails = {}
+    slider_pattern = None
     for role, noun in (
         ("rail", "导轨"),
         ("slider", "滑块"),
@@ -107,6 +108,20 @@ def _rectangles(text, unit):
         if holes:
             group["holes"] = int(holes[1])
             group["through"] = True
+        if role == "slider":
+            pattern = re.search(
+                r"每(?:滑)?块在局部([^。；;\n]+?)组合处开\s*(四|4)\s*个半径"
+                + _VALUE + r"\s*竖直通孔", text
+            )
+            if pattern:
+                local = _symmetric(pattern[1], unit)
+                diameter = 2 * float(pattern[3]) * _UNIT[pattern[4] or unit]
+                if "x" in local and "y" in local and 0 < diameter < math.inf:
+                    slider_pattern = diameter
+                    group.update(holes=4, through=True, hole_diameter=diameter,
+                                 local_holes=local)
+        if role == "table" and holes and slider_pattern and "同轴同半径" in holes[0]:
+            group.update(hole_diameter=slider_pattern, match_slider=True)
         if role == "rail":
             counter = re.search(r"顶面沉孔([^。；;]+)", text)
             if counter:

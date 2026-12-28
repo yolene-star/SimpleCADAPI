@@ -81,6 +81,18 @@ def _cylinder_checks(group, body, emit):
             gap = (angle - angles[i - 1]) % math.tau
             emit("pitch_error", abs(gap - pitch) * group["pcd"] / 2, 0)
 
+    return [(x + cx, y + cy) for x, y in holes]
+
+
+def _match_axes(points, expected, emit):
+    remaining = list(points)
+    for center in expected:
+        nearest = min(remaining, key=lambda p: math.dist(p, center), default=None)
+        offset = math.dist(nearest, center) if nearest is not None else None
+        emit("axis_offset", offset, 0, center=center)
+        if nearest is not None:
+            remaining.remove(nearest)
+
 
 def measured_fit(shaft_d, bore_d, shaft_xy, bore_xy):
     return (bore_d - shaft_d) / 2, math.dist(shaft_xy, bore_xy)
@@ -132,6 +144,7 @@ def measure_assembly(scene, spec, check):
     if "fit" in spec:
         check_fit(bodies, spec["fit"], check)
     remaining = {key: body._bounds() for key, body in bodies.items()}
+    slider_axes = []
     for group in spec["groups"]:
         role = group["role"]
         centers = group["centers"]
@@ -187,7 +200,16 @@ def measure_assembly(scene, spec, check):
             for axis, value in point.items():
                 emit(f"center_{axis}", _center(bounds, axis), value)
             if group.keys() & {"bore", "diameter", "holes", "pcd"}:
-                _cylinder_checks(group, bodies[key], emit)
+                axes = _cylinder_checks(group, bodies[key], emit)
+                if "local_holes" in group:
+                    offsets = group["local_holes"]
+                    expected = [(_center(bounds, "x") + x, _center(bounds, "y") + y)
+                                for x, y in product(offsets["x"], offsets["y"])]
+                    _match_axes(axes, expected, emit)
+                    slider_axes.extend(axes)
+                if group.get("match_slider"):
+                    emit("matching_axes", len(slider_axes), group["holes"], tolerance=0)
+                    _match_axes(axes, slider_axes, emit)
             if "counter" in group:
                 local_features.counterbores(bodies[key], group["counter"], emit, group.get("holes"))
             if "slot" in group:

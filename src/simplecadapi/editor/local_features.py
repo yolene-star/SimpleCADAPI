@@ -5,6 +5,18 @@ import simplecadapi as scad
 from simplecadapi._cpp._native import _occt as occ
 
 
+def inner_wall(raw, cylinder):
+    """Face reversal and an indirect cylinder frame each flip the surface normal."""
+    frame = cylinder.Position()
+    a, b, c = frame.XDirection(), frame.YDirection(), frame.Direction()
+    handedness = (
+        (a.Y() * b.Z() - a.Z() * b.Y()) * c.X()
+        + (a.Z() * b.X() - a.X() * b.Z()) * c.Y()
+        + (a.X() * b.Y() - a.Y() * b.X()) * c.Z()
+    )
+    return (raw.Orientation() == occ.TopAbs_REVERSED) != (handedness < 0)
+
+
 def walls(body):
     for face in scad.ql.faces().where(scad.ql.prop("geom.type", "==", "CYLINDER")).resolve(body):
         raw = face._native_wrapped
@@ -19,7 +31,7 @@ def walls(body):
         lo, hi = face._bounds()[axis::3]
         d = 2 * cylinder.Radius()
         fraction = face.get_area() / (math.pi * d * (hi - lo))
-        yield axis, xy, d, lo, hi, fraction, raw.Orientation() == occ.TopAbs_REVERSED
+        yield axis, xy, d, lo, hi, fraction, inner_wall(raw, cylinder)
 
 
 def counterbores(body, spec, emit, count):
