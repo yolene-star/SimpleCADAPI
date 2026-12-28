@@ -1,0 +1,2 @@
+*.step binary -whitespace
+*.patch -text -whitespace
