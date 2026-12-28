@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import json
+import os
 from http.client import HTTPException
 
 from .physpace import CloudError
@@ -14,12 +15,26 @@ MAX_CONTENT_BYTES = 8 << 20
 MAX_CALLS = 32
 
 
+def agent_timeout():
+    """Per socket operation, not a deadline for the entire generation."""
+    try:
+        seconds = int(os.environ.get("SCA_AGENT_TIMEOUT_SECONDS", "240"))
+    except ValueError:
+        return 240
+    return seconds if 1 <= seconds <= 600 else 240
+
+
+class _IdleBetweenEvents(TimeoutError):
+    pass
+
+
 class ResponseError(CloudError):
     """The host can record a failed request without logging provider content."""
 
-    def __init__(self, code, usage):
+    def __init__(self, code, usage, phase="stream"):
         super().__init__(code)
         self.usage = usage
+        self.phase = phase
 
 
 def events(response):
@@ -27,7 +42,12 @@ def events(response):
     remaining = MAX_WIRE_BYTES
     data = bytearray()
     while True:
-        line = response.readline(min(remaining, MAX_EVENT_BYTES) + 1)
+        try:
+            line = response.readline(min(remaining, MAX_EVENT_BYTES) + 1)
+        except TimeoutError:
+            if data:
+                raise
+            raise _IdleBetweenEvents from None
         remaining -= len(line)
         if remaining < 0 or len(line) > MAX_EVENT_BYTES:
             raise CloudError("RESPONSE_TOO_LARGE")
@@ -177,8 +197,26 @@ def completion(response):
     """Read usage trailers even after a length stop. Never replay a consumed reply."""
     collector = _ChatMessage()
     model = usage = None
+    phase = "first_event"
+    stream = iter(events(response))
     try:
-        for event in events(response):
+        while True:
+            try:
+                event = next(stream)
+            except StopIteration:
+                break
+            except _IdleBetweenEvents:
+                if collector.finish not in ("stop", "tool_calls"):
+                    raise
+                # Only the optional trailer is missing. build validates the
+                # entire batch, including every tool's JSON, before release.
+                return {
+                    "model": model,
+                    "choices": [{"message": collector.build()}],
+                    "usage": usage,
+                    "stream_timeout": "trailer",
+                }
+            phase = "stream"
             if event.get("type") == "response.completed":
                 event = event["response"]
             usage = token_usage(event.get("usage")) or usage
@@ -192,6 +230,8 @@ def completion(response):
             model = event.get("model") or model
             for choice in event.get("choices", [])[:1]:
                 collector.add(choice)
+            if collector.finish is not None:
+                phase = "trailer"
         return {
             "model": model,
             "choices": [{"message": collector.build()}],
@@ -218,4 +258,4 @@ def completion(response):
             code = "INCOMPLETE_RESPONSE"
         else:
             code = "INVALID_RESPONSE"
-        raise ResponseError(code, usage) from None
+        raise ResponseError(code, usage, phase) from None

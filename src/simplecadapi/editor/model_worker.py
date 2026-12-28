@@ -354,7 +354,11 @@ def isolated_turn(client, thread, trace, rows, text):
                 or (restore and not POSITION_EDIT.search(note))
             ):
                 request_id = saved_id
-                note = original + "\n已恢复失败草稿，请继续修复并重新验证。\n" + note
+                # A bare retry carries no new design constraints. Keep the
+                # drawing exact and let generate() add the restoration notice.
+                note = original if isolated_draft.retry(note) or not note else (
+                    original + "\n已恢复失败草稿，请继续修复并重新验证。\n" + note
+                )
             text = note
             resumed = {"kind": "draft"}
             if not pointer.exists():

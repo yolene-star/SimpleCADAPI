@@ -225,3 +225,74 @@ def test_retry_cannot_overrun_and_promote(isolated, monkeypatch):
     assert client._agent_request.call_count == 4
     assert result["status"] == "failed" and not (history / "current").exists()
     assert "delivery_guidance" in str(client._agent_request.call_args)
+
+
+def test_final_report_leaves_whole_run_intact(isolated, monkeypatch):
+    _worker(monkeypatch)
+    result = _finish(isolated, reply(RUN, write("summary", "report.md")))
+    assert result["status"] == "checked" and result["finished_at_limit"]
+
+
+def test_timeout_preserves_draft_and_original_drawing_without_retry(
+    isolated, monkeypatch
+):
+    from simplecadapi.editor.response_stream import ResponseError
+
+    client, thread, history = isolated
+    worker = _worker(monkeypatch)
+    client._agent_request = Mock(
+        side_effect=[
+            route(ASSEMBLY),
+            reply(write(source())),
+            ResponseError("CONNECTION_TIMEOUT", None),
+            route(ASSEMBLY),
+            reply(RUN),
+            reply(text="Done"),
+        ]
+    )
+    first = outcome(send(client, thread, PROMPTS["ucp"][0], "initial"))
+    assert (
+        first["status"] == "failed"
+        and first["failed_run"]["code"] == "CONNECTION_TIMEOUT"
+    )
+    assert client._agent_request.call_count == 3
+    assert (history / "draft.json").exists() and not (history / "current").exists()
+    second = outcome(send(client, thread, "继续", "retry"))
+    assert second["resumed_from"]["kind"] == "draft"
+    assert worker.call_args.args[2]["assembly"]["instances"] == 5
+    assert "shaft_drawing" in worker.call_args.args[2]["assembly"]
+
+
+@pytest.mark.parametrize(
+    "last",
+    [
+        reply(RUN, edit("10,20,5", "11,20,5"), write("summary", "report.md")),
+        reply(
+            RUN,
+            ("run_model", {"path": "panel.py", "component_only": True}),
+            write("summary", "report.md"),
+        ),
+    ],
+)
+def test_notes_cannot_hide_stale_or_component_run(isolated, monkeypatch, last):
+    _worker(monkeypatch)
+    result = _finish(isolated, last)
+    assert result["status"] == "failed" and "step" not in result
+
+
+def test_timeout_after_success_keeps_checkpoint_only(isolated, monkeypatch):
+    from simplecadapi.editor.response_stream import ResponseError
+
+    client, thread, history = isolated
+    _worker(monkeypatch)
+    client._agent_request = Mock(
+        side_effect=[
+            route(ASSEMBLY),
+            reply(write(source()), RUN),
+            ResponseError("CONNECTION_TIMEOUT", None, "stream"),
+        ]
+    )
+    result = outcome(send(client, thread, "新建装配体", "timeout"))
+    assert result["status"] == "failed" and "checkpoint" in result
+    assert not (history / "current").exists()
+    assert client._agent_request.call_count == 3

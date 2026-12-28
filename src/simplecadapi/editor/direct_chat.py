@@ -157,9 +157,10 @@ class DirectChat:
     def _agent_request(self, payload):
         req = Request(self.base + "/chat/completions", data=json.dumps(payload).encode(), headers={
             "Content-Type": "application/json", "Authorization": "Bearer " + self._key})
+        from .response_stream import agent_timeout, completion
+
         try:
-            with self._http.open(req, timeout=120) as response:
-                from .local_agent import completion
+            with self._http.open(req, timeout=agent_timeout()) as response:
                 return completion(response)
         except HTTPError as exc:
             with exc:

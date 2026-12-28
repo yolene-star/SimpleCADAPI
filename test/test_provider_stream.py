@@ -230,3 +230,77 @@ def test_usage_only_empty_choice_and_plain_tool_response():
     result = completion(io.BytesIO(json.dumps(data).encode()))
     assert result["choices"][0]["message"] == data["choices"][0]["message"]
     assert result["usage"] == USAGE
+
+
+class Idle(io.BytesIO):
+    def readline(self, size=-1):
+        line = super().readline(size)
+        if not line:
+            raise TimeoutError
+        return line
+
+
+@pytest.mark.parametrize(
+    "body,phase",
+    [
+        (b": keepalive\n\n", "first_event"),
+        (sse(delta(content="partial"), done=False), "stream"),
+    ],
+)
+def test_timeout_phase(body, phase):
+    with pytest.raises(CloudError, match="CONNECTION_TIMEOUT") as error:
+        completion(Idle(body))
+    assert error.value.phase == phase
+
+
+def test_missing_trailer_can_only_recover_a_complete_message():
+    body = sse(delta("stop", content="done"), done=False)
+    result = completion(Idle(body))
+    assert result["choices"][0]["message"]["content"] == "done"
+    assert result["stream_timeout"] == "trailer" and result["usage"] is None
+    with pytest.raises(CloudError):
+        completion(Idle(body + b"data: {broken\n"))
+    bad = {"id": "a", "index": 0, "function": {"name": "write_file", "arguments": "{"}}
+    with pytest.raises(CloudError):
+        completion(Idle(sse(delta("tool_calls", tool_calls=[bad]), done=False)))
+
+
+@pytest.mark.parametrize(
+    "value,expected", [("180", 180), ("nan", 240), ("0", 240), ("601", 240)]
+)
+def test_agent_timeout_setting(tmp_path, monkeypatch, value, expected):
+    monkeypatch.setenv("SCA_AGENT_TIMEOUT_SECONDS", value)
+    client = DirectChat(tmp_path, "https://example.org", "test", "dummy")
+    client._http = Mock()
+    client._http.open.return_value = io.BytesIO(sse(delta("stop", content="ok")))
+    client._agent_request({})
+    assert client._http.open.call_args.kwargs["timeout"] == expected
+
+
+def test_idle_trailer_accepts_complete_call_once(tmp_path, monkeypatch):
+    monkeypatch.setenv("SCA_AGENT_EXECUTION", "local")
+    client = DirectChat(tmp_path, "https://example.org", "test", "dummy")
+    thread = client.execute("create", {"title": "trailer"})["id"]
+    client._http = Mock()
+    skill = route("assembly-product-build")["choices"][0]["message"]["tool_calls"][0]
+    tool = {
+        "index": 0,
+        "id": "report",
+        "function": {
+            "name": "write_file",
+            "arguments": json.dumps({"path": "report.md", "content": "ok"}),
+        },
+    }
+    client._http.open.side_effect = [
+        io.BytesIO(sse(delta("tool_calls", tool_calls=[dict(skill, index=0)]))),
+        Idle(sse(delta("tool_calls", tool_calls=[tool]), done=False)),
+        io.BytesIO(sse(delta("stop", content="done"))),
+    ]
+    send(client, thread, "写入报告", "trailer")
+    assert (tmp_path / "report.md").read_text() == "ok"
+    assert client._http.open.call_count == 3
+    (log,) = task_trace.directory(tmp_path).glob("*.jsonl")
+    events = task_trace.read(tmp_path, log.stem)
+    assert len([e for e in events if e.get("name") == "write_file"]) == 1
+    provider = [e for e in events if e.get("stream_timeout") == "trailer"]
+    assert len(provider) == 1 and provider[0]["usage"] is None

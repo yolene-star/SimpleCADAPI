@@ -80,7 +80,12 @@ def requirements(text):
         re.IGNORECASE,
     )
     if assembly_request(prompt):
-        targets = {"assembly": assembly_targets(prompt, targets)}
+        from .shaft_drawing import drawing
+
+        spec = assembly_targets(prompt, targets)
+        if shaft := drawing(prompt, spec):
+            spec["shaft_drawing"] = shaft
+        targets = {"assembly": spec}
     if not tolerance and inline_tolerances:
         tolerance = inline_tolerances[0]
     if tolerance and targets:
@@ -136,7 +141,7 @@ def _cylinders(body):
         yield x, y, 2 * r, inner, through
 
 
-def measure(product, bounds, targets, *, scene=None):
+def measure(product, bounds, targets, *, scene=None, step_bodies=None):
     """Measure placed occurrences or an individual vertical part in mm."""
     import simplecadapi as scad
 
@@ -172,7 +177,12 @@ def measure(product, bounds, targets, *, scene=None):
 
         from .assembly_geometry import measure_assembly
 
-        measure_assembly(scene or compile_preview(product), targets["assembly"], check)
+        spec = targets["assembly"]
+        measure_assembly(scene or compile_preview(product), spec, check)
+        if step_bodies is not None and "shaft_drawing" in spec:
+            from .shaft_drawing import measure as measure_shaft
+
+            measure_shaft(step_bodies, spec, check)
         return results
     if "plate" in targets:
         spec = targets["plate"]
@@ -389,17 +399,20 @@ def rebuild(path, targets, *, step=None):
                     raise ValueError("Missing motion target: " + target)
     geometry = inspect_product(run.product, scene)
     change = targets.pop("placement_change", None)
+    shaft = targets.get("assembly", {}).get("shaft_drawing")
+    step_bodies = [] if shaft and step is not None and not change and not scene.motion else None
     readback = [] if change and step is not None else None
     if step is not None:
         from simplecadapi.versioning.geometry import export_checked_step
 
-        export_checked_step(run.definition, geometry, step, readback_parts=readback)
+        export_checked_step(run.definition, geometry, step, readback_parts=readback,
+                            readback_bodies=step_bodies)
     poses = targets.pop("poses", [])
     allowed = {frozenset(pair) for pair in targets.pop("allowed", [])}
     if any(len(pair) != 2 or not pair.issubset(ids) for pair in allowed):
         raise ValueError("Allowed fit requires two distinct existing node IDs")
     inspect_pairs = targets.pop("interference", False)
-    checks = measure(run.product, geometry["bounds"], targets, scene=scene)
+    checks = measure(run.product, geometry["bounds"], targets, scene=scene, step_bodies=step_bodies)
     if inspect_pairs:
         for pose in [None, *poses]:
             checks.extend(
@@ -415,6 +428,9 @@ def rebuild(path, targets, *, step=None):
         )
     if "assembly" in targets:
         unverified = targets["assembly"]["unverified"]
+        if step_bodies is not None and inspect_pairs:
+            unverified = [item for item in unverified
+                          if item not in ("轴线", "未列入实测的其余尺寸和装配关系")]
         status = "partial" if unverified or not checks else "full"
         extra["coverage"] = {
             "status": status if all(c["ok"] for c in checks) else "failed",

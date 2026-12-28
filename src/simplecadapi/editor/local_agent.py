@@ -412,11 +412,13 @@ class ModelOutcome:
         self.failure_details = {}
 
     def record(self, name, args, result):
+        if (name in {"write_file", "edit_file"} and result.get("written") == args.get("path")
+                and str(result.get("written", "")).endswith(".md")):
+            self.wrote_notes = True
+            return  # Notes do not change the validated sources or STEP.
         self.ended_with_whole = False
         if isinstance(result, dict) and result.get("code") == EXHAUSTED:
-            return  # No source change or model run took place.
-        if name in {"write_file", "edit_file"} and str(result.get("written", "")).endswith(".md"):
-            self.wrote_notes = True
+            return
         if name in {"write_file", "edit_file"} and str(args.get("path", "")).endswith(
             ".py"
         ):
@@ -455,7 +457,7 @@ class ModelOutcome:
                 self.ended_with_whole = True
 
     def _can_finish_at_limit(self):
-        """Only the final tool itself may complete a checked, isolated delivery."""
+        """Only a checked whole run, optionally followed by notes, can finish."""
         if not self.ended_with_whole:
             return False
         good = self.last_good
@@ -763,15 +765,25 @@ def generate(client, rows, text, *, trace=None, stage=None, on_verified=None,
                                  assembly_progress=state,
                                  skill_context=skill.context_stats,
                                  usage=token_usage(reply.get("usage")),
+                                 **({"stream_timeout": "trailer"} if reply.get("stream_timeout") else {}),
                                  seconds=round(time.monotonic() - started, 4))
                 break
             except CloudError as error:
+                timeout = str(error) == "CONNECTION_TIMEOUT"
+                details = {"phase": getattr(error, "phase", "open")} if timeout else {}
                 if trace:
                     trace.record("provider", attempt=attempt + 1, remaining=remaining, error=str(error),
-                                 usage=token_usage(getattr(error, "usage", None)),
+                                 usage=token_usage(getattr(error, "usage", None)), **details,
                                  assembly_progress=state,
                                  skill_context=skill.context_stats,
                                  seconds=round(time.monotonic() - started, 4))
+                if timeout and on_verified is not None:
+                    # Commit the failed turn so a saved draft can resolve its
+                    # original drawing from this thread on explicit retry.
+                    outcome.failure = "模型请求超时，未自动重发。"
+                    outcome.failure_details = {"code": str(error), **details}
+                    yield from outcome.finish(tools, "")
+                    return
                 if (isinstance(error, response_stream.ResponseError)
                         or str(error) != "INCOMPLETE_RESPONSE" or attempt == 2):
                     raise

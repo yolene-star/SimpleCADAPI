@@ -108,7 +108,7 @@ def inspect_product(product, scene=None) -> dict:
     }
 
 
-def export_checked_step(definition, report, step, *, readback_parts=None):
+def export_checked_step(definition, report, step, *, readback_parts=None, readback_bodies=None):
     """Optionally retain per-solid measurements from the same validated STEP read."""
     package = step.with_suffix(".scadpkg")
     scad.capture(definition, package)
@@ -119,6 +119,8 @@ def export_checked_step(definition, report, step, *, readback_parts=None):
     for body in _solids(readback._native_wrapped):
         volume = _volume(body)
         volumes.append(volume)
+        if readback_bodies is not None:
+            readback_bodies.append(body)
         if readback_parts is not None:
             readback_parts.append((body._bounds(), volume))
     if len(volumes) != len(report["parts"]) or not math.isclose(
