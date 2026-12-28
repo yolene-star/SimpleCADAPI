@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import re
 import shutil
 from pathlib import Path
 
@@ -12,6 +13,7 @@ from tools.compare_infra import summarize, validate_trial, verify_geometry
 EVIDENCE = Path(__file__).resolve().parents[1] / "docs/evidence"
 UCP = EVIDENCE / "infra/retest"
 UCP_PREFLIGHT = EVIDENCE / "infra/preflight"
+UCP_RECOVERY = EVIDENCE / "infra/recovery"
 PLATES = EVIDENCE / "image-pair/live"
 PLATE_RETEST = EVIDENCE / "image-pair/retest"
 
@@ -59,6 +61,8 @@ def run_category(result):
     """Record a bounded category, never unfiltered model output or local paths."""
     if result.get("ok"):
         return "passed"
+    if result.get("error") == "Geometry mismatch":
+        return "geometry"
     code = result.get("code")
     if code in {
         "connector_ref",
@@ -72,8 +76,12 @@ def run_category(result):
     detail = str(result.get("error", ""))
     for fragment, label in (
         ("No module named 'OCP'", "missing_ocp"),
+        ("no 6-value bounding box accessor", "bounds_accessor"),
         ("must be a ConnectorRef", "connector_type"),
         ("_rsketch(): incompatible function arguments", "sketch_arguments"),
+        ("Operation: sketch_solve", "sketch_solve"),
+        ("unreachable from any grounded component", "ungrounded"),
+        ("Operation: solve_assembly_constraints", "assembly_solve"),
         ("Expected up to 8 joint poses", "pose_arguments"),
         ("Notebook verifier: FAIL", "notebook_check"),
         ("NameError", "name_error"),
@@ -114,7 +122,75 @@ def match_attempts(events, requests, model):
                 if event["error"] == "CONNECTION_TIMEOUT"
                 else "provider_error"
             )
+        if (
+            failed
+            and req["failure"] == "timeout"
+            and event.get("phase") in ("open", "first_event", "stream", "trailer")
+        ):
+            req["timeout_phase"] = event["phase"]
+        if not failed and event.get("stream_timeout") == "trailer":
+            req["trailer_timeout"] = True
     return provider
+
+
+def failed_measurements(result):
+    """Export only host measurements. Omit notebook names, messages and file paths."""
+    allowed = {"instances", "interference", "seat.spacing_x", "sleeve.spacing_x"}
+    allowed.update(
+        f"{part}.{field}"
+        for part in ("shaft", "seat", "sleeve")
+        for field in (
+            "step_bounds",
+            "inner_axis_error",
+            "outer_axis_error",
+            "volume_mm3",
+            "slot_center_x",
+            "slot_center_y",
+            "slot_length",
+            "slot_width",
+            "slot_open",
+            "bore",
+            "diameter",
+            "center_x",
+            "size_x",
+        )
+    )
+    return [
+        {
+            key: c[key]
+            for key in ("feature", "actual", "expected", "tolerance")
+            if key == "feature" or type(c.get(key)) in (int, float)
+        }
+        for c in result.get("failures", [])
+        if c.get("feature") in allowed
+    ]
+
+
+def count_action(req, event):
+    """Associate tool activity with a paid request without disclosing paths or content."""
+    tool = event["name"]
+    if tool in ("read_skill", "api_reference"):
+        kind = "lookups"
+    elif tool in ("write_file", "edit_file"):
+        path = event.get("arguments", {}).get("path", "")
+        result = event.get("result")
+        written = result.get("written") if isinstance(result, dict) else None
+        if not isinstance(path, str) or not isinstance(written, str):
+            return
+        path = path.replace("\\", "/")
+        if written.replace("\\", "/") != path:
+            return
+        if path.endswith(".md"):
+            kind = "notes"
+        elif path.startswith("scratch/") or path == "probe.py":
+            kind = "probes"
+        elif path.endswith(".py"):
+            kind = "sources"
+        else:
+            return
+    else:
+        return
+    req[kind] = req.get(kind, 0) + 1
 
 
 def snapshot(raw, name, target, settings):
@@ -140,6 +216,8 @@ def snapshot(raw, name, target, settings):
     for event in events:
         if event["event"] == "provider":
             request += 1
+        if request and not plate and event["event"] == "tool":
+            count_action(requests[request - 1], event)
         if event.get("name") != "run_model" or event["event"] != "tool":
             continue
         resp = event["result"]
@@ -154,6 +232,22 @@ def snapshot(raw, name, target, settings):
         )
         if not plate:
             runs[-1].update(request=request, category=run_category(resp))
+            # Retain the working source digest for comparing whole and part checks.
+            rev = resp.get("working_revision") or resp.get("revision")
+            if isinstance(rev, str) and re.fullmatch("[0-9a-f]{64}", rev):
+                runs[-1]["source_sha256"] = rev
+            if runs[-1]["category"] == "geometry":
+                runs[-1]["measurements"] = failed_measurements(resp)
+            elif runs[-1]["category"] == "sketch_solve":
+                detail = resp.get("error", "")
+                if "status 'conflicting'" in detail:
+                    runs[-1]["conflicting"] = True
+                for label, key in (
+                    ("remaining DOF", "remaining_dof"),
+                    ("constraint count", "constraints"),
+                ):
+                    if match := re.search(rf"- {label}: (\d{{1,6}})\b", detail):
+                        runs[-1][key] = int(match[1])
     ev = r.get("evidence", {})
     sha = ev.get("step_sha256")
     status = ev.get("status")
@@ -268,6 +362,7 @@ def snapshot(raw, name, target, settings):
                 "passed": sum(c.get("ok") is True for c in checks),
                 "interference": sum(c.get("feature") == "interference" for c in checks),
                 "full_coverage": ev.get("coverage", {}).get("status") == "full",
+                "finished_at_limit": ev.get("finished_at_limit") is True,
             },
         )
     validate_receipt(row)
@@ -320,7 +415,33 @@ def profile(row):
         if costs and all(req.get("usage") for req in costs)
         else None
     )
+    actions = {}
+    if "finished_at_limit" in row.get("host", {}):
+        requests = row["requests"]
+        if sum(req.get("lookups", 0) for req in requests) != row["lookups"]:
+            raise ValueError("Inconsistent lookup count")
+        if row["host"]["finished_at_limit"] and (
+            row["attempts"] != row["limit"] or not row["delivered"]
+        ):
+            raise ValueError("Inconsistent limit delivery")
+        actions = {
+            "first_source_request": next(
+                (i for i, req in enumerate(requests, 1) if req.get("sources")), None
+            ),
+            "first_whole_request": next(
+                (run["request"] for run in runs if not run["component"]), None
+            ),
+            "tokens_after_valid": row["total_tokens"] - tokens
+            if tokens is not None and not row["missing_usage"]
+            else None,
+            "timeouts": sum(req.get("failure") == "timeout" for req in requests),
+            "trailer_timeouts": sum(
+                bool(req.get("trailer_timeout")) for req in requests
+            ),
+            "finished_at_limit": row["host"]["finished_at_limit"],
+        }
     return {
+        **actions,
         "trial": row["trial"],
         "first_valid_request": first,
         "tokens_to_first_valid": tokens,
@@ -595,7 +716,13 @@ def plate_comparison(before, after):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--batch", choices=["ucp", "plate"], required=True)
-    parser.add_argument(
+    archive = parser.add_mutually_exclusive_group()
+    archive.add_argument(
+        "--recovery",
+        action="store_true",
+        help="Review the UCP batch after stream and final-turn recovery changes",
+    )
+    archive.add_argument(
         "--preflight",
         action="store_true",
         help="Review the archived UCP batch with literal-argument checks",
@@ -611,9 +738,13 @@ def main():
     ucp = args.batch == "ucp"
     if ucp and args.rebuild:
         parser.error("--rebuild requires --batch plate")
-    if args.preflight and (not ucp or args.dest or args.export_from):
-        parser.error("--preflight only selects the packaged UCP experiment")
-    folder = UCP_PREFLIGHT if args.preflight else args.dest or (UCP if ucp else PLATES)
+    if (args.preflight or args.recovery) and (not ucp or args.dest or args.export_from):
+        parser.error("--preflight and --recovery only select packaged UCP experiments")
+    folder = args.dest or (UCP if ucp else PLATES)
+    if args.preflight:
+        folder = UCP_PREFLIGHT
+    elif args.recovery:
+        folder = UCP_RECOVERY
     if args.export_from:
         if not args.dest:
             parser.error(

@@ -339,3 +339,130 @@ def test_preflight_archive_keeps_timeout_and_unpromoted_checkpoint():
             assert not (UCP_PREFLIGHT / "ucp-3-0.step").exists()
             assert not r["delivered"] and data["first_valid_request"] is None
             assert r["runs"][-1]["request"] == 31 and r["attempts"] == 32
+
+
+@pytest.mark.parametrize(
+    "phase", ["open", "first_event", "stream", "trailer", "private text"]
+)
+def test_export_only_known_timeout_phases(phase):
+    from tools.review_cad_pairs import match_attempts
+
+    events = [
+        {"event": "start", "model": bench.MODEL},
+        {
+            "event": "provider",
+            "attempt": 1,
+            "model": bench.MODEL,
+            "stream_timeout": "trailer",
+        },
+        {
+            "event": "provider",
+            "attempt": 1,
+            "error": "CONNECTION_TIMEOUT",
+            "phase": phase,
+        },
+    ]
+    requests = [{"response": True}, {"error": "ResponseError"}]
+    match_attempts(events, requests, bench.MODEL)
+    assert requests[0] == {"response": True, "attempt": 1, "trailer_timeout": True}
+    assert requests[1]["failure"] == "timeout"
+    assert requests[1].get("timeout_phase") == (
+        None if phase == "private text" else phase
+    )
+
+
+def test_recovery_action_counts_only_confirmed_writes_and_lookups():
+    from tools.review_cad_pairs import count_action
+
+    req = {}
+    for path in ("scratch/check.py", "probe.py", "notes.md", "parts/seat.py"):
+        event = {
+            "name": "write_file",
+            "arguments": {"path": path, "content": "private"},
+        }
+        count_action(req, dict(event, result={"error": "failed"}))
+        count_action(req, dict(event, result={"written": path.replace("/", "\\")}))
+    for name in ("read_skill", "api_reference", "run_model"):
+        count_action(req, {"name": name})
+    assert req == {"probes": 2, "notes": 1, "sources": 1, "lookups": 2}
+
+
+def test_geometry_evidence_excludes_node_names_and_free_text():
+    from tools.review_cad_pairs import failed_measurements, run_category
+
+    result = {
+        "error": "Geometry mismatch",
+        "failures": [
+            {
+                "feature": "seat.slot_center_y",
+                "actual": 48,
+                "expected": 52,
+                "node": "private",
+            },
+            {"feature": "private", "actual": 8},
+            {"feature": "instances", "actual": "private", "expected": 5},
+        ],
+    }
+    assert run_category(result) == "geometry"
+    assert failed_measurements(result) == [
+        {"feature": "seat.slot_center_y", "actual": 48, "expected": 52},
+        {"feature": "instances", "expected": 5},
+    ]
+
+
+def test_recovery_receipts_preserve_outcomes_and_request_accounting():
+    from tools.compare_infra import summarize
+    from tools.review_cad_pairs import UCP_RECOVERY, profile, read
+
+    rows = read(UCP_RECOVERY / "trials.json")
+    summary = summarize(rows, cases=("ucp",))
+    assert summary[0]["attempts"] + summary[1]["attempts"] <= 192
+    for row in rows:
+        cost = profile(row)
+        if cost["tokens_after_valid"] is not None:
+            assert (
+                cost["tokens_to_first_valid"] + cost["tokens_after_valid"]
+                == row["total_tokens"]
+            )
+        if not row["verified"]:
+            assert (
+                cost["tokens_after_valid"] is None and not cost["first_valid_request"]
+            )
+        if row["verified"]:
+            assert (
+                cost["first_source_request"]
+                <= cost["first_whole_request"]
+                <= cost["first_valid_request"]
+            )
+        with pytest.raises(ValueError, match="lookup count"):
+            profile(dict(row, lookups=row["lookups"] + 1))
+
+
+def test_recovery_keeps_the_unchanged_assembly_as_a_checkpoint():
+    from tools.review_cad_pairs import UCP_RECOVERY, digest, read
+
+    rows = read(UCP_RECOVERY / "trials.json")
+    row = next(r for r in rows if r["trial"] == "ucp-1-0")
+    assert not row["verified"] and not row["delivered"]
+    whole, component = row["runs"][-2:]
+    assert whole["ok"] and not whole["component"]
+    assert component["ok"] and component["component"]
+    assert whole["source_sha256"] == component["source_sha256"]
+    assert (
+        whole["sha256"]
+        == row["checkpoint_sha256"]
+        == digest(UCP_RECOVERY / "ucp-1-0.checkpoint.step")
+    )
+    assert not (UCP_RECOVERY / "ucp-1-0.step").exists()
+
+
+def test_recovery_archive_distinguishes_constraint_conflicts_from_missing_dof():
+    from tools.review_cad_pairs import UCP_RECOVERY, read
+
+    rows = read(UCP_RECOVERY / "trials.json")
+    row = next(r for r in rows if r["trial"] == "ucp-2-0")
+    failures = [r for r in row["runs"] if r["category"] == "sketch_solve"]
+    assert failures[0]["conflicting"]
+    assert [r["remaining_dof"] for r in failures[1:]] == [2, 2, 1, 1]
+    assert row["runs"][-1]["category"] == "connector_type"
+    assert row["attempts"] == row["limit"] and not row["delivered"]
