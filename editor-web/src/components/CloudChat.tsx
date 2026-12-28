@@ -1,6 +1,6 @@
 import { projectId, projectKey, switchProject, type Project } from "@/lib/project";
 import { useImperativeHandle, useEffect, useRef, useState } from "react";
-import { ArrowUp, MessageSquareText, X, Box, ChevronDown, Copy, FileCode, Folder, FolderPlus, GitBranch, Monitor, Moon, PanelLeft, Pin, Plus, RefreshCw, Search, SquarePen } from "lucide-react";
+import { ArrowUp, MessageSquareText, X, Box, ChevronDown, Copy, FileCode, Folder, FolderPlus, GitBranch, ImagePlus, Monitor, Moon, PanelLeft, Pin, Plus, RefreshCw, Search, SquarePen } from "lucide-react";
 import { useI18n } from "@/i18n";
 import { Button } from "@/components/ui/button";
 import { getHistory, historyCommand, versionName, type History } from "@/lib/history";
@@ -109,7 +109,7 @@ function MarkdownText({text}: {text: string}) {
   return <div className="studio-markdown">{renderBlocks(lines)}</div>;
 }
 
-type Draft = { text: string; notes: Annotation[] };
+type Draft = { text: string; notes: Annotation[]; plate?: {name: string; png: string} };
 function compose(text: string, notes: Annotation[]) {
   return [text, ...notes.map(note => note.reference + "\n" + note.text.trim())].filter(Boolean).join("\n");
 }
@@ -350,12 +350,14 @@ function Conversation({ annotationTarget, thread, history, direct, setActivity, 
     const value = drafts.get(thread) ?? "";
     return typeof value === "string" ? {text: value, notes: []} : value;
   });
-  const { text: draft, notes } = savedDraft;
+  const { text: draft, notes, plate } = savedDraft;
+  const platePicker = useRef<HTMLInputElement>(null);
+  const [readingPlate, setReadingPlate] = useState(false);
   const [expanded, setExpanded] = useState(false);
-  function setDraft(text: string, next = notes) {
-    const value = {text, notes: next};
-    if (text || next.length) drafts.set(thread, value); else drafts.delete(thread);
-    try { sessionStorage.setItem(projectKey("sca.drafts"), JSON.stringify([...drafts])); } catch { /* tab memory only */ }
+  function setDraft(text: string, next = notes, image: Draft["plate"] | null = plate ?? null) {
+    const value = {text, notes: next, plate: image ?? undefined};
+    if (text || next.length || image) drafts.set(thread, value); else drafts.delete(thread);
+    try { sessionStorage.setItem(projectKey("sca.drafts"), JSON.stringify([...drafts], (key, val) => key === "plate" ? undefined : val)); } catch { /* tab memory only */ }
     updateDraft(value);
     if (!next.length) setExpanded(false);
   }
@@ -409,7 +411,7 @@ function Conversation({ annotationTarget, thread, history, direct, setActivity, 
   const question = rows.flatMap(m => m.parts).find(p => p.state === "waiting_user");
   const outgoing = question ? draft : compose(draft, notes);
   const tooLong = outgoing.length > (question ? 4000 : 16000);
-  const canSend = !!outgoing.trim() && !tooLong && (question || notes.every(note => note.text.trim()));
+  const canSend = !readingPlate && (!plate || !!direct) && !!outgoing.trim() && !tooLong && (question || notes.every(note => note.text.trim()));
   const composer = useRef<HTMLTextAreaElement>(null);
   useImperativeHandle(annotationTarget, () => ({
     thread,
@@ -477,7 +479,7 @@ function Conversation({ annotationTarget, thread, history, direct, setActivity, 
     render("queued");
     updateDraft({text: "", notes: []});
     try {
-      const saved = await streamReply({thread, text: outgoing, client_message_id: id, agent_mode: true}, ctrl.signal, chunk => {
+      const saved = await streamReply({thread, text: outgoing, client_message_id: id, agent_mode: true, plate_png: plate?.png}, ctrl.signal, chunk => {
         if (chunk.tool) {
           const event = JSON.parse(chunk.tool);
           const last = toolEvents.at(-1);
@@ -491,7 +493,7 @@ function Conversation({ annotationTarget, thread, history, direct, setActivity, 
       });
       if (saved) setRows(old => [...old.filter(row => !saved.some(item => item.id === row.id)), ...saved]);
       setLive([]);
-      setDraft("", []);
+      setDraft("", [], null);
       pending.current = "";
     } catch (error) {
       render(ctrl.signal.aborted ? "stopped" : "failed");
@@ -582,6 +584,14 @@ function Conversation({ annotationTarget, thread, history, direct, setActivity, 
           : <button className="ml-1 underline" onClick={() => { setFailure(""); setRefresh(r => r+1); }}>{t("Dismiss")}</button>}
       </div>}
       {!direct && <p>{t("Only your message goes to the cloud. Agent runs can use credits.")}</p>}
+      {plate && <div className="studio-notes">
+        <div className="studio-note-chip">
+          <span className="min-w-0 truncate" title={plate.name}>{plate.name}</span>
+          <button type="button" disabled={busy} aria-label={t("Remove drawing")}
+            onClick={() => { pending.current = ""; setDraft(draft, notes, null); }}><X /></button>
+        </div>
+        <div className="text-xs text-muted-foreground">{t("Holes measured locally. Only dimensions are sent.")}</div>
+      </div>}
       {!!notes.length && !question && <div className="studio-notes">
         <div className="studio-note-chip">
           <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
@@ -611,6 +621,38 @@ function Conversation({ annotationTarget, thread, history, direct, setActivity, 
       <div className="flex items-center gap-1">
       <button aria-label={t("Insert file name")} title={t("Insert file name")} disabled={busy || !currentFile}
         onClick={() => { pending.current = ""; setDraft((draft + "@" + currentFile + " ").slice(0, question ? 4000 : 16000)); }}><Plus /></button>
+      {direct && !question && <>
+        <input type="file" hidden ref={platePicker} accept="image/png" onChange={async e => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          if (!file) return;
+          if (file.type !== "image/png" || file.size > 1048576) {
+            setFailure(t("Use a PNG of at most 1 MiB.")); return;
+          }
+          setReadingPlate(true);
+          try {
+            const reader = new FileReader();
+            const url = await new Promise<string>((resolve, reject) => {
+              reader.onload = () => resolve(String(reader.result));
+              reader.onerror = reject;
+              reader.readAsDataURL(file);
+            });
+            setFailure("");
+            pending.current = "";
+            const prior = drafts.get(thread);
+            if (!prior || prior === savedDraft || typeof prior === "string") {
+              setDraft(draft, notes, {name: file.name, png: url.split(",")[1]});
+            } else {
+              setDraft(prior.text, prior.notes, {name: file.name, png: url.split(",")[1]});
+            }
+            composer.current?.focus();
+          } catch { setFailure(t("Could not read drawing.")); }
+          finally { setReadingPlate(false); }
+        }}/>
+        <button type="button" disabled={busy || readingPlate} aria-label={t("Attach hole layout")}
+          title={t("Attach a cropped plate top view with solid black holes on white (PNG)")}
+          onClick={() => platePicker.current?.click()}><ImagePlus /></button>
+      </>}
       {direct && <span className="min-w-0 flex-1 truncate px-2 py-1 text-right text-muted-foreground" title={direct}>{direct}</span>}
       {!direct && !question && <>
         {catalogFailed && <button className="underline" onClick={() => setRetry(r => r + 1)}>{t("Model list unavailable. Using platform default. Retry")}</button>}

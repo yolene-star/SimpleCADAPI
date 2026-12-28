@@ -167,7 +167,7 @@ def traced(chunks, trace):
             if "tool" in chunk:
                 event = json.loads(chunk["tool"])
                 name = event["name"]
-                if name in ("model_acceptance", "plate_requirements", "fit_requirements"):
+                if name in ("model_acceptance", "plate_requirements", "fit_requirements", "image_plate"):
                     report = json.loads(event["text"])
                     trace.record(name, report=report)
                     if name == "model_acceptance":

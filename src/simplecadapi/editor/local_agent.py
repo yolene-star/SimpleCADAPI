@@ -622,9 +622,22 @@ def generate(client, rows, text, *, trace=None, stage=None, on_verified=None,
         trace.scratch = tools.scratch
     if change := placement_request(rows, text, baseline=baseline, original=original):
         tools.targets["placement_change"] = change
-    fit = fit_request(rows, text)
-    spec = plate_request(rows, text) if not fit else None
-    if fit:
+    image = getattr(trace, "image_plate", None)
+    fit = fit_request(rows, text) if not image else None
+    spec = plate_request(rows, text) if not (fit or image) else None
+    if image:
+        yield {"tool": json.dumps({
+            "name": "image_plate", "state": "completed",
+            "text": json.dumps(dict(image, ready="plate" in image), ensure_ascii=False)
+        }, ensure_ascii=False)}
+        if "question" in image:
+            yield {"text": image["question"] + "\n"}
+            return
+        tools.targets = {"plate": image["plate"]}
+        text += ("\n本地俯视图测量，原点在板中心，X 向右，Y 向上，孔均沿 Z 贯穿。"
+                 "孔径及孔心来自图片，单位 mm。按以下尺寸创建可编辑实体。PLATE_MM="
+                 + json.dumps(image["plate"]))
+    elif fit:
         yield {"tool": json.dumps({
             "name": "fit_requirements", "state": "completed",
             "text": json.dumps(fit, ensure_ascii=False),

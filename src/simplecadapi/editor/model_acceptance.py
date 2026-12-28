@@ -189,7 +189,9 @@ def measure(product, bounds, targets, *, scene=None):
         check("count", len(holes), spec["count"], 0)
         cx, cy = ((bounds[i] + bounds[i + 3]) / 2 for i in (0, 1))
         centers = [(cx, cy)]
-        if spec["count"] == 4:
+        if "centers" in spec:
+            centers = [(cx + x, cy + y) for x, y in spec["centers"]]
+        elif spec["count"] == 4:
             centers = [
                 (
                     cx + sx * (spec["length"] / 2 - spec["edge"]),

@@ -1,0 +1,436 @@
+{
+  "provider": "scripted",
+  "execution": "docker",
+  "cases": [
+    {
+      "image": "A",
+      "prompt": "制作 100×60×5 mm 矩形板，按图加工通孔。",
+      "detection": {
+        "sha256": "8e4b12c105c19e804e56505af95a654341494b10c7fe6739a55716f564061bad",
+        "pixels": [
+          1000,
+          600
+        ],
+        "plate": {
+          "length": 100.0,
+          "width": 60.0,
+          "thickness": 5.0,
+          "centers": [
+            [
+              -35.0,
+              0.0
+            ],
+            [
+              35.0,
+              0.0
+            ]
+          ],
+          "hole": 6.0,
+          "count": 2
+        },
+        "ready": true
+      },
+      "tools": [
+        "read_skill",
+        "write_file",
+        "run_model"
+      ],
+      "step_sha256": "5a0367e376764f77c0844c881bc22af838550d24cf718d27da01dcf087abae3e",
+      "dimensions": [
+        100.0,
+        60.0,
+        5.0
+      ],
+      "holes": [
+        [
+          -35.0,
+          0.0,
+          6.0
+        ],
+        [
+          35.0,
+          0.0,
+          6.0
+        ]
+      ],
+      "checks": [
+        {
+          "feature": "length",
+          "actual": 100.0,
+          "expected": 100.0,
+          "tolerance": 0.1,
+          "deviation": 0.0,
+          "ok": true
+        },
+        {
+          "feature": "width",
+          "actual": 60.0,
+          "expected": 60.0,
+          "tolerance": 0.1,
+          "deviation": 0.0,
+          "ok": true
+        },
+        {
+          "feature": "thickness",
+          "actual": 5.0,
+          "expected": 5.0,
+          "tolerance": 0.1,
+          "deviation": 0.0,
+          "ok": true
+        },
+        {
+          "feature": "count",
+          "actual": 2,
+          "expected": 2,
+          "tolerance": 0,
+          "deviation": 0,
+          "ok": true
+        },
+        {
+          "feature": "position",
+          "actual": 0.0,
+          "expected": 0,
+          "tolerance": 0.1,
+          "deviation": 0.0,
+          "ok": true,
+          "center": [
+            -35.0,
+            0.0
+          ],
+          "measured_center": [
+            -35.0,
+            0.0
+          ]
+        },
+        {
+          "feature": "hole_diameter",
+          "actual": 6.0,
+          "expected": 6.0,
+          "tolerance": 0.1,
+          "deviation": 0.0,
+          "ok": true,
+          "center": [
+            -35.0,
+            0.0
+          ]
+        },
+        {
+          "feature": "through",
+          "actual": 1,
+          "expected": 1,
+          "tolerance": 0,
+          "deviation": 0,
+          "ok": true,
+          "center": [
+            -35.0,
+            0.0
+          ]
+        },
+        {
+          "feature": "position",
+          "actual": 0.0,
+          "expected": 0,
+          "tolerance": 0.1,
+          "deviation": 0.0,
+          "ok": true,
+          "center": [
+            35.0,
+            0.0
+          ],
+          "measured_center": [
+            35.0,
+            0.0
+          ]
+        },
+        {
+          "feature": "hole_diameter",
+          "actual": 6.0,
+          "expected": 6.0,
+          "tolerance": 0.1,
+          "deviation": 0.0,
+          "ok": true,
+          "center": [
+            35.0,
+            0.0
+          ]
+        },
+        {
+          "feature": "through",
+          "actual": 1,
+          "expected": 1,
+          "tolerance": 0,
+          "deviation": 0,
+          "ok": true,
+          "center": [
+            35.0,
+            0.0
+          ]
+        }
+      ]
+    },
+    {
+      "image": "B",
+      "prompt": "制作 100×60×5 mm 矩形板，按图加工通孔。",
+      "detection": {
+        "sha256": "c800459ec7386f95d4707b1dac357eed76a73780c7cae325f427ab0787181d4b",
+        "pixels": [
+          1000,
+          600
+        ],
+        "plate": {
+          "length": 100.0,
+          "width": 60.0,
+          "thickness": 5.0,
+          "centers": [
+            [
+              -35.0,
+              15.0
+            ],
+            [
+              35.0,
+              15.0
+            ],
+            [
+              -35.0,
+              -15.0
+            ],
+            [
+              35.0,
+              -15.0
+            ]
+          ],
+          "hole": 6.0,
+          "count": 4
+        },
+        "ready": true
+      },
+      "tools": [
+        "read_skill",
+        "write_file",
+        "run_model"
+      ],
+      "step_sha256": "618c66a1a099f35497d94d06d6399a74ad8e2f3de5b17ef613f36f307eebe3f6",
+      "dimensions": [
+        100.0,
+        60.0,
+        5.0
+      ],
+      "holes": [
+        [
+          -35.0,
+          -15.0,
+          6.0
+        ],
+        [
+          -35.0,
+          15.0,
+          6.0
+        ],
+        [
+          35.0,
+          -15.0,
+          6.0
+        ],
+        [
+          35.0,
+          15.0,
+          6.0
+        ]
+      ],
+      "checks": [
+        {
+          "feature": "length",
+          "actual": 100.0,
+          "expected": 100.0,
+          "tolerance": 0.1,
+          "deviation": 0.0,
+          "ok": true
+        },
+        {
+          "feature": "width",
+          "actual": 60.0,
+          "expected": 60.0,
+          "tolerance": 0.1,
+          "deviation": 0.0,
+          "ok": true
+        },
+        {
+          "feature": "thickness",
+          "actual": 5.0,
+          "expected": 5.0,
+          "tolerance": 0.1,
+          "deviation": 0.0,
+          "ok": true
+        },
+        {
+          "feature": "count",
+          "actual": 4,
+          "expected": 4,
+          "tolerance": 0,
+          "deviation": 0,
+          "ok": true
+        },
+        {
+          "feature": "position",
+          "actual": 0.0,
+          "expected": 0,
+          "tolerance": 0.1,
+          "deviation": 0.0,
+          "ok": true,
+          "center": [
+            -35.0,
+            15.0
+          ],
+          "measured_center": [
+            -35.0,
+            15.0
+          ]
+        },
+        {
+          "feature": "hole_diameter",
+          "actual": 6.0,
+          "expected": 6.0,
+          "tolerance": 0.1,
+          "deviation": 0.0,
+          "ok": true,
+          "center": [
+            -35.0,
+            15.0
+          ]
+        },
+        {
+          "feature": "through",
+          "actual": 1,
+          "expected": 1,
+          "tolerance": 0,
+          "deviation": 0,
+          "ok": true,
+          "center": [
+            -35.0,
+            15.0
+          ]
+        },
+        {
+          "feature": "position",
+          "actual": 0.0,
+          "expected": 0,
+          "tolerance": 0.1,
+          "deviation": 0.0,
+          "ok": true,
+          "center": [
+            35.0,
+            15.0
+          ],
+          "measured_center": [
+            35.0,
+            15.0
+          ]
+        },
+        {
+          "feature": "hole_diameter",
+          "actual": 6.0,
+          "expected": 6.0,
+          "tolerance": 0.1,
+          "deviation": 0.0,
+          "ok": true,
+          "center": [
+            35.0,
+            15.0
+          ]
+        },
+        {
+          "feature": "through",
+          "actual": 1,
+          "expected": 1,
+          "tolerance": 0,
+          "deviation": 0,
+          "ok": true,
+          "center": [
+            35.0,
+            15.0
+          ]
+        },
+        {
+          "feature": "position",
+          "actual": 0.0,
+          "expected": 0,
+          "tolerance": 0.1,
+          "deviation": 0.0,
+          "ok": true,
+          "center": [
+            -35.0,
+            -15.0
+          ],
+          "measured_center": [
+            -35.0,
+            -15.0
+          ]
+        },
+        {
+          "feature": "hole_diameter",
+          "actual": 6.0,
+          "expected": 6.0,
+          "tolerance": 0.1,
+          "deviation": 0.0,
+          "ok": true,
+          "center": [
+            -35.0,
+            -15.0
+          ]
+        },
+        {
+          "feature": "through",
+          "actual": 1,
+          "expected": 1,
+          "tolerance": 0,
+          "deviation": 0,
+          "ok": true,
+          "center": [
+            -35.0,
+            -15.0
+          ]
+        },
+        {
+          "feature": "position",
+          "actual": 0.0,
+          "expected": 0,
+          "tolerance": 0.1,
+          "deviation": 0.0,
+          "ok": true,
+          "center": [
+            35.0,
+            -15.0
+          ],
+          "measured_center": [
+            35.0,
+            -15.0
+          ]
+        },
+        {
+          "feature": "hole_diameter",
+          "actual": 6.0,
+          "expected": 6.0,
+          "tolerance": 0.1,
+          "deviation": 0.0,
+          "ok": true,
+          "center": [
+            35.0,
+            -15.0
+          ]
+        },
+        {
+          "feature": "through",
+          "actual": 1,
+          "expected": 1,
+          "tolerance": 0,
+          "deviation": 0,
+          "ok": true,
+          "center": [
+            35.0,
+            -15.0
+          ]
+        }
+      ]
+    }
+  ]
+}

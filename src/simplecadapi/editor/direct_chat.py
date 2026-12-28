@@ -221,6 +221,8 @@ class DirectChat:
         key = identifier(body.get("thread"))
         mid = identifier(body.get("client_message_id"))
         text = field(body, "text", 16000)
+        if "plate_png" in body and body.get("agent_mode") is not True:
+            raise CloudError("INVALID_REQUEST")
         if not self._lock.acquire(blocking=False):
             raise CloudError("BUSY")
         try:
@@ -234,6 +236,12 @@ class DirectChat:
                 from .local_agent import generate
                 from .task_trace import Trace, traced
                 trace = Trace(self, key, mid, text)
+                if "plate_png" in body:
+                    from .image_plate import read_plate
+                    try:
+                        trace.image_plate = read_plate(text, body["plate_png"])
+                    except ValueError as error:
+                        trace.image_plate = {"question": str(error)}
                 if os.environ.get("SCA_AGENT_EXECUTION") == "docker":
                     from .model_worker import isolated_turn
                     chunks = isolated_turn(self, key, trace, rows, text)
