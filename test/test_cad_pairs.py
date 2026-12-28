@@ -466,3 +466,152 @@ def test_recovery_archive_distinguishes_constraint_conflicts_from_missing_dof():
     assert [r["remaining_dof"] for r in failures[1:]] == [2, 2, 1, 1]
     assert row["runs"][-1]["category"] == "connector_type"
     assert row["attempts"] == row["limit"] and not row["delivered"]
+
+
+@pytest.mark.parametrize("arm", [0, 1])
+def test_delivery_trial_fixes_guidance_and_timeout(tmp_path, monkeypatch, arm):
+    import os
+
+    from simplecadapi.editor import direct_chat
+    from tools import bench_linkage_chat
+
+    monkeypatch.setattr(bench, "controls", lambda: {"limit": 32})
+    monkeypatch.setenv("SCA_AGENT_ASSEMBLY_HINTS", "0")
+    monkeypatch.setenv("SCA_AGENT_AUTO_DELIVERY", str(1 - arm))
+    monkeypatch.setenv("SCA_AGENT_TIMEOUT_SECONDS", "41")
+    monkeypatch.setenv("SCA_AGENT_EXECUTION", "local")
+
+    def connect(root, base, model):
+        assert not root.exists()
+        client = direct_chat.DirectChat(root, base, model, "fixture")
+        client._http.open = Mock(side_effect=AssertionError("unexpected network"))
+        return client
+
+    def fake_turn(client, thread, turn, prompt, dest):
+        assert os.environ["SCA_AGENT_ASSEMBLY_HINTS"] == "1"
+        assert os.environ["SCA_AGENT_AUTO_DELIVERY"] == str(arm)
+        assert os.environ["SCA_AGENT_TIMEOUT_SECONDS"] == "240"
+        assert os.environ["SCA_AGENT_EXECUTION"] == "docker"
+        dest.mkdir()
+        return {"delivered": False, "attempts": 1, "elapsed_s": 1}
+
+    monkeypatch.setattr(direct_chat, "connect_direct", connect)
+    monkeypatch.setattr(bench_linkage_chat, "run_turn", fake_turn)
+    trial = f"ucp-1-{arm}"
+    bench.run_one(tmp_path, trial, bench.trial_settings(True))
+    meta = json.loads((tmp_path / trial / "meta.json").read_bytes())
+    assert meta["comparison"] == "auto_delivery" and meta["hints"] == "1"
+    assert meta["auto_delivery"] == str(arm)
+
+
+def test_delivery_flag_requires_assembly(monkeypatch, tmp_path):
+    dest = tmp_path / "batch"
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["bench", "--batch", "plate", "--compare-delivery", "--output", str(dest)],
+    )
+    with pytest.raises(SystemExit):
+        bench.main()
+    assert not dest.exists()
+
+
+def test_delivery_accounting_excludes_unmatched_and_incomplete_pairs():
+    from tools.review_cad_pairs import UCP_RECOVERY, delivery_costs, read
+
+    rows = read(UCP_RECOVERY / "trials.json")
+    for row in rows:
+        row.update(
+            comparison="auto_delivery",
+            hints_fixed="1",
+            timeout_s=240,
+            auto_delivery=str(row["arm"]),
+        )
+        row["host"]["auto_delivered"] = False
+    totals = delivery_costs(rows)
+    assert totals[0]["matched_pairs"] == totals[1]["token_pairs"] == 1
+    assert totals[0]["tokens_after_valid"] == 203015
+    assert totals[1]["tokens_after_valid"] == 193572
+    assert totals[0]["requests_after_valid"] == 2
+    trial = next(r for r in rows if r["trial"] == "ucp-3-1")
+    trial["auto_delivery"] = "0"
+    with pytest.raises(ValueError, match="controls"):
+        delivery_costs(rows)
+    trial["auto_delivery"] = "1"
+    trial["missing_usage"] += 1
+    for key, value in trial["requests"][0].pop("usage").items():
+        trial[key] -= value
+    totals = delivery_costs(rows)
+    assert totals[1]["token_pairs"] == 0 and totals[1]["matched_pairs"] == 1
+    assert (
+        totals[0]["tokens_after_valid"] is None
+        and totals[1]["tokens_after_valid"] is None
+    )
+    assert totals[0]["elapsed_after_valid_s"] == pytest.approx(24.766)
+
+
+def test_host_pass_counts_later_source_edits_without_certifying_replaced_step():
+    from tools.review_cad_pairs import host_closeout
+
+    row = {
+        "runs": [],
+        "requests": [
+            {"usage": {"total_tokens": 19}},
+            {"usage": {"total_tokens": 42}, "sources": 1},
+        ],
+        "delivered": True,
+        "step_sha256": "new",
+    }
+    assert host_closeout(row) is None
+    run = {
+        "request": 1,
+        "seconds": 12,
+        "host_pass": True,
+        "component": False,
+        "ok": True,
+        "sha256": "old",
+    }
+    row["runs"].append(run)
+    assert host_closeout(row) == {
+        "request": 1,
+        "seconds": 12,
+        "matches_delivery": False,
+        "later_requests": 1,
+        "later_tokens": 42,
+        "later_source_writes": 1,
+    }
+    del row["requests"][1]["usage"]
+    assert host_closeout(row)["later_tokens"] is None
+    run["component"] = True
+    with pytest.raises(ValueError, match="whole build"):
+        host_closeout(row)
+
+
+def test_paid_auto_delivery_preserves_failures_and_closeout_costs():
+    from tools.review_cad_pairs import UCP_DELIVERY, delivery_costs, read
+
+    rows = read(UCP_DELIVERY / "trials.json")
+    costs = delivery_costs(rows)
+    assert sum(r["attempts"] for r in rows) == 99
+    assert sum(r["total_tokens"] for r in rows) == 5469817
+    assert sum(r["missing_usage"] for r in rows) == 2
+    assert sum(r["verified"] for r in rows) == 4
+    assert costs[0]["matched_pairs"] == costs[1]["token_pairs"] == 2
+    assert costs[0]["requests_after_valid"] == 4
+    assert costs[0]["tokens_after_valid"] == 389533
+    assert costs[0]["after_host_pass"]["ucp-1-0"]["later_tokens"] == 609001
+    assert costs[1]["requests_after_valid"] == costs[1]["tokens_after_valid"] == 0
+    assert costs[1]["auto_delivered"] == 2
+    for row in rows:
+        if row["pair"] == 3:
+            assert not row["delivered"] and not row["runs"]
+            assert row["missing_usage"] == 1
+            assert row["requests"][-1]["failure"] == "incomplete_response"
+            assert row["host"]["saved_draft_files"] == (0 if row["arm"] else 2)
+        else:
+            assert row["verified"]
+            assert row["host"]["checks"] == row["host"]["passed"] == 72
+    control = next(r for r in rows if r["trial"] == "ucp-1-0")
+    control["host"]["auto_delivered"] = True
+    with pytest.raises(ValueError, match="Inconsistent automatic delivery"):
+        delivery_costs(rows)

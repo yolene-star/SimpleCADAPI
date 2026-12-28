@@ -14,6 +14,7 @@ EVIDENCE = Path(__file__).resolve().parents[1] / "docs/evidence"
 UCP = EVIDENCE / "infra/retest"
 UCP_PREFLIGHT = EVIDENCE / "infra/preflight"
 UCP_RECOVERY = EVIDENCE / "infra/recovery"
+UCP_DELIVERY = EVIDENCE / "infra/auto-delivery"
 PLATES = EVIDENCE / "image-pair/live"
 PLATE_RETEST = EVIDENCE / "image-pair/retest"
 
@@ -68,6 +69,7 @@ def run_category(result):
         "connector_ref",
         "sketch_point_ref",
         "revision_invalid",
+        "not_notebook",
         "duplicate_definition",
         "discarded_return",
         "PROBE_BUDGET_EXHAUSTED",
@@ -80,6 +82,7 @@ def run_category(result):
         ("must be a ConnectorRef", "connector_type"),
         ("_rsketch(): incompatible function arguments", "sketch_arguments"),
         ("Operation: sketch_solve", "sketch_solve"),
+        ("The cut tool solid does not intersect", "nonintersecting_cut"),
         ("unreachable from any grounded component", "ungrounded"),
         ("Operation: solve_assembly_constraints", "assembly_solve"),
         ("Expected up to 8 joint poses", "pose_arguments"),
@@ -117,11 +120,10 @@ def match_attempts(events, requests, model):
             raise ValueError("Provider model changed")
         req["attempt"] = event["attempt"]
         if failed:
-            req["failure"] = (
-                "timeout"
-                if event["error"] == "CONNECTION_TIMEOUT"
-                else "provider_error"
-            )
+            req["failure"] = {
+                "CONNECTION_TIMEOUT": "timeout",
+                "INCOMPLETE_RESPONSE": "incomplete_response",
+            }.get(event["error"], "provider_error")
         if (
             failed
             and req["failure"] == "timeout"
@@ -203,9 +205,11 @@ def snapshot(raw, name, target, settings):
     events = read(result / "trace.json")["events"]
     plate = name.startswith("plate-")
     arm = 0 if plate else int(name[-1])
+    delivery = settings.get("comparison") == "auto_delivery"
     if (
         meta["trial"] != name
-        or meta["hints"] != str(arm)
+        or meta["hints"] != ("1" if delivery else str(arm))
+        or (delivery and (plate or meta.get("auto_delivery") != str(arm)))
         or any(meta[k] != v for k, v in settings.items())
     ):
         raise ValueError("Trial configuration changed")
@@ -232,6 +236,14 @@ def snapshot(raw, name, target, settings):
         )
         if not plate:
             runs[-1].update(request=request, category=run_category(resp))
+            if delivery and runs[-1]["ok"] and not runs[-1]["component"]:
+                report = resp["report"]
+                checks = report.get("checks", [])
+                runs[-1]["host_pass"] = (
+                    report.get("coverage", {}).get("status") == "full"
+                    and bool(checks)
+                    and all(c.get("ok") is True for c in checks)
+                )
             # Retain the working source digest for comparing whole and part checks.
             rev = resp.get("working_revision") or resp.get("revision")
             if isinstance(rev, str) and re.fullmatch("[0-9a-f]{64}", rev):
@@ -239,6 +251,10 @@ def snapshot(raw, name, target, settings):
             if runs[-1]["category"] == "geometry":
                 runs[-1]["measurements"] = failed_measurements(resp)
             elif runs[-1]["category"] == "sketch_solve":
+                if delivery:
+                    sketch = resp.get("sketch") or {}
+                    runs[-1]["feedback"] = bool(sketch and resp.get("diagnostic"))
+                    runs[-1]["stalled"] = sketch.get("stalled") is True
                 detail = resp.get("error", "")
                 if "status 'conflicting'" in detail:
                     runs[-1]["conflicting"] = True
@@ -365,6 +381,26 @@ def snapshot(raw, name, target, settings):
                 "finished_at_limit": ev.get("finished_at_limit") is True,
             },
         )
+    if delivery:
+        actual = ev.get("auto_delivered") is True
+        recorded = [
+            e["report"].get("step_sha256")
+            for e in events
+            if e["event"] == "model_acceptance"
+            and e["report"].get("auto_delivered") is True
+        ]
+        if recorded != ([sha] if actual else []):
+            raise ValueError("Delivery result and trace disagree")
+        row["auto_delivery"] = meta["auto_delivery"]
+        row["host"]["auto_delivered"] = actual
+        row["host"]["rechecked_components"] = len(ev.get("rechecked_components", []))
+        row["host"]["saved_draft_files"] = sum(
+            e["files"]
+            for e in events
+            if e["event"] == "draft"
+            and e.get("action") == "saved"
+            and type(e.get("files")) is int
+        )
     validate_receipt(row)
     return row
 
@@ -372,6 +408,25 @@ def snapshot(raw, name, target, settings):
 def validate_receipt(row):
     """Recompute retries, elapsed categories and the first full build from events."""
     validate_trial(row)
+    if row.get("comparison") == "auto_delivery":
+        host = row["host"]
+        if (
+            row.get("auto_delivery") != str(row["arm"])
+            or row.get("hints_fixed") != "1"
+            or row.get("timeout_s") != 240
+            or type(host.get("auto_delivered")) is not bool
+        ):
+            raise ValueError("Invalid delivery comparison controls")
+        if host["auto_delivered"] and (
+            not row["arm"]
+            or not row["delivered"]
+            or host["finished_at_limit"]
+            or not host["full_coverage"]
+            or not host["checks"]
+            or host["passed"] != host["checks"]
+            or not host["interference"]
+        ):
+            raise ValueError("Inconsistent automatic delivery")
     attempts = row["requests"]
     runs = row["runs"]
     if any(not r["reserved"] or r["attempt"] < 1 for r in attempts):
@@ -453,6 +508,63 @@ def profile(row):
         "whole_s": round(sum(r["duration_s"] for r in runs if not r["component"]), 3),
         "lookups": row["lookups"],
     }
+
+
+def host_closeout(row):
+    """Measure post-check activity even if a later edit replaced the first STEP."""
+    first = next((r for r in row["runs"] if r.get("host_pass")), None)
+    if first is None:
+        return None
+    if not first["ok"] or first["component"] or not first["sha256"]:
+        raise ValueError("Missing successful whole build")
+    later = row["requests"][first["request"] :]
+    return {
+        "request": first["request"],
+        "seconds": first["seconds"],
+        "matches_delivery": row["delivered"] and first["sha256"] == row["step_sha256"],
+        "later_requests": len(later),
+        "later_tokens": sum(r["usage"]["total_tokens"] for r in later)
+        if all(r.get("usage") for r in later)
+        else None,
+        "later_source_writes": sum(r.get("sources", 0) for r in later),
+    }
+
+
+def delivery_costs(rows):
+    """Separate work through the first qualifying build from subsequent requests."""
+    if not rows or any(r.get("comparison") != "auto_delivery" for r in rows):
+        raise ValueError("Expected automatic delivery trials")
+    paired = summarize(rows, cases=("ucp",))["pairs"]
+    matched = {p["pair"] for p in paired if all(p["passed"])}
+    complete = {p["pair"] for p in paired if p["change_tokens"] is not None}
+    costs = {}
+    for arm in (0, 1):
+        trials = [r for r in rows if r["arm"] == arm]
+        values = {r["pair"]: profile(r) for r in trials}
+        costs[arm] = {
+            "auto_delivered": sum(r["host"]["auto_delivered"] for r in trials),
+            "after_host_pass": {r["trial"]: host_closeout(r) for r in trials},
+            "matched_pairs": len(matched),
+            "token_pairs": len(complete),
+            "requests_after_valid": sum(values[i]["later_requests"] for i in matched)
+            if matched
+            else None,
+            "elapsed_after_valid_s": round(
+                sum(
+                    r["elapsed_s"] - r["first_valid_s"]
+                    for r in trials
+                    if r["pair"] in matched
+                ),
+                3,
+            )
+            if matched
+            else None,
+            **{
+                key: sum(values[i][key] for i in complete) if complete else None
+                for key in ("tokens_to_first_valid", "tokens_after_valid")
+            },
+        }
+    return costs
 
 
 def review_checkpoints(rows, folder):
@@ -718,6 +830,11 @@ def main():
     parser.add_argument("--batch", choices=["ucp", "plate"], required=True)
     archive = parser.add_mutually_exclusive_group()
     archive.add_argument(
+        "--auto-delivery",
+        action="store_true",
+        help="Review the paired automatic delivery experiment with hints held fixed",
+    )
+    archive.add_argument(
         "--recovery",
         action="store_true",
         help="Review the UCP batch after stream and final-turn recovery changes",
@@ -738,13 +855,17 @@ def main():
     ucp = args.batch == "ucp"
     if ucp and args.rebuild:
         parser.error("--rebuild requires --batch plate")
-    if (args.preflight or args.recovery) and (not ucp or args.dest or args.export_from):
-        parser.error("--preflight and --recovery only select packaged UCP experiments")
+    if (args.preflight or args.recovery or args.auto_delivery) and (
+        not ucp or args.dest or args.export_from
+    ):
+        parser.error("Archive flags only select packaged UCP experiments")
     folder = args.dest or (UCP if ucp else PLATES)
     if args.preflight:
         folder = UCP_PREFLIGHT
     elif args.recovery:
         folder = UCP_RECOVERY
+    elif args.auto_delivery:
+        folder = UCP_DELIVERY
     if args.export_from:
         if not args.dest:
             parser.error(
@@ -761,6 +882,10 @@ def main():
             if any("request" not in run for row in rows for run in row["runs"]):
                 raise ValueError("Incomplete per-run diagnostics")
             print(json.dumps([profile(row) for row in rows], indent=2))
+        if args.auto_delivery or any(
+            r.get("comparison") == "auto_delivery" for r in rows
+        ):
+            print(json.dumps(delivery_costs(rows), indent=2))
         verify_geometry(rows, folder)
         review_checkpoints(rows, folder)
     else:

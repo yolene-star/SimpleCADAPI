@@ -49,6 +49,13 @@ def controls():
     }
 
 
+def trial_settings(compare_delivery):
+    settings = controls()
+    if compare_delivery:
+        settings.update(comparison="auto_delivery", hints_fixed="1", timeout_s=240)
+    return settings
+
+
 def attach(client, raw):
     """Route an attachment through DirectChat. Block image data at the HTTP boundary."""
     encoded = base64.b64encode(raw).decode("ascii")
@@ -64,13 +71,21 @@ def run_one(folder, name, settings, *, key=None):
     from simplecadapi.editor.direct_chat import DirectChat, connect_direct
     from tools.bench_linkage_chat import run_turn
 
-    if settings != controls():
+    compare_delivery = settings.get("comparison") == "auto_delivery"
+    if settings != trial_settings(compare_delivery):
         raise ValueError("Changed runtime or image")
     trial = folder / name
     trial.mkdir(exist_ok=False)
     plate = name.startswith("plate-")
     os.environ["SCA_AGENT_EXECUTION"] = "docker"
-    os.environ["SCA_AGENT_ASSEMBLY_HINTS"] = "0" if plate else name[-1]
+    if compare_delivery:
+        if plate:
+            raise ValueError("Delivery comparison requires an assembly")
+        os.environ["SCA_AGENT_ASSEMBLY_HINTS"] = settings["hints_fixed"]
+        os.environ["SCA_AGENT_AUTO_DELIVERY"] = name[-1]
+        os.environ["SCA_AGENT_TIMEOUT_SECONDS"] = str(settings["timeout_s"])
+    else:
+        os.environ["SCA_AGENT_ASSEMBLY_HINTS"] = "0" if plate else name[-1]
     workspace = trial / "workspace"
     client = (
         connect_direct(workspace, BASE, MODEL)
@@ -80,6 +95,8 @@ def run_one(folder, name, settings, *, key=None):
     thread = client.execute("create", {"title": "plate" if plate else "ucp"})["id"]
     prompt = PLATE_PROMPT if plate else PROMPTS["ucp"][0]
     meta = dict(settings, trial=name, hints=os.environ["SCA_AGENT_ASSEMBLY_HINTS"])
+    if compare_delivery:
+        meta["auto_delivery"] = os.environ["SCA_AGENT_AUTO_DELIVERY"]
     encoded = None
     if plate:
         raw = (ROOT / "docs/evidence/image-pair" / (name[-1] + ".png")).read_bytes()
@@ -171,12 +188,19 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--paid", action="store_true")
     parser.add_argument(
+        "--compare-delivery",
+        action="store_true",
+        help="Vary only automatic delivery, with assembly hints enabled in both arms",
+    )
+    parser.add_argument(
         "--single",
         choices=[n for wave in PAIRS + DRAWINGS for n in wave],
         help=argparse.SUPPRESS,
     )
     parser.add_argument("--key-stdin", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
+    if args.compare_delivery and args.batch != "ucp":
+        parser.error("--compare-delivery requires --batch ucp")
     waves = (
         PAIRS
         if args.batch == "ucp"
@@ -195,12 +219,16 @@ def main():
             args.single in w for w in waves
         ):
             raise ValueError("Not in this batch")
+        if args.compare_delivery != (
+            record["settings"].get("comparison") == "auto_delivery"
+        ):
+            raise ValueError("Different experiment selected")
         key = sys.stdin.readline().strip() if args.key_stdin else None
         if key == "":
             raise ValueError("Missing API key")
         run_one(folder, args.single, record["settings"], key=key)
         return
-    settings = controls()
+    settings = trial_settings(args.compare_delivery)
     folder.mkdir(parents=True, exist_ok=False)
     lock.write_text(
         json.dumps({"settings": settings, "waves": waves}, indent=2), "utf8"
@@ -221,6 +249,7 @@ def main():
                         args.batch,
                         "--output",
                         str(folder),
+                        *(["--compare-delivery"] if args.compare_delivery else []),
                         "--single",
                         name,
                         *(["--key-stdin"] if key else []),

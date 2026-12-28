@@ -21,6 +21,7 @@ $env:PYTHONPATH = (Resolve-Path src).Path
 .venv/Scripts/python.exe -m tools.review_cad_pairs --batch ucp
 .venv/Scripts/python.exe -m tools.review_cad_pairs --batch ucp --preflight
 .venv/Scripts/python.exe -m tools.review_cad_pairs --batch ucp --recovery
+.venv/Scripts/python.exe -m tools.review_cad_pairs --batch ucp --auto-delivery
 .venv/Scripts/python.exe -m tools.review_cad_pairs --batch plate --rebuild
 ~~~
 
@@ -83,7 +84,9 @@ Windows 11、Python 3.12.13、SimpleCADAPI 2.3.0.post1、marimo 0.25.2。模型�
 
 **修复后再做[三对 DeepSeek 付费实验](../evidence/infra/recovery/README.md)。** 127 次请求合计 8,405,858 Token，用量记录完整。开启组 3/3、关闭组 1/3 正式交付，另有一份关闭组快照几何合格但未交付。唯一双方合格的一对总 Token 减少 41.97%，首次合格快 2.30%，交付快 4.39%。本批没有触发连接超时，无法据此估算调整超时的收益。
 
-**[后续离线验证](../evidence/infra/recovery/closeout.md)** 可复现同版本子装配复查后保留整机、识别草图冲突与剩余自由度，以及在静态双座轴整机完全验收后本地生成摘要。四个原成功样本在首次合格后共用 9 次请求、791,267 Token。离线回放跳过这些请求，几何保持一致。实际付费降幅尚待验证。
+**[后续离线验证](../evidence/infra/recovery/closeout.md)** 可复现同版本子装配复查后保留整机、识别草图冲突与剩余自由度，以及在静态双座轴整机完全验收后本地生成摘要。四个原成功样本在首次合格后共用 9 次请求、791,267 Token。离线回放跳过这些请求，几何保持一致。这部分是历史样本的离线估计。
+
+**[自动收尾付费对照](../evidence/infra/auto-delivery/README.md)。** 固定装配提示，开关两组均交付 2/3，四份 STEP 均通过独立验收。第三对均遇到响应不完整，99 次请求中有 2 次缺少用量，已知至少 5,469,817 Token。两对成功任务中，交付版合格后，关闭组追加 4 次请求、389,533 Token，开启组两次均本地收尾，无追加请求。两对全程合计 Token 减少 26.08%，交付时间缩短 16.92%。第二对开启组更慢且用量更高，尚不能说明稳定提速。
 
 **同文换图。** [最新付费复测](../evidence/image-pair/retest/README.md)在两份独立空项目中输入相同的 100×60×5 mm 板材要求。本地从自制 PNG 提取孔数、孔位和直径，原图留在本机。deepseek-flash 收到测量值、参数化示例及工具反馈。两孔板首次整件运行通过，四孔板由模型自行修正底面中心后通过。共 29 次请求、897,478 Token，交付 2/2。两份 STEP 与按图片独立构造的目标双向差体积均为 0 mm³。[首批付费失败](../evidence/image-pair/live/README.md)和[固定调用演示](../evidence/image-pair/README.md)分开记录。
 
@@ -118,6 +121,7 @@ $env:PYTHONPATH = "src;test;."
 .venv/Scripts/python.exe -m tools.review_cad_pairs --batch ucp
 .venv/Scripts/python.exe -m tools.review_cad_pairs --batch ucp --preflight
 .venv/Scripts/python.exe -m tools.review_cad_pairs --batch ucp --recovery
+.venv/Scripts/python.exe -m tools.review_cad_pairs --batch ucp --auto-delivery
 .venv/Scripts/python.exe -m tools.review_cad_pairs --batch plate --rebuild
 .venv/Scripts/python.exe -m pytest -q test/test_course_package.py test/test_course_cases.py test/test_linkage_chat.py test/test_compare_infra.py test/test_image_requirements.py test/test_cad_pairs.py
 .\tools\sca-local.ps1 edit examples\flange_plate --no-browser
