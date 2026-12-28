@@ -64,6 +64,20 @@ def main():
                 difference = compare_all(step, path, case["count"])
             print(name, version, case["count"], difference, "mm³ max", flush=True)
 
+    base = ROOT / "docs/evidence/linkage/live"
+    data = json.loads((base / "report.json").read_bytes())
+    for version, row in zip(("before", "after"), data["turns"], strict=True):
+        folder = base / version
+        entry = folder / row["delivery"]["entry"]
+        proc, raw = model_worker.execute(folder, entry, {})
+        if proc.returncode or not raw:
+            raise ValueError(f"Live linkage {version} failed to rebuild in isolated worker")
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "generated.step"
+            path.write_bytes(raw)
+            difference = compare_all(folder / "model.step", path, 8)
+        print("live linkage", version, 8, difference, "mm³ max", flush=True)
+
 
 if __name__ == "__main__":
     main()
