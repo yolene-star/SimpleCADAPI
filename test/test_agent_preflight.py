@@ -301,3 +301,49 @@ def test_point_ids_against_installed_sdk():
         scad.add_circle_rsketch(sketch, "rim", (0, 0), 1)
     sketch = scad.add_point_rsketch(sketch, "p0", 0, 0)
     assert scad.add_circle_rsketch(sketch, "rim", "p0", 1) is not None
+
+
+@pytest.mark.parametrize("single", [True, False])
+def test_single_joint_sample_reaches_worker_with_interference(
+    tmp_path, monkeypatch, single
+):
+    monkeypatch.setenv("SCA_AGENT_EXECUTION", "docker")
+    worker = Mock(side_effect=TimeoutError("observed input"))
+    monkeypatch.setattr(model_worker, "execute", worker)
+    tools = LocalTools(tmp_path)
+    src = notebook_text(cell("value=1"), table='id="unit"')
+    tools.execute("write_file", {"path": "unit.py", "content": src})
+    sample = {"shaft_rotation": 90.0, "slide": -3}
+    args = {"path": "unit.py", "poses": sample if single else [sample]}
+    result = tools.execute("run_model", args)
+    assert result["code"] == "WORKER_TIMEOUT" and not result["ok"]
+    assert worker.call_args.args[2]["poses"] == [sample]
+    assert worker.call_args.args[2]["interference"] is True
+    assert isinstance(args["poses"], dict if single else list)
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        None,
+        {},
+        [{}] * 9,
+        ["invalid"],
+        {" ": 2},
+        {"theta": True},
+        {"theta": "90"},
+        [{"theta": float("inf")}],
+        {"angle": float("nan")},
+        {"theta": 10**700},
+    ],
+)
+def test_malformed_pose_stops_before_cad(bad, tmp_path, monkeypatch):
+    monkeypatch.setenv("SCA_AGENT_EXECUTION", "docker")
+    worker = Mock()
+    monkeypatch.setattr(model_worker, "execute", worker)
+    tools = LocalTools(tmp_path)
+    src = notebook_text(cell("value=1"), table='id="unit"')
+    tools.execute("write_file", {"path": "unit.py", "content": src})
+    with pytest.raises((ValueError, TypeError)):
+        tools.execute("run_model", {"path": "unit.py", "poses": bad})
+    worker.assert_not_called()

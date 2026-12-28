@@ -96,6 +96,14 @@ def check_deliveries(files, folder, cases):
         name = row["trial"]
         prefix = f"{folder}/{name}"
         step = prefix + ".step"
+        checkpoint = prefix + ".checkpoint.step"
+        if (checkpoint in files or row.get("checkpoint_sha256")) and (
+            row["delivered"]
+            or checkpoint not in files
+            or hashlib.sha256(files[checkpoint]).hexdigest()
+            != row.get("checkpoint_sha256")
+        ):
+            raise ValueError("Invalid checkpoint")
         if not row["delivered"]:
             if step in files or row["verified"]:
                 raise ValueError(f"Unexpected STEP for {name}")
@@ -143,6 +151,8 @@ def check_files(files):
         "tools/bench_cad_pairs.py",
         "tools/review_cad_pairs.py",
         "docs/evidence/infra/retest/trials.json",
+        "docs/evidence/infra/preflight/trials.json",
+        "docs/evidence/infra/preflight/README.md",
         "docs/evidence/image-pair/live/trials.json",
         "docs/evidence/image-pair/retest/trials.json",
         "docs/evidence/image-pair/retest/README.md",
@@ -175,6 +185,7 @@ def check_files(files):
                     raise ValueError(f"Invalid plate file {path}")
     check_deliveries(files, "docs/evidence/infra", ("hsr", "ucp"))
     check_deliveries(files, "docs/evidence/infra/retest", ("ucp",))
+    check_deliveries(files, "docs/evidence/infra/preflight", ("ucp",))
     check_deliveries(files, "docs/evidence/image-pair/live", ())
     check_deliveries(files, "docs/evidence/image-pair/retest", ())
     cases = json.loads(files["docs/evidence/cases.json"])

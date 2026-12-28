@@ -75,6 +75,8 @@ def test_repeat_trial_uses_comparable_pairs_only():
         rows[2][key] -= value
     result = summarize(rows, cases=("ucp",))
     assert result["matched_pairs"] == 1 and result["token_pairs"] == 0
+    assert result[rows[2]["arm"]]["complete_total_tokens"] is None
+    assert result[1 - rows[2]["arm"]]["complete_total_tokens"] > 0
     assert all("matched_total_tokens" not in result[a] for a in (0, 1))
     assert result["savings_percent"]["total_tokens"] is None
     assert result["savings_percent"]["elapsed_s"] > 0
@@ -99,3 +101,27 @@ def test_reject_component_or_failed_step_as_first_verified_time():
         rows[1]["runs"][-1][flag] = value
         with pytest.raises(ValueError, match="STEP time"):
             summarize(rows, cases=("ucp",))
+
+
+def test_omitting_whole_pairs_reveals_an_outlier_without_imputing_usage():
+    import json
+
+    from tools.compare_infra import summarize
+
+    rows = json.loads(Path("docs/evidence/infra/retest/trials.json").read_bytes())
+    report = summarize(rows, cases=("ucp",))
+    by_pair = report["leave_one_out_percent"]
+    assert report["savings_percent"]["total_tokens"] > 0
+    assert by_pair["total_tokens"]["ucp-1"] == round(
+        100 * (1 - (1196397 + 1559098) / (1054579 + 1400220)), 2
+    )
+    assert by_pair["elapsed_s"]["ucp-1"] < 0
+    assert by_pair["total_tokens"]["ucp-3"] > 0
+    row = rows[-1]
+    req = row["requests"][0]
+    for k, v in req.pop("usage").items():
+        row[k] -= v
+    row["missing_usage"] += 1
+    smaller = summarize(rows, cases=("ucp",))["leave_one_out_percent"]
+    assert smaller["total_tokens"] == {}
+    assert smaller["first_valid_s"] == by_pair["first_valid_s"]

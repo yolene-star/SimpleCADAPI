@@ -11,6 +11,7 @@ from tools.compare_infra import summarize, validate_trial, verify_geometry
 
 EVIDENCE = Path(__file__).resolve().parents[1] / "docs/evidence"
 UCP = EVIDENCE / "infra/retest"
+UCP_PREFLIGHT = EVIDENCE / "infra/preflight"
 PLATES = EVIDENCE / "image-pair/live"
 PLATE_RETEST = EVIDENCE / "image-pair/retest"
 
@@ -54,6 +55,68 @@ def plate_actions(events):
     return actions
 
 
+def run_category(result):
+    """Record a bounded category, never unfiltered model output or local paths."""
+    if result.get("ok"):
+        return "passed"
+    code = result.get("code")
+    if code in {
+        "connector_ref",
+        "sketch_point_ref",
+        "revision_invalid",
+        "duplicate_definition",
+        "discarded_return",
+        "PROBE_BUDGET_EXHAUSTED",
+    }:
+        return code
+    detail = str(result.get("error", ""))
+    for fragment, label in (
+        ("No module named 'OCP'", "missing_ocp"),
+        ("must be a ConnectorRef", "connector_type"),
+        ("_rsketch(): incompatible function arguments", "sketch_arguments"),
+        ("Expected up to 8 joint poses", "pose_arguments"),
+        ("Notebook verifier: FAIL", "notebook_check"),
+        ("NameError", "name_error"),
+        ("override them together", "override_group"),
+        ("no connector_id", "connector_id"),
+        ("AssertionError", "assertion"),
+        ("ProductNotFoundError", "product_selection"),
+        ("TypeError", "type_error"),
+    ):
+        if fragment in detail:
+            return label
+    return "other"
+
+
+def match_attempts(events, requests, model):
+    """Check the configured model even when a timeout yields no response metadata."""
+    if (
+        not events
+        or events[0].get("event") != "start"
+        or events[0].get("model") != model
+    ):
+        raise ValueError("Unexpected requested model")
+    provider = [e for e in events if e["event"] == "provider"]
+    for req, event in zip(requests, provider, strict=True):
+        failed = bool(event.get("error"))
+        if (
+            event.get("usage") != req.get("usage")
+            or failed != bool(req.get("error"))
+            or failed == bool(req.get("response"))
+        ):
+            raise ValueError("Provider trace and reserved HTTP attempts disagree")
+        if event.get("model") != model and not (failed and "model" not in event):
+            raise ValueError("Provider model changed")
+        req["attempt"] = event["attempt"]
+        if failed:
+            req["failure"] = (
+                "timeout"
+                if event["error"] == "CONNECTION_TIMEOUT"
+                else "provider_error"
+            )
+    return provider
+
+
 def snapshot(raw, name, target, settings):
     from tools.bench_suite import verify_snapshot
 
@@ -71,15 +134,12 @@ def snapshot(raw, name, target, settings):
     ):
         raise ValueError("Trial configuration changed")
     requests = [read(p) for p in sorted((result / "requests").glob("attempt-*.json"))]
-    provider = [e for e in events if e["event"] == "provider"]
-    if len(provider) != len(requests) or any(
-        e.get("usage") != req.get("usage") for e, req in zip(provider, requests)
-    ):
-        raise ValueError("Provider trace and reserved HTTP attempts disagree")
-    for req, event in zip(requests, provider, strict=True):
-        req["attempt"] = event["attempt"]
+    provider = match_attempts(events, requests, settings["model"])
     runs = []
+    request = 0
     for event in events:
+        if event["event"] == "provider":
+            request += 1
         if event.get("name") != "run_model" or event["event"] != "tool":
             continue
         resp = event["result"]
@@ -92,6 +152,8 @@ def snapshot(raw, name, target, settings):
                 "sha256": resp.get("report", {}).get("step_sha256"),
             }
         )
+        if not plate:
+            runs[-1].update(request=request, category=run_category(resp))
     ev = r.get("evidence", {})
     sha = ev.get("step_sha256")
     status = ev.get("status")
@@ -161,8 +223,6 @@ def snapshot(raw, name, target, settings):
         requests=requests,
         runs=runs,
     )
-    if any(event.get("model") != settings["model"] for event in provider):
-        raise ValueError("Provider model changed")
     if plate:
         (detection,) = [e["report"] for e in events if e["event"] == "image_plate"]
         if detection["sha256"] != meta["png_sha256"]:
@@ -191,7 +251,25 @@ def snapshot(raw, name, target, settings):
                 files[rel.as_posix()] = digest(output)
             row.update(entry=ev["entry"], files=files)
     else:
-        row.update(case="ucp", pair=int(name.split("-")[1]))
+        checkpoint = ev.get("checkpoint")
+        if checkpoint and not r["delivered"]:
+            workspace = trial / "workspace"
+            if not verify_snapshot(workspace, checkpoint):
+                raise ValueError("Checkpoint changed")
+            candidate = workspace / checkpoint["directory"] / checkpoint["step"]
+            shutil.copyfile(candidate, target / (name + ".checkpoint.step"))
+            row["checkpoint_sha256"] = checkpoint["step_sha256"]
+        checks = ev.get("checks", [])
+        row.update(
+            case="ucp",
+            pair=int(name.split("-")[1]),
+            host={
+                "checks": len(checks),
+                "passed": sum(c.get("ok") is True for c in checks),
+                "interference": sum(c.get("feature") == "interference" for c in checks),
+                "full_coverage": ev.get("coverage", {}).get("status") == "full",
+            },
+        )
     validate_receipt(row)
     return row
 
@@ -214,8 +292,87 @@ def validate_receipt(row):
         raise ValueError("Inconsistent timings, retries or failed runs")
 
 
+def profile(row):
+    """Attribute observed cost only. A rejected or replaced STEP has no qualifying cost."""
+    validate_receipt(row)
+    runs = row["runs"]
+    previous = 1
+    first = None
+    for run in runs:
+        current = run["request"]
+        if not previous <= current <= row["attempts"] or run["ok"] != (
+            run["category"] == "passed"
+        ):
+            raise ValueError("Invalid CAD request or status")
+        previous = current
+        if (
+            first is None
+            and row["verified"]
+            and run["ok"]
+            and not run["component"]
+            and run["sha256"] == row["step_sha256"]
+            and run["seconds"] == row["first_valid_s"]
+        ):
+            first = current
+    costs = row["requests"][:first] if first else []
+    tokens = (
+        sum(req["usage"]["total_tokens"] for req in costs)
+        if costs and all(req.get("usage") for req in costs)
+        else None
+    )
+    return {
+        "trial": row["trial"],
+        "first_valid_request": first,
+        "tokens_to_first_valid": tokens,
+        "later_requests": row["attempts"] - first if first else None,
+        "model_s": row["model_s"],
+        "cad_s": row["cad_s"],
+        "failed_cad_s": round(sum(r["duration_s"] for r in runs if not r["ok"]), 3),
+        "component_s": round(sum(r["duration_s"] for r in runs if r["component"]), 3),
+        "whole_s": round(sum(r["duration_s"] for r in runs if not r["component"]), 3),
+        "lookups": row["lookups"],
+    }
+
+
+def review_checkpoints(rows, folder):
+    """Check unpromoted geometry without changing the official success count."""
+    from industrial_oracle import check_step
+
+    if not __debug__:
+        raise ValueError("The geometry oracle needs assertions")
+    for row in rows:
+        path = folder / (row["trial"] + ".checkpoint.step")
+        sha = row.get("checkpoint_sha256")
+        if not sha:
+            if path.exists():
+                raise ValueError("Unexpected checkpoint")
+            continue
+        if (
+            row["delivered"]
+            or row["verified"]
+            or digest(path) != sha
+            or not any(
+                run["ok"] and not run["component"] and run["sha256"] == sha
+                for run in row["runs"]
+            )
+        ):
+            raise ValueError("Unmatched checkpoint")
+        try:
+            check_step(path, row["case"], 1)
+        except AssertionError as exc:
+            print(row["trial"], "checkpoint only, geometry rejected", exc)
+        else:
+            print(row["trial"], "checkpoint geometry passed, excluded from deliveries")
+
+
 def export(raw, target, waves):
-    settings = read(raw / "controls.json")["settings"]
+    controls = read(raw / "controls.json")
+    if controls["waves"] not in (
+        [list(w) for w in waves],
+        [list(w) for w in PAIRS + DRAWINGS],
+    ):
+        raise ValueError("Unexpected trial allocation")
+    settings = controls["settings"]
     target.mkdir(parents=True, exist_ok=False)
     rows = [snapshot(raw, name, target, settings) for wave in waves for name in wave]
     (target / "trials.json").write_text(
@@ -438,6 +595,11 @@ def plate_comparison(before, after):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--batch", choices=["ucp", "plate"], required=True)
+    parser.add_argument(
+        "--preflight",
+        action="store_true",
+        help="Review the archived UCP batch with literal-argument checks",
+    )
     parser.add_argument("--export-from", type=Path)
     parser.add_argument("--dest", type=Path)
     parser.add_argument(
@@ -449,7 +611,9 @@ def main():
     ucp = args.batch == "ucp"
     if ucp and args.rebuild:
         parser.error("--rebuild requires --batch plate")
-    folder = args.dest or (UCP if ucp else PLATES)
+    if args.preflight and (not ucp or args.dest or args.export_from):
+        parser.error("--preflight only selects the packaged UCP experiment")
+    folder = UCP_PREFLIGHT if args.preflight else args.dest or (UCP if ucp else PLATES)
     if args.export_from:
         if not args.dest:
             parser.error(
@@ -462,7 +626,12 @@ def main():
         for row in rows:
             validate_receipt(row)
         print(json.dumps(summarize(rows, cases=("ucp",)), indent=2))
+        if any("request" in run for row in rows for run in row["runs"]):
+            if any("request" not in run for row in rows for run in row["runs"]):
+                raise ValueError("Incomplete per-run diagnostics")
+            print(json.dumps([profile(row) for row in rows], indent=2))
         verify_geometry(rows, folder)
+        review_checkpoints(rows, folder)
     else:
         check_plates(rows, folder, rebuild=args.rebuild)
         if not args.export_from and folder == PLATES:

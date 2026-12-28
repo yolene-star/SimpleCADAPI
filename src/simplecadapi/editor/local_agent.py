@@ -35,6 +35,26 @@ POSITION_EDIT = re.compile(
 UNVERIFIED_POSITION = "缺少可比的初始位置、明确的零件对应关系或目标位移实测记录，未核对位移。"
 
 
+def _joint_poses(value):
+    """Normalize a single joint map before hashing, then use the usual worker checks."""
+    if isinstance(value, dict) and value:
+        value = [value]
+    if not isinstance(value, list) or len(value) > 8:
+        raise ValueError('Expected up to 8 joint poses, e.g. [{"shaft_rotation": 90}]')
+    for sample in value:
+        if not isinstance(sample, dict):
+            raise TypeError("Each pose must map joint IDs to numeric positions.")
+        for joint, position in sample.items():
+            if not isinstance(joint, str) or not joint.strip():
+                raise ValueError("Expected a nonempty joint ID.")
+            if (
+                type(position) not in (int, float)
+                or not -sys.float_info.max <= position <= sys.float_info.max
+            ):
+                raise ValueError("Expected a finite numeric joint position.")
+    return value
+
+
 def _position_verified(tools, report):
     """A collision check alone cannot certify a requested displacement."""
     change = tools.targets.get("placement_change")
@@ -199,9 +219,7 @@ class LocalTools:
             if not isinstance(component, bool):
                 raise TypeError("component_only must be a boolean")
             targets = {} if component else self.targets.copy()
-            poses = arguments.get("poses", [])
-            if not isinstance(poses, list) or len(poses) > 8:
-                raise ValueError("Expected up to 8 joint poses")
+            poses = _joint_poses(arguments.get("poses", []))
             if poses:
                 targets["poses"] = poses
             if arguments.get("interference") is True or poses:

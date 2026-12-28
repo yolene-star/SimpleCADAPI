@@ -248,3 +248,94 @@ def test_plate_drawing_reference_detects_wrong_position_even_at_same_volume():
     spec["centers"][0][0] += 2
     with pytest.raises(ValueError, match="differs from drawing"):
         compare_drawing(PLATE_RETEST / "plate-A.step", spec)
+
+
+def test_profile_counts_until_the_verified_step_and_excludes_missing_usage():
+    from tools.review_cad_pairs import PLATE_RETEST, profile, read
+
+    row = read(PLATE_RETEST / "trials.json")[1]
+    for request, run in zip((12, 14, 16), row["runs"], strict=True):
+        run.update(request=request, category="passed" if run["ok"] else "other")
+    data = profile(row)
+    assert data["first_valid_request"] == 16
+    assert data["later_requests"] == 3
+    assert data["tokens_to_first_valid"] == sum(
+        req["usage"]["total_tokens"] for req in row["requests"][:16]
+    )
+    assert data["failed_cad_s"] == 17.843
+    assert data["whole_s"] == 25.499
+    assert data["component_s"] == 9.078
+    for i in [18, 0]:
+        req = row["requests"][i]
+        for k, v in req.pop("usage").items():
+            row[k] -= v
+        row["missing_usage"] += 1
+        assert profile(row)["tokens_to_first_valid"] == (
+            data["tokens_to_first_valid"] if i == 18 else None
+        )
+    row["runs"][2]["request"] = 10
+    with pytest.raises(ValueError, match="Invalid CAD"):
+        profile(row)
+
+
+def test_failed_profile_cannot_count_a_successful_component_as_delivery():
+    from tools.review_cad_pairs import PLATES, profile, read
+
+    row = read(PLATES / "trials.json")[1]
+    for i, run in enumerate(row["runs"], 1):
+        run.update(request=i, category="passed")
+    data = profile(row)
+    assert data["first_valid_request"] is None and data["tokens_to_first_valid"] is None
+    assert data["whole_s"] == 0 and data["later_requests"] is None
+
+
+def test_response_timeout_has_no_model_but_still_counts_as_attempt():
+    from tools.review_cad_pairs import match_attempts
+
+    start = {"event": "start", "model": bench.MODEL}
+    error = {
+        "event": "provider",
+        "error": "CONNECTION_TIMEOUT",
+        "usage": None,
+        "attempt": 1,
+    }
+    req = {"reserved": True, "error": "ResponseError", "usage": None}
+    match_attempts([start, error], [req], bench.MODEL)
+    assert req["attempt"] == 1 and req["failure"] == "timeout" and req["usage"] is None
+    with pytest.raises(ValueError, match="requested model"):
+        match_attempts([dict(start, model="other"), error], [req], bench.MODEL)
+    with pytest.raises(ValueError, match="model changed"):
+        match_attempts([start, dict(error, model="other")], [req], bench.MODEL)
+    with pytest.raises(ValueError, match="model changed"):
+        match_attempts(
+            [start, {"event": "provider", "attempt": 1}],
+            [{"response": True}],
+            bench.MODEL,
+        )
+    with pytest.raises(ValueError, match="disagree"):
+        match_attempts([start, error], [dict(req, response=True)], bench.MODEL)
+
+
+def test_preflight_archive_keeps_timeout_and_unpromoted_checkpoint():
+    from tools.compare_infra import summarize
+    from tools.review_cad_pairs import UCP_PREFLIGHT, digest, profile, read
+
+    rows = read(UCP_PREFLIGHT / "trials.json")
+    report = summarize(rows, cases=("ucp",))
+    assert report["matched_pairs"] == report["token_pairs"] == 1
+    assert report[0]["verified"] == 1 and report[1]["verified"] == 3
+    assert report[0]["complete_total_tokens"] is None
+    assert report[1]["complete_total_tokens"] == 2274305
+    for r in rows:
+        assert r["guidance_events"] == r["arm"]
+        data = profile(r)
+        if r["trial"] == "ucp-2-0":
+            assert r["requests"][-1]["failure"] == "timeout"
+            assert r["missing_usage"] == 1 and not r["delivered"]
+        if r["trial"] == "ucp-3-0":
+            assert r["checkpoint_sha256"] == digest(
+                UCP_PREFLIGHT / "ucp-3-0.checkpoint.step"
+            )
+            assert not (UCP_PREFLIGHT / "ucp-3-0.step").exists()
+            assert not r["delivered"] and data["first_valid_request"] is None
+            assert r["runs"][-1]["request"] == 31 and r["attempts"] == 32

@@ -137,8 +137,8 @@ def summarize(rows, *, cases=("hsr", "ucp")):
         "matched_pairs": len(successful),
         "token_pairs": len(measured),
     }
-    wins, savings = {}, {}
-    result.update(wins=wins, savings_percent=savings)
+    wins, savings, sensitivity = {}, {}, {}
+    result.update(wins=wins, savings_percent=savings, leave_one_out_percent=sensitivity)
     for arm in (0, 1):
         trials = [row for row in rows if row["arm"] == arm]
         matched = [row for row in trials if (row["case"], row["pair"]) in successful]
@@ -156,6 +156,10 @@ def summarize(rows, *, cases=("hsr", "ucp")):
                 "retries",
             )
         }
+        # Keep the sums of known counters, but never label a partial sum as a bill.
+        totals["complete_total_tokens"] = (
+            None if totals["missing_usage"] else totals["total_tokens"]
+        )
         totals["tools"] = sum(len(r["tools"]) for r in trials)
         for key in ("total_tokens", "elapsed_s", "first_valid_s"):
             values = [
@@ -181,6 +185,24 @@ def summarize(rows, *, cases=("hsr", "ucp")):
         savings[key] = (
             round(100 * (1 - totals[1] / totals[0]), 2) if totals[0] else None
         )
+        # See whether one unusually costly pair drives the sign of the savings.
+        # Only omit whole, eligible pairs. Never impute missing usage or failures.
+        eligible = measured if key == "total_tokens" else successful
+        sensitivity[key] = {}
+        if len(eligible) >= 3:
+            for case, pair in sorted(eligible):
+                retained = eligible - {(case, pair)}
+                a, b = [
+                    sum(
+                        r[key]
+                        for r in rows
+                        if r["arm"] == arm and (r["case"], r["pair"]) in retained
+                    )
+                    for arm in (0, 1)
+                ]
+                sensitivity[key][f"{case}-{pair}"] = (
+                    round(100 * (1 - b / a), 2) if a else None
+                )
     return result
 
 
