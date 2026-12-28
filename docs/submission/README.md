@@ -52,7 +52,7 @@ Windows 11、Python 3.12.13、SimpleCADAPI 2.3.0.post1、marimo 0.25.2。模型�
 ## 5　提交与复核
 
 1. 从课程仓库 work 分支或提交包根目录开始，按[Windows 部署步骤](../design-history.zh-CN.md)安装依赖、构建前端并运行 doctor。首次构建容器需要联网，见[隔离说明](../model-acceptance.zh-CN.md)。
-2. 在仓库根目录执行下方命令。脚本读取当前工具定义和提示词，检查归档 STEP 摘要，在离线容器中重建法兰，比较两份 STEP。复核无需模型 API 密钥。
+2. 在仓库根目录执行下方命令。脚本先按 [历史清单](agent-manifest.json) 校验原实验配置、日志、源码和 STEP，再将 [当前运行配置](agent-current.json) 与实际系统提示、Skill 路由和工具定义逐项比对。初始、选路后两组工具均包含 read_skill，临时暂停查阅时另排除 pause_excludes 中的工具。当前配置随本包 REVISION.txt 标识的代码版本交付，历史记录保留在 agent.json。脚本随后继续运行，检查归档 STEP 摘要，在离线容器中重建法兰，比较两份 STEP。复核无需模型 API 密钥。
 3. 使用支持 WebM 的浏览器打开演示视频。视频是依据真实工具记录与 STEP 渲染制作的 77 秒字幕回放。0–14 秒展示澄清与生成，14–49 秒展示法兰修改，49–70 秒展示四杆纠错与姿态检查，最后 7 秒展示交付。视频没有录制工作台操作或原始会话窗口。
 
 ~~~powershell

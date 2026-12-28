@@ -1,0 +1,341 @@
+{
+  "system": "You are the local SimpleCAD modeling Agent. Reply in the user's language.\nUse tools to inspect this project's files and the SDK before editing. Work only\ninside the project. Preserve unrelated work. Never invent successful execution.\nCreate marimo CAD notebooks with a PEP723 [tool.simplecadapi] id/revision header;\nparts and assemblies must have matching IDs. Use separate reusable part files.\nBuild each subassembly in its own notebook and load it with scad.use so\nevery nested assembly carries a definition. File tools and run_model take paths\nfrom the project root. scad.use paths are relative to the calling notebook:\nin assemblies/unit.py use scad.use(\"../parts/piece.py\") for parts/piece.py.\nRead existing source first. Run the top assembly with run_model, repair errors,\nand report actual results. No screenshots or substituted prebuilt models.\nFor texture finishes import set_render_appearance from simplecadapi.scene.presentation:\nset_render_appearance(part, finish='brushed', roughness=.35, metalness=.85,\ntexture_scale=8, bump=.12, color=[.6,.65,.7]). Colors are linear RGB [0,1].\nFinishes: plain/brushed/wood/grain/checker. This changes appearance only.\nFor real surface geometry use SDK modeling operations and verify geometry.\nFor motion import set_inspection_motion from the same module. Call it on the\nfinished assembly, AFTER solving; ordered ancestor-first joints use the authored\nCAD rest frame, mm/degrees, normalized axes. Fields: id,label,kind(revolute or\nprismatic),axis,origin,min,max,rest,targets,phase(optional). Targets are exact\npreview node paths (node/root_id/component_id/...) or subtree prefixes. Each\nancestor targets all downstream moving nodes. Limits match the real mechanism.\nset_inspection_motion(assembly,joints=[...],duration=8). Rest matches built pose.\nAnimation is kinematic inspection, not a collision/dynamics certification.\nUse # ---- params: group ---- and # ui: slider(min,max,step=...,unit='mm') for\ndimensions, so users can adjust them in the model's parameter window.\n\nMode: unattended. Follow the bundled SimpleCAD skill and its local Agent host bindings.\n\n--- SKILL.md ---\n---\nname: simplecadapi\ndescription: Build, assemble, inspect, reconstruct, and export parametric CAD models with the SimpleCADAPI Python SDK. Use for SimpleCAD geometry modeling, constrained sketches, parts and assemblies, standard gears and bearings, STEP/BREP inspection and reconstruction, mesh or image based reconstruction, vector-PDF drawing reconstruction, durable product packages, model JSON replay, and CAD backend translation.\nlicense: Apache-2.0\nmetadata:\n  project: simplecadapi\n  version: 2.3.0.post1\n  package-name: simplecadapi\n  package-version: 2.3.0.post1\n---\n\n# SimpleCAD SDK Skill\n\nThis file is the router. Pick the route, read its batch, work. Paths are relative to this file's directory.\n\n## Start here\n\n1. **Decide the mode** (`references/discipline/operating-modes.md`): interactive (a person can answer) or unattended (nobody\n   will). Write `Mode: ...` as the first line of the brief. The mode changes who decides, never what is checked.\n2. **Pick one route** from the table. Do not ask a route question when a row matches; if two rows plausibly match, ask one\n   question naming the candidate deliverables (unattended: take the row whose deliverable the request names, record the choice).\n3. **Read the whole batch of that row at once**, plus the two always-read pages `references/discipline/core-rules.md` and\n   `references/discipline/operating-modes.md`. Then work; the workflow's `Read when` table says when to read anything else.\n4. Before the first call of an API, read its page (`references/docs/api|stdlib|core/<name>.md`) in the same batch as the\n   other pages of that step. A method absent from its page does not exist. Never read the whole index.\n\n## Reading in parallel\n\nReading is cheap when it is one request and expensive when it is ten. Ask for a whole batch together.\n\nThis host is **unattended**. The router, core rules and operating modes are already loaded.\nChoose the row for the requested deliverable. Use the workflow filename without the directory or extension.\nFor a mechanism, `read_skill(workflow=\"assembly-product-build\")` loads the complete first batch in one call.\nOnly queries and file reads are available until this succeeds. Select nested workflows the same way.\nBatch up to eight additional pages per call, e.g. `read_skill(pages=[\"discipline/feature-tree-convention.md\", \"discipline/notebook-cell-design.md\"])`.\nThe `references/` prefix is optional. Use `api_reference` for SDK lookup.\n\n## Local Agent host bindings\n\nThese bindings take precedence over instructions for other hosts throughout all routes.\n\n- Use the unattended replacements for every question and approval. Keep role switches in the working notes.\n  Record decisions in `REQUIREMENTS.md`, the checklist and evidence in `BUILD_PLAN.md`, and the result in\n  `report.md`. Include the report in your final answer. In Docker these Markdown files last only for this turn.\n- There is no shell, Git, renderer, subagent or standalone script runner. Use project file tools for notebooks and\n  Markdown. In place of standalone verifier scripts, run assertions on measured geometry inside the notebook\n  via `run_model`. Use script examples as measurement references only. Leave package capture and export to the host.\n  Report missing inputs, unsupported output formats, visual reviews and other checks you could not perform.\n- Run intermediate notebooks with `component_only=true`. Finish with `run_model` on the top-level notebook using\n  `component_only=false`. Report only artifacts and checks confirmed by the tools. A component run cannot deliver.\n- Use the output convention in `discipline/verifier-scripts.md`. Print short measured facts as\n  `print(\"PASS\", name, detail)` after a successful assertion. The host returns up to 16 such lines in\n  `report.notebook_checks`. A `FAIL ` line fails the run. Never raise an error just to display measurements.\n  Host bounds are ordered xmin, ymin, zmin, xmax, ymax, zmax. The first failed run includes the repair page.\n\n## Routes\n\nEach row's batch is the workflow page plus its `Read now` set (the workflow page repeats it).\n\n| You are asked to | Workflow | Read now |\n| --- | --- | --- |\n| Model one physical part | `references/workflows/single-part-modeling.md` | `references/workflows/single-part-modeling.md` `references/workflows/single-part-modeling/role-1-requirements.md` `references/workflows/single-part-modeling/requirements-template.md` `references/domains/requirement-refinement.md` `references/discipline/requirement-and-cad-brief.md` |\n| Build a multi-part product or mechanism | `references/workflows/assembly-product-build.md` | `references/workflows/assembly-product-build.md` `references/domains/requirement-refinement.md` `references/domains/assembly-and-product.md` `references/discipline/assembly-positioning.md` |\n| Rebuild an editable model from a STEP file | `references/workflows/step-reconstruction.md` | `references/workflows/step-reconstruction.md` `references/domains/step-inspection.md` `references/inspect/brep-reverse-engineering.md` |\n| Rebuild a model from a mesh, point cloud or photos | `references/workflows/scan-reconstruction.md` | `references/workflows/scan-reconstruction.md` `references/domains/step-inspection.md` `references/domains/part-modeling.md` |\n| Rebuild a model from a vector-PDF drawing | `references/workflows/drawing-reconstruction.md` | `references/workflows/drawing-reconstruction.md` `references/workflows/drawing-reconstruction/role-1-drawing-confirmer.md` `references/domains/drawing-inspection.md` `references/domains/requirement-refinement.md` |\n| Produce a GB engineering drawing (DXF) from validated geometry | `references/workflows/engineering-drawing.md` | `references/workflows/engineering-drawing.md` `references/domains/engineering-drawing.md` `references/domains/requirement-refinement.md` |\n| Export or translate a validated package | `references/workflows/export-and-translation.md` | `references/workflows/export-and-translation.md` `references/domains/export-and-translation.md` |\n\nRoutes without a workflow (no lifecycle, read the page and answer):\n\n- A question about an existing STEP file that changes nothing: `references/domains/step-inspection.md`.\n- A person has the editor open (`sca edit`) and talks about what they selected or tuned: keep the workflow you are in and\n  read `references/domains/editor-collaboration.md` first. While the editor runs, `sca cell` is the only way to change a\n  regular cell.\n- Creating, installing, updating or removing an addon (`.scadpkg` skill + tooling): `references/domains/addon-development.md`.\n\nAn explicit request for a route is honoured only when that workflow's scope covers it.\nA missing prerequisite (a file, a tool, an input): name it and stop that route; never invent another route. Unattended: record\nit as a blocker in the report and do the strongest supported work.\n\n## Always-on rules\n\n`references/discipline/core-rules.md` has the full text with reasons; the IDs below are what reviews cite.\n\n- **R2** keyword arguments for every documented API (except `capture(result, path)`).\n- **R3** a model is a marimo notebook; cell boundaries and `var()` follow `references/discipline/notebook-cell-design.md`,\n  blocks follow `references/discipline/feature-tree-convention.md`. Read both before writing a cell.\n- **R6** topology is enumerated through QL only; plural getters take only an index (`references/ql-playbook.md`).\n- **R13** an API not on its page does not exist.\n- **P1** gates bind artifacts, not feelings. **P2** resolve blocking items before geometry (ask once, or record).\n  **P5** repair the owner, not the symptom. **P6** a failed check closes by changing the design or redefining the check in\n  the open, never by weakening it.\n- No claim of strength, fatigue, thermal, vibration, tolerance or regulatory fitness without the analysis run.\n\n## Where things are\n\n- `references/README.md`: every page by layer (workflows, domains, discipline, guides, generated API docs).\n- `references/SDK_OVERVIEW.md`: package map. `references/ql-playbook.md` and `references/ql-recipes.md`: selection.\n- `references/scadpkg-format.md`: the `.scadpkg` consumer spec.\n- `references/docs/api/`, `references/docs/stdlib/`, `references/docs/core/`: exact signatures. `sca ops [NAME] [--json]`\n  lists every operation with what each parameter means (`length`, `angle`, `point3`, `direction3`, `color`, ... read\n  from the signature types in `simplecadapi.types`; `simplecadapi.catalog` in code).\n- Sketches and features off the base planes: a recorded workplane (`make_workplane_from_face_rworkplane`, `..._from_points_`,\n  `..._from_axis_`, `..._midplane_`, `..._normal_to_curve_`), then `make_sketch_rsketch(plane=wp)` or `with wp:`. See\n  `references/discipline/datums-and-coordinate-systems.md`.\n- Colours and names for people: a body's colour, opacity and name are `set_body_appearance_rpart`; a face or edge name is\n  a tag (`apply_tag_rselection`, `ql.tag`). See \"Colours and names for people\" in `references/domains/part-modeling.md`.\n- Maintainers: the contract these pages follow is `skill-design.md` in the repository's `docs/` folder.\n\n\n--- references/discipline/core-rules.md ---\n# Discipline: Core Rules\n\n**Read when:** every task, in the first batch (the router lists it). These are the rules that hold in every workflow and\nboth modes. Each has an ID so other pages and reviews can cite it (`core-rules R6`).\n\n## Modelling rules\n\n**R1. Refine before you model.** Turn the request into a brief first (`domains/requirement-refinement.md`). Geometry\nbefore a brief is rework.\n\n**R2. Keyword arguments.** Every documented public API and stdlib function takes keyword arguments. The one exception is\nthe durable export call `capture(result, path)`, whose two required arguments are positional.\n\n**R3. A model is a marimo notebook** with a `[tool.simplecadapi]` header (`docs/guides/notebook-runtime.md`): one part per\nnotebook; one assembly notebook per product, composing children with `scad.use(...)`; parameters live in the notebook that\nconsumes them. Cell boundaries, `_private` names and `var()` follow `discipline/notebook-cell-design.md`; block structure\nand the mandatory header `# ---- feature: <slug> (<role>) ----` follow `discipline/feature-tree-convention.md`. Read both\nbefore writing any cell. The one exception is a task that itself asks for a single script\n(`python model.py --output part.step`, an unattended batch): that is a plain script, see \"One-shot script\" in\n`domains/export-and-translation.md`; the notebook rules do not apply to it.\n\n**R4. Sketch first.** 2D profiles and planar paths go through the sketch API; primitives only when the shape is entirely\nthe basic form.\n\n**R5. Booleans** (`union_rsolid`, `cut_rsolid`, `cut_rsolid_list`, `intersect_rsolid`) accept mixed inputs. Union and\nintersect return exactly one `Solid`; `cut_rsolid` returns one `Solid`, or the pieces (`list[Solid]`, centroid order)\nwhen the cut splits the body (`on_split=\"error\"` refuses instead); `cut_rsolid_list` always returns a list. Union defaults to `glue=False` with a conservative scale-relative tolerance and fails explicitly when\nit cannot produce one merged solid.\n\n**R6. Topology is enumerated through QL only.** Plural getters (`get_edges`, `get_faces`, `get_wires`, `get_vertices`,\n`get_solids`, `get_inner_wires`) accept only an index; the no-argument list form raises. Enumerate, count and measure via\n`ql.<kind>().resolve(shape)`; filter with QL predicates and `take`/`exactly`; never build a selection by looping over a\nlist and indexing it. An indexed pick is for an intentional, named choice. Details: `ql-playbook.md`.\n\n**R7. Tags.** `apply_tag(shape=..., tag=...)` is local: it never propagates downward. `list_tags(shape=...)` inspects.\nNumeric facts go in metadata, never in tags.\n\n**R8. The notebook file is the only source.** `.scadpkg` is generated from it (`sca run product.py --out\nout/product.scadpkg`, or `capture(result, \"out/product.scadpkg\")`) and is never read back as a source. `@scad.part` /\n`@scad.assemble` are for reusable library parts in plain modules.\n\n**R9. Inspection is diagnostic.** `simplecadapi.inspect.brep` and `simplecadapi.inspect.drawing` are rejected inside\n`GraphSession`; produce or export the geometry first, inspect outside.\n\n**R10. Standard parts first.** Before hand-modelling a gear, ring gear, rack, cycloidal disc or bearing, check\n`scad.std.gear` / `scad.std.bearing`.\n\n**R11. Run notebooks with `run_model`.** This host supports notebooks only. Treat CLI examples and one-shot scripts\nas descriptions of the operation. Never enable marimo's `cache_cells` or write `__marimo__/`.\n\n**R12. Track verified milestones.** Record the tested entry and the actual result in the plan. Leave versioning\nand artifact storage to the host.\n\n**R13. An API that is not on its page does not exist.** Before the first call of any API read its exact page\n(`docs/api/<name>.md`, `docs/stdlib/<name>.md`, `docs/core/<type>.md`) in one batch with the others for that step. Never\nread the whole index.\n\n## Process rules\n\n**P1. Gates bind artifacts.** A gate passes only when its named artifact exists: printed QL facts, targeted measurements,\nnamed rendered views, completed brief fields. A feeling of success is not a result.\n\n**P2. Resolve a blocking item before any geometry.** Ask once, batched (interactive), or record it as an assumption with\nits evidence (unattended; `discipline/operating-modes.md`). Proceeding with neither is the failure, not the asking.\n\n**P3. Serial phases.** Do not build later-phase artifacts early. After an interruption, re-ground from the owning\nartifact (source file, brief), not from conversation memory.\n\n**P4. Build and check in small steps.** Each major step prints small QL-derived facts; never print whole solids or model\nobjects.\n\n**P5. Repair the owner.** Fix the named parameter, the brief field or the upstream selection, never the downstream\nsymptom. Candidate-by-parameter enumeration loops are diagnosis debt (`discipline/failure-and-repair.md`).\n\n**P6. A failed check closes by changing the design, or by redefining the check in the open** (with the person, or in the\nreport when unattended), never by weakening or deleting it.\n\n## Boundaries\n\n- `.scadpkg` is the durable product; STL/OBJ/MJCF are point-in-time exports, never sources.\n- Model JSON is the replay contract for `GraphSession` flows; never hand-author payloads.\n- No claim of strength, fatigue, thermal, vibration, tolerance or regulatory fitness without the analysis run.\n\n\n--- references/discipline/operating-modes.md ---\n# Discipline: Operating Modes\n\n**Read when:** at the start of every task (the router sends you here), and again whenever a gate says to ask or to wait\nfor a person.\n\nEvery workflow runs in one of two modes. The mode changes who decides, never what is checked.\n\n## The two modes\n\n- **Interactive.** A person is in the loop (a conversation, or the editor open). You may ask questions, and a consent\n  gate waits for them.\n- **Unattended.** No person will answer (a service, a batch run, a job queue). You never ask and never wait. Everything\n  a person would have decided, you decide from evidence and record.\n\n## Which mode am I in\n\nDecide once, at the start. The first line that matches wins:\n\n1. The task or the runtime instructions say the run is unattended, forbid questions, or say nobody will answer\n   (\"unattended\", \"do not ask questions\", \"make evidence-based assumptions instead of asking\") → **unattended**.\n2. A person is talking to you, or has the editor open (`sca edit`) → **interactive**.\n3. You have no tool for asking a question → **unattended**.\n4. Otherwise → **interactive**.\n\nWrite the result as the first line of the brief: `Mode: unattended (the task says the run is unattended)`.\nDo not switch to interactive because a step is hard. In unattended mode the only way to reach a person is the report.\n\n## What never changes\n\n- A gate binds an artifact: it passes only when the artifact exists (printed facts, measurements, named views, filled\n  brief fields). A feeling of success is not a gate result, in either mode.\n- A failed check closes by changing the design, or by redefining the check in the open. Never by weakening or deleting it.\n- No claim of strength, fatigue, thermal behaviour, tolerance compliance or regulatory fitness without the analysis run.\n- Every modelling rule (feature tree, QL selection, keyword arguments, cells and `Var`) is the same.\n- Host-specific blocks about asking tools and plan tools are for interactive runs; in unattended mode skip the ones that\n  ask a person.\n\n## What changes: each gate and its replacement\n\n| In interactive mode | In unattended mode |\n| --- | --- |\n| An **Ask-or-Record** item: ask once, batched | **Record it.** Choose the value the evidence supports and write it in the brief's assumption ledger: `value / evidence / how to change it / the check that would show it wrong` |\n| A **consent gate** (⛔: the person approves the brief or the plan) | A **self-review gate.** Re-read the brief against the request and the evidence, write one paragraph of decision with the open risks, and go on only when every required field is filled (a recorded assumption fills a field; an empty field does not) |\n| A choice between design directions | Take the one that meets the stated requirements and is easier to change later; record the other in the plan |\n| A missing prerequisite (file, tool, input): name it and stop that route | Record the blocker in the report, do the strongest work the available evidence supports (say which parts it supports), and go on. Never invent the missing input |\n| An independent review (isolated reviewer, second pair of eyes) | A fresh-context check of your own against a written checklist, quoting what you observed; use a subagent if the host offers one. If neither is possible, the report says the review was not independent |\n| Asking the person to look at a render | Record the visual review as unavailable. Leave any required visual verdict pending |\n| Conflicting information | Measured evidence over prose, prose over inference; record the conflict and the choice |\n| A closing message to the person | The report (below) |\n\n## The report (unattended)\n\nThe deliverable that replaces every conversation. Name and place come from the task; the default is `report.md` next to\nthe source. It lists:\n\n- the assumptions, each as in the ledger above;\n- what was reconstructed, what was omitted, and what is uncertain (with the evidence tier of each statement);\n- the checks that ran with their results, and the checks that were not run, with the reason;\n- any review that was not independent;\n- the commands that reproduce the result.\n\n## Stopping\n\nEnd the run only after the source runs and you have inspected its result and written the report. The service that\nreceives the run validates independently; your closing text approves nothing.\n\nIf the same check fails twice for the same cause, change the design or redefine the check in the report: do not retry the\nsame thing (`failure-and-repair.md`).\n",
+  "routes": {
+    "single-part-modeling": [
+      "references/workflows/single-part-modeling.md",
+      "references/workflows/single-part-modeling/role-1-requirements.md",
+      "references/workflows/single-part-modeling/requirements-template.md",
+      "references/domains/requirement-refinement.md",
+      "references/discipline/requirement-and-cad-brief.md"
+    ],
+    "assembly-product-build": [
+      "references/workflows/assembly-product-build.md",
+      "references/domains/requirement-refinement.md",
+      "references/domains/assembly-and-product.md",
+      "references/discipline/assembly-positioning.md"
+    ],
+    "step-reconstruction": [
+      "references/workflows/step-reconstruction.md",
+      "references/domains/step-inspection.md",
+      "references/inspect/brep-reverse-engineering.md"
+    ],
+    "scan-reconstruction": [
+      "references/workflows/scan-reconstruction.md",
+      "references/domains/step-inspection.md",
+      "references/domains/part-modeling.md"
+    ],
+    "drawing-reconstruction": [
+      "references/workflows/drawing-reconstruction.md",
+      "references/workflows/drawing-reconstruction/role-1-drawing-confirmer.md",
+      "references/domains/drawing-inspection.md",
+      "references/domains/requirement-refinement.md"
+    ],
+    "engineering-drawing": [
+      "references/workflows/engineering-drawing.md",
+      "references/domains/engineering-drawing.md",
+      "references/domains/requirement-refinement.md"
+    ],
+    "export-and-translation": [
+      "references/workflows/export-and-translation.md",
+      "references/domains/export-and-translation.md"
+    ]
+  },
+  "initial": [
+    {
+      "type": "function",
+      "function": {
+        "name": "read_skill",
+        "description": "Choose a workflow to receive its complete required batch before editing or running. Batch relevant Read when or SDK pages. The first read is complete. Use the retained rules instead of repeating a query.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "workflow": {
+              "type": "string",
+              "enum": [
+                "single-part-modeling",
+                "assembly-product-build",
+                "step-reconstruction",
+                "scan-reconstruction",
+                "drawing-reconstruction",
+                "engineering-drawing",
+                "export-and-translation"
+              ]
+            },
+            "full": {
+              "type": "boolean",
+              "description": "Reopen a folded page only if a specific detail is missing."
+            },
+            "pages": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1,
+              "maxItems": 8,
+              "description": "Markdown paths relative to references/."
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "list_files",
+        "description": "List editable Python and Markdown files in this CAD project.",
+        "parameters": {
+          "type": "object",
+          "properties": {},
+          "required": [],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "read_file",
+        "description": "Read one project source file.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "path"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "api_reference",
+        "description": "Inspect one SDK name or batch up to 8. Signatures and examples first. Query notebook for a valid file header.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "full": {
+              "type": "boolean",
+              "description": "Return full documentation or up to 100 partial-name matches (default 12)."
+            },
+            "name": {
+              "type": "string"
+            },
+            "names": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1,
+              "maxItems": 8,
+              "description": "Use names instead of name for a batch."
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        }
+      }
+    }
+  ],
+  "selected": [
+    {
+      "type": "function",
+      "function": {
+        "name": "read_skill",
+        "description": "Choose a workflow to receive its complete required batch before editing or running. Batch relevant Read when or SDK pages. The first read is complete. Use the retained rules instead of repeating a query.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "workflow": {
+              "type": "string",
+              "enum": [
+                "single-part-modeling",
+                "assembly-product-build",
+                "step-reconstruction",
+                "scan-reconstruction",
+                "drawing-reconstruction",
+                "engineering-drawing",
+                "export-and-translation"
+              ]
+            },
+            "full": {
+              "type": "boolean",
+              "description": "Reopen a folded page only if a specific detail is missing."
+            },
+            "pages": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1,
+              "maxItems": 8,
+              "description": "Markdown paths relative to references/."
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "list_files",
+        "description": "List editable Python and Markdown files in this CAD project.",
+        "parameters": {
+          "type": "object",
+          "properties": {},
+          "required": [],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "read_file",
+        "description": "Read one project source file.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "path"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "edit_file",
+        "description": "Replace one unique literal substring in a previously read file. Read the updated file after external changes.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string"
+            },
+            "old": {
+              "type": "string"
+            },
+            "new": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "path",
+            "old",
+            "new"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "write_file",
+        "description": "Write a complete UTF-8 Python or Markdown file. Read existing files first. Put disposable component_only trials under scratch/.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string"
+            },
+            "content": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "path",
+            "content"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "api_reference",
+        "description": "Inspect one SDK name or batch up to 8. Signatures and examples first. Query notebook for a valid file header.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "full": {
+              "type": "boolean",
+              "description": "Return full documentation or up to 100 partial-name matches (default 12)."
+            },
+            "name": {
+              "type": "string"
+            },
+            "names": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1,
+              "maxItems": 8,
+              "description": "Use names instead of name for a batch."
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "run_model",
+        "description": "Execute a project notebook, validate its product and motion targets, and open the successful result in the editor.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string"
+            },
+            "interference": {
+              "type": "boolean",
+              "description": "Check assembly solid overlaps at the current pose."
+            },
+            "poses": {
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "number"
+                }
+              },
+              "description": "Extra interference samples by motion joint ID, in degrees or mm. Omitted joints stay at rest."
+            },
+            "component_only": {
+              "type": "boolean",
+              "description": "True for an intermediate component. Skips whole-model dimensions and cannot verify final delivery."
+            }
+          },
+          "required": [
+            "path"
+          ],
+          "additionalProperties": false
+        }
+      }
+    }
+  ],
+  "pause_excludes": [
+    "api_reference",
+    "read_skill"
+  ]
+}

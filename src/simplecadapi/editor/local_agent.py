@@ -577,6 +577,30 @@ class ModelOutcome:
         yield {"text": text + "\n"}
 
 
+def system_prompt(skill):
+    return INSTRUCTIONS + "\n" + skill.instructions()
+
+
+def skill_tool(skill):
+    return _tool(
+        "read_skill",
+        "Choose a workflow to receive its complete required batch before editing or running. "
+        "Batch relevant Read when or SDK pages. The first read is complete. "
+        "Use the retained rules instead of repeating a query.",
+        {"workflow": {"type": "string", "enum": list(skill.routes)},
+         "full": {"type": "boolean", "description": "Reopen a folded page only if a specific detail is missing."},
+         "pages": {"type": "array", "items": {"type": "string"}, "minItems": 1,
+                   "maxItems": MAX_PAGES, "description": "Markdown paths relative to references/."}},
+    )
+
+
+def available_tools(read_skill, selected):
+    return [read_skill] + [
+        tool for tool in TOOLS
+        if selected or tool["function"]["name"] in {"list_files", "read_file", "api_reference"}
+    ]
+
+
 def generate(client, rows, text, *, trace=None, stage=None, on_verified=None,
              resumed=None, baseline=None, original=None):
     from .placement_change import placement_request
@@ -631,19 +655,10 @@ def generate(client, rows, text, *, trace=None, stage=None, on_verified=None,
     budget = ProbeBudget(tools, limit=MAX_ROUNDS)
     progress = AssemblyProgress(text, resumed, MAX_ROUNDS)
     skill = ModelingSkill()
-    read_skill = _tool(
-        "read_skill",
-        "Choose a workflow to receive its complete required batch before editing or running. "
-        "Batch relevant Read when or SDK pages. The first read is complete. "
-        "Use the retained rules instead of repeating a query.",
-        {"workflow": {"type": "string", "enum": list(skill.routes)},
-         "full": {"type": "boolean", "description": "Reopen a folded page only if a specific detail is missing."},
-         "pages": {"type": "array", "items": {"type": "string"}, "minItems": 1,
-                   "maxItems": MAX_PAGES, "description": "Markdown paths relative to references/."}},
-    )
+    read_skill = skill_tool(skill)
     if trace:
         trace.record("skill", target=TARGET, mode="unattended", pages=list(INITIAL))
-    messages = [{"role": "system", "content": INSTRUCTIONS + "\n" + skill.instructions()}]
+    messages = [{"role": "system", "content": system_prompt(skill)}]
     messages += [
         {"role": m["role"], "content": m["parts"][0]["content"]["text"]}
         for m in rows[-20:]
@@ -657,10 +672,7 @@ def generate(client, rows, text, *, trace=None, stage=None, on_verified=None,
     messages.append({"role": "user", "content": text})
     for step in range(1, MAX_ROUNDS + 1):
         # A write in the same response as the route choice cannot have used its instructions.
-        available = [read_skill] + [
-            tool for tool in TOOLS
-            if skill.selected or tool["function"]["name"] in {"list_files", "read_file", "api_reference"}
-        ]
+        available = available_tools(read_skill, skill.selected)
         outgoing = compact_messages(messages, skill=skill)
         state = progress.prepare(skill.selected, step, outgoing, available)
         allowed = {tool["function"]["name"] for tool in available}

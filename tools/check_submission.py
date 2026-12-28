@@ -6,7 +6,7 @@ import math
 from pathlib import Path
 
 from simplecadapi.editor import model_worker
-from simplecadapi.editor.local_agent import INSTRUCTIONS, TOOLS
+from simplecadapi.editor import local_agent
 from simplecadapi.versioning.geometry import _native, _solids, _volume, occ
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -29,12 +29,42 @@ def compare(a, b):
     return sum(_volume(body) for body in _solids(cut.Shape()))
 
 
+def runtime_configuration():
+    skill = local_agent.ModelingSkill()
+    tool = local_agent.skill_tool(skill)
+    return {
+        "system": local_agent.system_prompt(skill),
+        "routes": skill.routes,
+        "initial": local_agent.available_tools(tool, False),
+        "selected": local_agent.available_tools(tool, True),
+        "pause_excludes": sorted(local_agent.REFERENCES),
+    }
+
+
+def verify_archive(raw, expected, label):
+    if hashlib.sha256(raw).hexdigest() != expected:
+        raise ValueError(f"{label} digest mismatch")
+
+
+def verify_configuration(folder):
+    manifest = json.loads((folder / "agent-manifest.json").read_text(encoding="utf8"))
+    for name in ("agent.json", "flange/flange.py", "flange/model.step",
+                 "../evidence/flange-live.json"):
+        verify_archive((folder / name).read_bytes(), manifest["sha256"][name], name)
+    current = runtime_configuration()
+    try:
+        saved = json.loads((folder / "agent-current.json").read_text(encoding="utf8"))
+    except ValueError as exc:
+        raise ValueError("agent-current.json format mismatch") from exc
+    if saved != current:
+        raise ValueError("agent-current.json runtime mismatch")
+    return current
+
+
 def main():
     import tempfile
 
-    config = json.loads((SUBMISSION / "agent.json").read_text(encoding="utf8"))
-    if config["tools"] != TOOLS or config["instructions"] != INSTRUCTIONS:
-        raise ValueError("Agent configuration changed")
+    verify_configuration(SUBMISSION)
     archive = json.loads(
         (ROOT / "docs/evidence/flange-live.json").read_text(encoding="utf8")
     )

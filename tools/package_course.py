@@ -37,6 +37,7 @@ INCLUDE = (
     "docs/model-acceptance.zh-CN.md",
     "docs/design-history.zh-CN.md",
     "test/test_live_flange_archive.py",
+    "test/test_submission_config.py",
     "test/test_bench_suite.py",
     "test/test_plate_requirements.py",
     "test/test_model_acceptance.py",
@@ -75,6 +76,8 @@ def package():
             "docs/submission/flange/flange.py",
             "docs/submission/demonstration.webm",
             "docs/submission/agent.json",
+            "docs/submission/agent-manifest.json",
+            "docs/submission/agent-current.json",
         ):
             if required not in files:
                 raise ValueError(f"Missing {required}")
