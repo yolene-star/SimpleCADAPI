@@ -138,3 +138,76 @@ def test_agent_parser():
         (["branch", "switch", "main"], "branches/switch"),
     ]:
         assert parser.parse_args(words).route == route
+
+
+@pytest.fixture
+def export_editor(tmp_path):
+    book = tmp_path / "法兰.py"
+    book.write_bytes(b"original")
+    state = WorkspaceState(tmp_path, book)
+    state.preview_revision = 7
+    state.latest_preview_bytes = b"preview"
+    store = state.history.store()
+    key = store.capture({book.name: book.read_bytes()}, {}, "sig", b"preview")
+    store.update(
+        key,
+        check={"valid": True, "step_valid": True},
+        artifacts={
+            "step": store.put(b"ISO-10303-21;"),
+            "scadpkg": store.put(b"package"),
+        },
+    )
+    with TestClient(create_app(state)) as client:
+        yield client, state, store, key
+
+
+def export_current(client, **changes):
+    body = {"notebook": "法兰.py", "revision": 7, "format": "step"}
+    return client.post("/api/history/export", json={**body, **changes})
+
+
+def test_export_auto_version_without_renaming(export_editor):
+    client, _, store, key = export_editor
+    for kind, ext, payload in (
+        ("step", "step", b"ISO-10303-21;"),
+        ("scadpkg", "scadpkg", b"package"),
+        ("sources", "zip", None),
+    ):
+        r = export_current(client, format=kind)
+        assert r.is_success, r.text[:200]
+        assert r.headers["cache-control"] == "no-store"
+        assert r.headers["content-disposition"].endswith("%E6%B3%95%E5%85%B0." + ext)
+        if payload:
+            assert r.content == payload
+        else:
+            with zipfile.ZipFile(io.BytesIO(r.content)) as archive:
+                assert archive.namelist() == ["法兰.py"]
+                assert archive.read("法兰.py") == b"original"
+    assert store.get(key)["kind"] == "auto"
+    assert len(store.list()["versions"]) == 1
+
+
+def test_export_refuses_wrong_preview_or_unsaved_source(export_editor):
+    client, state, _, _ = export_editor
+    assert export_current(client, format="unavailable").status_code == 400
+    assert export_current(client, revision=6).status_code == 409
+    assert export_current(client, notebook="other.py").status_code == 409
+    state.partial = {"shown": "earlier"}
+    assert export_current(client).status_code == 409
+    state.partial = None
+    state.notebook.write_bytes(b"changed")
+    assert export_current(client).status_code == 409
+    assert export_current(client, format="sources").status_code == 409
+
+
+def test_export_checks_for_changes_during_geometry_validation(
+    export_editor, monkeypatch
+):
+    client, state, _, _ = export_editor
+
+    def switched(*args):
+        state.preview_revision += 1
+        return {"valid": True, "step_valid": True}
+
+    monkeypatch.setattr("simplecadapi.editor.history_api.check", switched)
+    assert export_current(client).status_code == 409

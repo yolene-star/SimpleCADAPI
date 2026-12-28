@@ -3,13 +3,73 @@
 import asyncio
 import json
 import sqlite3
+from urllib.parse import quote
 
 from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
 from ..versioning.restore import restore
 from ..versioning.store import Conflict, label
-from ..versioning.validation import check, compare, sources
+from ..versioning.validation import check, compare, same_geometry, sources
+
+
+def _export(history, store, body, current):
+    """Download the displayed revision, without naming it or moving the cursor."""
+    formats = {
+        "step": ("step", "model/step"),
+        "scadpkg": ("scadpkg", "application/octet-stream"),
+        "sources": ("zip", "application/zip"),
+    }
+    kind = body.get("format")
+    if not isinstance(kind, str) or kind not in formats:
+        raise ValueError("Unknown model format")
+    state = history.state
+    revision = body.get("revision")
+    if not current or type(revision) is not int or body.get("notebook") != store.book:
+        raise Conflict("No matching model preview")
+    info = store.get(current)
+
+    def ensure_current():
+        if (
+            history.store() is not store
+            or state.preview_revision != revision
+            or state.partial is not None
+            or state._last_publish_error
+            or state._rebuild_inflight
+            or history.restoring
+            or history.pending
+            or any(c.get("errors") or c.get("blocked") for c in state.cells)
+            or store.fingerprint(history.inputs()) != info["identity"]
+        ):
+            raise Conflict("Run current changes successfully before exporting")
+        store.guard({"expected": current})
+
+    ensure_current()
+    preview = state.latest_preview_bytes
+    if not preview:
+        raise Conflict("No model preview")
+    recorded = store.read(info["preview"])
+    if preview != recorded and not same_geometry(preview, recorded):
+        raise Conflict("The model preview has changed")
+    if kind == "sources":
+        data = sources(store, current)
+    else:
+        report = check(store, current)
+        if not report.get("valid") or not report.get("step_valid"):
+            raise ValueError("Model validation failed")
+        data = store.read(store.get(current)["artifacts"][kind])
+    # A rebuild may take time. Do not send an old model after an edit or switch.
+    ensure_current()
+    ext, mime = formats[kind]
+    filename = quote(state.notebook.stem + "." + ext, safe="")
+    return Response(
+        data,
+        media_type=mime,
+        headers={
+            "Content-Disposition": f"attachment; filename*=UTF-8''{filename}",
+            "Cache-Control": "no-store",
+        },
+    )
 
 
 def _get(store, path):
@@ -103,6 +163,8 @@ def command(history, path, body, method):
         store.guard(body)
         with store.tx() as db:
             current, _ = store.cursor(db)
+        if path == "history/export":
+            return _export(history, store, body, current)
         if history.store() is not store:
             raise Conflict("Editor changed")
         key = body.get("id") or current
@@ -197,6 +259,7 @@ def routes(state):
         *[
             Route("/api/" + path, handle, methods=["POST"])
             for path in (
+                "history/export",
                 "history/save",
                 "history/restore",
                 "history/annotate",
