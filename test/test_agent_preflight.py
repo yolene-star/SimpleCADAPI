@@ -236,3 +236,68 @@ def test_defer_dynamic_and_conditional_references(tmp_path):
         )
     )
     assert diagnose(tmp_path, path) is None
+
+
+@pytest.mark.parametrize(
+    ("op", "code"),
+    [
+        ("scad.add_circle_rsketch(sk, 'rim', (0,0), radius)", "sketch_point_ref"),
+        ("scad.add_line_rsketch(sk, 'edge', 'p', [1,2])", "sketch_point_ref"),
+        (
+            "scad.add_arc_rsketch(sk, 'edge', 'p', 'q', center=(x,y))",
+            "sketch_point_ref",
+        ),
+        (
+            "scad.add_fixed_constraint_rassembly(unit, 'mate', ref, 'pin.axis')",
+            "connector_ref",
+        ),
+    ],
+)
+def test_only_opt_in_definite_sdk_errors_skip_worker(tmp_path, monkeypatch, op, code):
+    from simplecadapi.editor.preflight import diagnose
+
+    monkeypatch.setenv("SCA_AGENT_EXECUTION", "docker")
+    monkeypatch.setenv("SCA_AGENT_ASSEMBLY_HINTS", "1")
+    worker = Mock(side_effect=AssertionError("unexpected CAD execution"))
+    monkeypatch.setattr(model_worker, "execute", worker)
+    tools = LocalTools(tmp_path)
+    src = notebook_text(cell("value = " + op), table='id="item"')
+    wrote = tools.execute("write_file", {"path": "item.py", "content": src})
+    assert wrote["modeling_notes"][0]["code"] == code
+    result = tools.execute("run_model", {"path": "item.py"})
+    assert not result["ok"] and result["code"] == code
+    assert op in src.splitlines()[result["line"] - 1]
+    worker.assert_not_called()
+    monkeypatch.setenv("SCA_AGENT_ASSEMBLY_HINTS", "0")
+    assert diagnose(tmp_path, tmp_path / "item.py") is None
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "if False:\n    value = scad.add_circle_rsketch(sk, 'rim', (0,0), r)",
+        "value = scad.add_circle_rsketch(sk, 'rim', name, r)",
+        "value = scad.add_circle_rsketch(sk, 'rim', 'center', r)",
+        "value = scad.add_circle_rsketch(*args, (0,0), r)",
+        "value = other.add_circle_rsketch(sk, 'rim', (0,0), r)",
+        "scad = other\nvalue = scad.add_circle_rsketch(sk, 'rim', (0,0), r)",
+        "def helper():\n    return scad.add_fixed_constraint_rassembly(a, 'x', 'a', 'b')",
+    ],
+)
+def test_ambiguous_sdk_types_still_go_to_worker(tmp_path, monkeypatch, body):
+    from simplecadapi.editor.preflight import diagnose
+
+    monkeypatch.setenv("SCA_AGENT_ASSEMBLY_HINTS", "1")
+    path = tmp_path / "item.py"
+    path.write_text(notebook_text(cell(body), table='id="item"'), encoding="utf8")
+    assert diagnose(tmp_path, path) is None
+
+
+def test_point_ids_against_installed_sdk():
+    import simplecadapi as scad
+
+    sketch = scad.make_sketch_rsketch()
+    with pytest.raises(TypeError):
+        scad.add_circle_rsketch(sketch, "rim", (0, 0), 1)
+    sketch = scad.add_point_rsketch(sketch, "p0", 0, 0)
+    assert scad.add_circle_rsketch(sketch, "rim", "p0", 1) is not None

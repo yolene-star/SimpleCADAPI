@@ -67,6 +67,8 @@ def guidance(*, docker):
         "Once they pass, compose and test the top notebook with component_only=false and "
         "interference=true. For a change, inspect the existing files, edit only affected "
         "parameters and rerun the whole model. Preserve the evidence and finish promptly. "
+        "Use point IDs for sketch centers/endpoints and ConnectorRef objects for constraints. "
+        "Read ConstraintResidual.within_tolerance, translation_error and angular_error_degrees. "
         + PRODUCT
         + (" " + DEPENDENCY if docker else "")
     )
@@ -233,34 +235,48 @@ def _outputs(cells, sdk):
     return []
 
 
-def _invalid_connector(tree, sdk):
-    supported = {
-        "add_fixed_constraint_rassembly",
-        "add_prismatic_constraint_rassembly",
-        "add_revolute_constraint_rassembly",
-        "add_belt_constraint_rassembly",
-        "add_gear_constraint_rassembly",
-    }
-    for node in ast.walk(tree):
-        if not (
-            isinstance(node, ast.Call)
-            and isinstance(node.func, ast.Attribute)
-            and node.func.attr in supported
-            and isinstance(node.func.value, ast.Name)
-            and node.func.value.id in sdk
+_CONSTRAINTS = {
+    "add_fixed_constraint_rassembly",
+    "add_prismatic_constraint_rassembly",
+    "add_revolute_constraint_rassembly",
+    "add_belt_constraint_rassembly",
+    "add_gear_constraint_rassembly",
+}
+_POINTS = {
+    "add_circle_rsketch": ("center",),
+    "add_line_rsketch": ("start", "end"),
+    "add_arc_rsketch": ("start", "end", "center"),
+}
+SKETCH = (
+    "Use a point ID or SketchRef for each sketch center/start/end. "
+    "For example, sk = scad.add_point_rsketch(sk, 'p0', 0, 0), then "
+    "sk = scad.add_circle_rsketch(sk, 'rim', 'p0', radius)."
+)
+
+
+def literal_issue(call):
+    """Check only known argument slots, never infer types of names or computed values."""
+    op = call.func.attr
+    connector = op in _CONSTRAINTS
+    slots = ("connector_a", "connector_b") if connector else _POINTS.get(op)
+    if not slots:
+        return None
+    refs = [k.value for k in call.keywords if k.arg in slots]
+    if not any(isinstance(a, ast.Starred) for a in call.args):
+        refs.extend(call.args[2 : 2 + len(slots)])
+    for ref in refs:
+        if isinstance(ref, (ast.Tuple, ast.List)) or (
+            connector
+            and (
+                isinstance(ref, ast.JoinedStr)
+                or (isinstance(ref, ast.Constant) and isinstance(ref.value, str))
+            )
         ):
-            continue
-        refs = [
-            k.value for k in node.keywords if k.arg in ("connector_a", "connector_b")
-        ]
-        if not any(isinstance(a, ast.Starred) for a in node.args):
-            refs.extend(node.args[2:4])
-        if any(
-            isinstance(v, (ast.Tuple, ast.List, ast.JoinedStr))
-            or (isinstance(v, ast.Constant) and isinstance(v.value, str))
-            for v in refs
-        ):
-            return node.lineno
+            return {
+                "code": "connector_ref" if connector else "sketch_point_ref",
+                "line": call.lineno,
+                "diagnostic": CONNECTOR if connector else SKETCH,
+            }
     return None
 
 
@@ -310,8 +326,18 @@ def notes(tree, cells, *, docker):
         for a in stmt.names
         if a.name == "simplecadapi"
     }
-    if sdk and (line := _invalid_connector(tree, sdk)):
-        out.append({"code": "connector_ref", "line": line, "diagnostic": CONNECTOR})
+    reported = set()
+    for node in ast.walk(tree):
+        if (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and isinstance(node.func.value, ast.Name)
+            and node.func.value.id in sdk
+            and (issue := literal_issue(node))
+            and issue["code"] not in reported
+        ):
+            out.append(issue)
+            reported.add(issue["code"])
     if sdk and (line := _invalid_access(tree)):
         out.append(
             {

@@ -152,6 +152,7 @@ def write_feedback(source, *, assembly=False, docker=False):
     if assembly and (
         "make_assembly_rassembly" in source
         or "_constraint_rassembly" in source
+        or "_rsketch" in source
         or (docker and "OCP" in source)
     ):
         from .assembly_guidance import notes
@@ -171,8 +172,44 @@ def _calls(cell):
             yield stmt, stmt.value
 
 
+def _setup_sdk(tree):
+    """A guarded call must use an unshadowed SDK alias from the notebook setup."""
+    aliases = {
+        a.asname or a.name
+        for block in tree.body
+        if isinstance(block, ast.With)
+        and any(
+            isinstance(x.context_expr, ast.Attribute) and x.context_expr.attr == "setup"
+            for x in block.items
+        )
+        for stmt in block.body
+        if isinstance(stmt, ast.Import)
+        for a in stmt.names
+        if a.name == "simplecadapi"
+    }
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Name) and isinstance(node.ctx, (ast.Store, ast.Del)):
+            aliases.discard(node.id)
+        elif isinstance(node, ast.arg):
+            aliases.discard(node.arg)
+        elif (
+            isinstance(node, ast.Attribute)
+            and isinstance(node.ctx, (ast.Store, ast.Del))
+            and isinstance(node.value, ast.Name)
+        ):
+            aliases.discard(node.value.id)
+        elif isinstance(node, ast.alias) and node.name != "simplecadapi":
+            aliases.discard(node.asname or node.name.split(".")[0])
+        elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            aliases.discard(node.name)
+    return aliases
+
+
 def diagnose(root: Path, entry: Path):
     """Return the first certain fault, deferring dynamic code to the worker."""
+    from . import assembly_guidance
+
+    guarded = assembly_guidance.enabled()
     visited = {}
 
     def inspect(path, depth=0):
@@ -225,6 +262,7 @@ def diagnose(root: Path, entry: Path):
             for a in n.names
             if a.name == "simplecadapi"
         }
+        trusted = _setup_sdk(tree) if guarded else set()
         for cell in _cells(tree):
             for stmt, call in _calls(cell):
                 fn = call.func
@@ -234,6 +272,10 @@ def diagnose(root: Path, entry: Path):
                     and fn.value.id in aliases
                 ):
                     continue
+                if fn.value.id in trusted and (
+                    issue := assembly_guidance.literal_issue(call)
+                ):
+                    return error(issue["code"], issue["line"], issue["diagnostic"])
                 if fn.attr in _NEW_ASSEMBLY and isinstance(stmt, ast.Expr):
                     return error(
                         "discarded_return",
