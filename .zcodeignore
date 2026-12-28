@@ -11,7 +11,13 @@ wheels/
 
 .env
 
+# Local benchmark workspaces, generated course archives and test caches
 output/
+/outputs/
+/.tools/
+/.pytest-tmp/
+.pytest_cache/
+.ruff_cache/
 
 # Sandbox artifacts
 sandbox/
@@ -33,7 +39,6 @@ design-docs/
 
 **/.vite/
 
-
 # SimpleCAD content-addressed cache
 .simplecad/
 
@@ -51,15 +56,12 @@ tools/research/whucad/out/
 tools/research/cadqueryftc/out/
 .venv-cq/
 
-# Source screen recordings stay local; compressed MP4/GIF derivatives are tracked
-img/capability/*.mov
-img/capability/逆向工具mvp.mp4
+# Local recordings and generated preview renders
+img/capability/
+src/cpp/docs/render/
 
 # Per-example generated artifacts (each example exports to its own out/)
 examples/*/out/
-examples/bowl_connector/re_work/
-examples/bowl_connector/__pycache__/
-examples/bowl_connector/.re_server.lock
 session-audit-*.md
 
 # ===== ↑ 以上同步自 .gitignore（「从 .gitignore 同步」只重写以上部分）=====

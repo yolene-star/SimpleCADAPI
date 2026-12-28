@@ -2,7 +2,7 @@
 
     uv run python examples/ap242_gmsh_volume_mesh/render_views.py
 
-Views (demo/build.py gallery): isometric, top, and the mount-hole detail.
+Views: isometric, top, and the mount-hole detail.
 """
 
 from __future__ import annotations

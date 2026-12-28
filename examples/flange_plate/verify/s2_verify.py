@@ -2,7 +2,7 @@
 
     uv run python examples/flange_plate/verify/s2_verify.py
 
-Criteria (BUILD_PLAN S2 contract; values read from the notebook's parameters):
+Criteria (values read from the notebook's parameters):
   D1 single Solid + final volume in Pappus bracket +-1.5%
   D2 bolt_count hole walls: CYLINDER area pi*bolt_d*flange_t, axis-distance = PCD/2
   D3 phase: first hole at 0 deg; adjacent spacing = 360/n (>=2 units measured)

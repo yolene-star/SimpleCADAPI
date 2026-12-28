@@ -1,148 +1,101 @@
-<p align="center">
-  <img src="img/repocover.png" alt="SimpleCADAPI repository cover">
-</p>
+# Project 3 · CAD 智能体工作台
 
-<h1 align="center">SimpleCADAPI</h1>
+在浏览器中用自然语言创建和修改参数化模型。工作台基于 [SimpleCADAPI](https://github.com/PhySpace/SimpleCADAPI)，把建模代码、三维预览、设计历史和几何验收放在同一项目里。完成安装后，可离线查看已有模型、改参和导出。
 
-<p align="center"><b>Parametric CAD built for agents.</b><br/>Efficient · Low-overhead · Agent-native</p>
+[36 秒工作台演示](docs/submission/plate-workbench.webm) · [77 秒建模演示](docs/submission/demonstration.webm) · [实验报告](docs/submission/README.md) · [法兰 STEP](docs/submission/flange/model.step)
 
-<p align="center"><a href="README.zh-CN.md">中文</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="docs/skill-design.md">Skill design</a> · <a href="https://arxiv.org/abs/2608.00891">Paper</a></p>
+![法兰盘修改前后的双视图对比](img/flange-comparison.png)
 
-**Start here.** Paste this line to your coding agent (Claude Code, Codex, OpenCode, …):
+## 快速启动
 
-```text
-Read physpace.dev/sca/landing.md and landing me on this sdk.
+在 Windows x64 上安装 uv、Node.js 24 和 npm。打开 PowerShell，进入仓库根目录。首次安装需要联网，以下命令会创建 Python 3.12 环境并构建本地工作台。
+
+```powershell
+uv venv --python 3.12
+uv pip install "simplecadapi[editor]==2.3.0.post1" "marimo==0.25.2"
+npm.cmd --prefix editor-web ci
+npm.cmd --prefix editor-web run build
+.\tools\sca-local.ps1 doctor
 ```
 
-It installs the SDK, installs the skill for itself, opens a real example in the editor, and shows you how to work with it.
+自检输出中应有 `"ok": true` 和 `"provider_contacted": false`。启动脚本加载仓库里的 Python 源码，使用匹配版本的 Windows 原生扩展。前端有改动时重新执行构建命令。详见[环境配置与排错](docs/design-history.zh-CN.md)。
 
----
+### 离线体验一次改参和导出
 
-## The idea
+已有上述环境时，从这里开始。无需 API 密钥或 Docker。
 
-CAD software was made for a person with a mouse. An agent has no mouse. It has code, a context window and a token bill.
-SimpleCADAPI starts from that.
+```powershell
+.\tools\sca-local.ps1 edit examples\flange_plate\flange_plate.py
+```
 
-|  |  |
+1. 预览出现八孔法兰后，点「历史」，将当前版本命名为「基准」。
+2. 点「参数」，将法兰盘厚度 `FLANGE_T` 从 10 mm 调到 12 mm。等待模型更新，在「历史」中选中两个版本对比。
+3. 点击「模型预览」顶栏「参数」和「历史」之间的下载图标，选择格式。直接导出无需命名版本。首次导出几何模型会重建并回读 STEP，请等校验完成。
+
+| 下载格式 | 用途 |
 | --- | --- |
-| **Efficient** | More first attempts come out right, and fewer tokens are spent getting there. Change one parameter and only the cells that depend on it run again. |
-| **Low-overhead** | One `pip install`: the geometry engine is native C++ on OpenCASCADE inside the wheel, with no CadQuery or OCP stack. A functional API with no hidden state, so every step is a cell that can be cached, checked and replayed. A skill an agent reads in one batch, not twenty. |
-| **Agent-native** | Errors say what happened, give the measured numbers and say how to fix it. Geometry is selected by what it *is* (`ql`, stable `scad.ref`), not by an index that moves. Every call is recorded as a replayable graph. The editor writes what you click into the notebook, so your agent reads your selection from disk. |
+| STEP | 在其他 CAD 工具中打开静态几何 |
+| SimpleCAD（`.scadpkg`） | 保存原生模型包 |
+| 参数化源码 ZIP | 保留可编辑的建模文件和已记录的依赖 |
 
-## The evidence
+工作台会写入当前工作区。需要保留原始示例时，先复制整个示例目录并打开副本。
 
-**Against CadQuery.** Same model, same prompt, same 200 real parts, one attempt each. A frozen, independent scorer compares each result with the original.
+### 其他演示
 
-<p align="center"><img src="img/benchmark/vs_cadquery.svg" alt="Same model and prompt on 200 parts: SimpleCADAPI delivers 3.5 times fewer badly wrong models than CadQuery" width="900"></p>
+将启动命令中的文件路径替换为下列入口即可。装配需要同目录下的零件和参数文件。
 
-<sub>DeepSeek-V4.1-Flash, SimpleCADAPI 2.2.7b1 vs CadQuery 2.8.0, 200 open-hardware parts from 27 projects. "Badly wrong" is a delivered model whose surface F1 at 1 mm is below 99.99 %. Disclosed in the report: the SimpleCADAPI run also had a STEP-reconstruction workflow guide, the CadQuery run a general third-party CadQuery skill; the parts are mostly simple (median 19 faces).</sub>
+| 示例 | 入口 | 可以检查的内容 |
+| --- | --- | --- |
+| 四杆机构 | [four_bar_linkage.py](examples/four_bar_linkage/four_bar_linkage.py) | 杆长、销轴配合与闭环装配 |
+| 星星台灯 | [star_lamp.py](examples/star_lamp/star_lamp.py) | 零件选择、隐藏与爆炸视图 |
+| 工业龙门架 | [main.py](examples/industrial_gantry/main.py) | 多级装配、运动关节与零件定位 |
 
-**Against a mature industrial CAD.** Tokens spent per task; the industrial CAD is driven through its MCP server.
+## 用 DeepSeek 自主建模
 
-<p align="center"><img src="img/benchmark/vs_industrial_mcp.svg" alt="Tokens spent per task: SimpleCADAPI uses up to 6.5 times fewer than a mature industrial CAD through its MCP" width="900"></p>
+模型调用会消耗 API 额度。建议使用空工作区，提示词、模型读取的文件和工具结果可能发送给模型服务。已有本地凭据可跳过第一条命令。首次保存时在终端隐藏输入，密钥存入 Windows 凭据管理器。
 
-## What it builds
+```powershell
+.\.venv\Scripts\python.exe -I -S .\src\simplecadapi\editor\deepseek_credentials.py
+New-Item -ItemType Directory -Force .\examples\workspace | Out-Null
+.\tools\start-local-modeling.ps1 -Workspace examples\workspace
+```
 
-Two six-axis arms, each an assembly of part notebooks composed with `scad.use`. Every joint angle and link length is a named parameter: drag a slider and the model follows.
+打开 [本地工作台](http://127.0.0.1:60735)，在 Agent 对话中尝试两轮建模。
 
-<p align="center"><img src="img/editor/sg90_arm_en.jpg" alt="The SG90 six-axis arm in the SimpleCADAPI editor: notebook cells and joint sliders on the left, the live assembly on the right" width="900"></p>
+> 做一块长 100 mm、宽 60 mm、厚 5 mm 的矩形板。四角各开一个直径 6 mm 的通孔，孔心距相邻两边各 10 mm。请运行并检查尺寸。
 
-**SG90 educational arm** · 34 parts, six revolute joints solved as constraints, 3D-printable links, reserved envelopes for the electronics. `sg90_arm_6dof.py`
+> 把板厚改成 8 mm，孔径改为 8 mm，保留原来的孔心位置。重新运行并核对四个孔。
 
-<p align="center"><img src="img/editor/desktop_arm_en.jpg" alt="The desktop six-axis arm with a gripper in the SimpleCADAPI editor" width="900"></p>
+默认模式会在本机执行生成的 Python 代码，仅用于可信项目。要隔离执行，启动 Docker Desktop 的 Linux 容器引擎，构建镜像后用以下命令启动。隔离模式的交付位置和恢复方式见[模型验收说明](docs/model-acceptance.zh-CN.md)。
 
-**Desktop six-axis arm with gripper** · 34 parts. The joint motor is a purchased part with its real mounting interface (34 × 20 × 19.6 mm body, six M2 holes on a Ø10.5 circle), and the links carry the matching pockets, screw channels and plug windows. `arm6.py`
+```powershell
+.\.venv\Scripts\python.exe tools\model-worker\build.py
+.\tools\start-local-modeling.ps1 -Isolated -Workspace examples\workspace
+```
 
-The editor, `sca edit`, is code-first: cells on the left, the live model on the right, a slider for every parameter. Click a solid, face, edge or vertex and it writes a selection into the notebook. Your agent reads what you picked from the file, so "chamfer these two edges" needs no ids. The editor and `sca run` share one runtime and one per-cell cache; on the six-axis arm a joint angle already seen re-renders in 0.6 s, a new one in 2.7 s (2.2.7).
+## 验证与交付
 
-## The skill
+以下测试在仓库根目录运行，不调用付费模型。几何测试和前端测试需先完成快速启动中的安装步骤。
 
-The skill is how an agent learns the SDK. It is a router and a library of small pages, written so the agent reads exactly what a step needs, in one parallel batch.
+```powershell
+uv pip install pytest pytest-timeout httpx
+$env:PYTHONPATH = "$PWD\src;$PWD;$PWD\test"
+.\.venv\Scripts\python.exe -m pytest -q test/test_course_package.py test/test_course_cases.py test/test_history_api.py
+npm.cmd --prefix editor-web test -- --maxWorkers=2
+```
 
-**What it does** — seven routes, each a complete workflow with its own checks:
+- [离线工业回归](docs/industrial-regression.zh-CN.md)使用固定回复验证建模和验收逻辑。真实模型的成功率、耗时、Token 与失败案例见[实验报告](docs/submission/README.md)。
+- [三类作品索引](docs/evidence/cases.json)记录了修改前后的模型文件与校验值。提交材料保存在 `docs/submission/`，复核数据保存在 `docs/evidence/`。
+- 在 Git 工作区执行 `.\.venv\Scripts\python.exe tools\package_course.py`，从 **当前已提交版本** 生成 `output/project3-<提交号>.zip`。打包会核对作品和实验文件，再回读校验归档。课程包不包含本地会话和密钥。
 
-| Ask | Route |
+## 代码入口
+
+| 目录 | 内容 |
 | --- | --- |
-| Model one physical part | single-part modeling: requirements → plan → build → verify |
-| Build a multi-part product or mechanism | assembly: connectors, constraints, kinematics, standard parts |
-| Rebuild an editable model from a STEP file | STEP reconstruction with stable entity ids and acceptance gates |
-| Rebuild from a mesh, point cloud or photos | scan reconstruction |
-| Rebuild from a vector-PDF drawing | drawing reconstruction |
-| Produce a GB engineering drawing (DXF) | engineering drawing from validated geometry |
-| Hand the model to someone else | export and translation: STEP AP242, STL, FreeCAD, MJCF |
+| `src/simplecadapi/editor/` | 本地服务、Agent 工具、建模执行与恢复 |
+| `src/simplecadapi/versioning/` | 版本快照、几何复验和交付 |
+| `src/cpp/` · `editor-web/` | 原生几何内核与 React 工作台 |
+| `docs/skill/` · `examples/` | 建模工作流及可运行示例 |
+| `test/` · `tests/` · `tools/` | 回归用例、启动脚本与评测工具 |
 
-**How it is organized**
-
-```text
-SKILL.md                  router: pick one route, read its batch (≤ 130 lines)
-workflows/                one lifecycle per route; roles and stages load when they start
-domains/                  what the SDK offers for a kind of task
-discipline/               rules and invariants: core rules, feature order, verifiers, failure and repair
-docs/api · stdlib · core  400+ generated signature pages; a method with no page does not exist
-```
-
-- **Small reading budget.** The first batch of any route is at most 1,200 lines. Every page has one job, and every rule has one home. A build check fails the skill if a page breaks the contract.
-- **Two modes.** Every workflow runs interactive (a person can answer) or unattended (nobody will). The mode changes who decides, never what is checked.
-- **One source, eight harnesses.** The same pages compile for the [local modeling Agent](docs/skill-design.md#local-modeling-agent), Claude Code, Codex, OpenCode, ZCode, OMP, DSH and Kimi Code.
-
-```bash
-sca skill targets            # the harnesses
-sca skill install            # compile for yours and install
-```
-
-## Plugins
-
-Modeling is the SDK's job. Checking, simulating and translating a finished model belong in a plugin, and a plugin is a repository:
-
-```text
-sca-addon.toml     machine-checked facts: name, version, which SDK versions, how to provision
-skill/SKILL.md     everything an agent reads about it
-...                its own code, binaries and docs, in any language
-```
-
-```bash
-sca addon add owner/repo          # from GitHub; owner/repo@v1.2.0 pins a tag
-sca addon add ./my-addon          # a local checkout
-sca addon list                    # what is installed, and whether its runtime works
-sca addon update                  # re-fetch; code is swapped, runtime state is kept
-```
-
-- **The agent learns it on install.** The addon's skill lands beside the SDK's as `sca-<name>`, so the agent gets the capability and the instructions together.
-- **Isolated by design.** A plugin reads `.scadpkg` product packages across a process boundary and runs in its own environment, so plugin dependencies never touch the one that models geometry.
-- **Already in use.** Connector verification (bolted, pinned, press-fit, welded and other joints, checked and then run through FEM) and FEM mesh preparation (fasteners removed, their holes filled, closure proven) are plugins. The AP242 → Gmsh → CalculiX and MJCF → MuJoCo paths below run off the same package.
-
-<table>
-<tr>
-<td width="34%" align="center" valign="top" rowspan="2">
-<img src="img/capability/ap242_gmsh_bracket_static_von_mises.png" alt="Bracket FEM von Mises"><br/>
-<b>L-bracket static FEM</b><br/>CalculiX von Mises on the Gmsh mesh of the AP242 export; faces are chosen by <code>interface.*</code> tags that survive model changes
-</td>
-<td width="33%" align="center" valign="top">
-<img src="img/capability/fourbar_collision_before.gif" alt="Four-bar links crashing through each other in MuJoCo"><br/>
-<b>Four-bar linkage, first pass</b><br/>MuJoCo shows the links crossing: the assembly is wrong
-</td>
-</tr>
-<tr>
-<td width="33%" align="center" valign="top">
-<img src="img/capability/fourbar_collision_after.gif" alt="Corrected four-bar assembly in MuJoCo"><br/>
-<b>After the collision pass</b><br/>the same crank cycle sweeps clean
-</td>
-</tr>
-</table>
-
-## Install
-
-```bash
-pip install "simplecadapi[editor]"      # the SDK and the editor
-sca example u_link                       # a real workspace to open
-sca edit u_link                          # the editor
-sca skill install                        # the skill for your agent
-```
-
-Python 3.10–3.13 on Linux, macOS and Windows. `uv tool install "simplecadapi[editor]"` puts `sca` on your PATH without a virtual environment. `sca run model.py` runs a notebook headless; `sca export` writes STEP, STL and OBJ.
-
-## Research artifact
-
-This repository is an artifact of [**CADIR: A Cross-Backend Editable Intermediate Representation for Agentic CAD Generation**](https://arxiv.org/abs/2608.00891).
-
-Apache-2.0. Validate generated models before production use.
+本项目基于 [PhySpace/SimpleCADAPI](https://github.com/PhySpace/SimpleCADAPI) 开发，沿用 [Apache License 2.0](LICENSE)。

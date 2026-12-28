@@ -59,7 +59,7 @@ Reading it honestly:
 - For heavy meshes the lever is no longer the renderer but tessellation (parallel faces already) or caching meshes between shots.
 - Not measured: Windows/Linux numbers, GPU VTK, memory.
 
-## Parity evidence (VTK in-process vs soft, same meshes; `docs/render/*.png` = VTK | soft | abs diff x4)
+## Parity evidence (VTK in-process vs soft on identical meshes)
 
 Text regions (titles, legend strip) are masked; silhouette = pixels differing from the empty-scene background by >12.
 

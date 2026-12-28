@@ -8,7 +8,7 @@
 # ///
 """Single-solid ribbed L-bracket for the STEP -> Gmsh -> CalculiX chain.
 
-Coordinate convention (BUILD_PLAN.md):
+Coordinate convention:
   origin = centre of the wall's bottom face; +X through the wall thickness
   (fixed support at x = -2), +Y across the width (symmetric about y = 0),
   +Z up the wall.

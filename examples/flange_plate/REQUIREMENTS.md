@@ -58,5 +58,3 @@
 
 参数变化：`bolt_count` 6→8（间距 60°→45°）；`bolt_pcd` 78→84.5；其余全部不变。
 （几何回归：s2_verify D1-D5 全 PASS @8 孔 84.5 版。）
-
-（USER 第 2 轮改参需求原文见 session_transcript.md [2] USER；判定记录同步 BUILD_PLAN.md S3 节。）

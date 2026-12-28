@@ -141,6 +141,6 @@ $env:PYTHONPATH = "src;test;."
 
 ## 参考资料
 
-- [SimpleCADAPI 中文说明](../../README.zh-CN.md)及[上游许可证](../../LICENSE)，用于建模、几何内核、编辑器基础和 STEP 导出。
+- [SimpleCADAPI 上游项目](https://github.com/PhySpace/SimpleCADAPI)及[上游许可证](../../LICENSE)，用于建模、几何内核、编辑器基础和 STEP 导出。
 - [模型验收与失败记录](../model-acceptance.zh-CN.md)、[设计历史与环境复测](../design-history.zh-CN.md)，用于实验方法和限制说明。
 - [四杆机构参数与连杆定义](../../examples/four_bar_linkage/dimensions.py)，用于闭环构型、轴距及改径对照。

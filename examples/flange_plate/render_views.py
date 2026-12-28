@@ -1,6 +1,6 @@
 """Render the 4-view demo set for flange_plate (8-hole, PCD 84.5).
 
-Views (BUILD_PLAN S3 visual contract):
+Views:
   render_iso.png    (30, 45)   isometric
   render_front.png  (0, 0)     front (+X toward viewer)
   render_top.png    (90, 0)    top down +Z

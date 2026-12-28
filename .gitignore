@@ -11,7 +11,13 @@ wheels/
 
 .env
 
+# Local benchmark workspaces, generated course archives and test caches
 output/
+/outputs/
+/.tools/
+/.pytest-tmp/
+.pytest_cache/
+.ruff_cache/
 
 # Sandbox artifacts
 sandbox/
@@ -35,10 +41,7 @@ viewer/node_modules/
 viewer/dist/
 viewer/pnpm-lock.yaml
 
-design-docs/
-
 **/.vite/
-
 
 # SimpleCAD content-addressed cache
 .simplecad/
@@ -58,18 +61,15 @@ tools/research/cadqueryftc/out/
 tools/research/build123dftc/out/
 .venv-cq/
 
-# Source screen recordings stay local; compressed MP4/GIF derivatives are tracked
-img/capability/*.mov
-img/capability/逆向工具mvp.mp4
-
 # marimo notebook state and cell cache (rebuilt on the next run)
 __marimo__/
 
+# Local recordings and generated preview renders
+img/capability/
+src/cpp/docs/render/
+
 # Per-example generated artifacts (each example exports to its own out/)
 examples/*/out/
-examples/bowl_connector/re_work/
-examples/bowl_connector/__pycache__/
-examples/bowl_connector/.re_server.lock
 session-audit-*.md
 
 # Editor web UI (built into the package: `cd editor-web && npm run build`)

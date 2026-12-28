@@ -1,6 +1,7 @@
 """Structural checks for the example notebook contract."""
 
 import importlib.util
+import os
 import re
 import sys
 from pathlib import Path
@@ -13,25 +14,22 @@ from simplecadapi.runtime.config import read_notebook_config
 ROOT = Path(__file__).resolve().parents[1]
 EXAMPLES = ROOT / "examples"
 
-# Directories that do not follow the notebook layout: translator output kept
-# in library form, demo tooling, and work in progress.
-_NON_NOTEBOOK_EXAMPLES = frozenset(
-    {
-        "histcad_demo",
-        "demo_kit",
-        "pcg_facade_tower",
-    }
-)
+# Translator output uses plain library functions instead of notebooks.
+_NON_NOTEBOOK_EXAMPLES = frozenset({"histcad_demo"})
 
 _ASSEMBLY_CONSTRUCTOR = re.compile(r"\bscad\.(make_assembly_rassembly|assembly_builder)\(")
 
 
 def _source_files() -> tuple[Path, ...]:
-    return tuple(
-        path
-        for path in EXAMPLES.rglob("*.py")
-        if not {"out", "__marimo__"} & set(path.relative_to(EXAMPLES).parts)
-    )
+    # Only inspect shipped examples. Editor sessions and local projects may reuse IDs.
+    paths = []
+    for folder, dirs, files in os.walk(EXAMPLES):
+        dirs[:] = [
+            name for name in dirs
+            if not name.startswith(".") and name not in {"out", "__marimo__", "workspace"}
+        ]
+        paths.extend(Path(folder) / name for name in files if name.endswith(".py"))
+    return tuple(paths)
 
 
 def _notebook_layout_files() -> tuple[Path, ...]:

@@ -40,8 +40,7 @@ uv run python examples/flange_plate/verify/s2_verify.py        # 孔阵 + 圆角
 uv run python examples/flange_plate/verify/s3_guard_evidence.py  # 改参守卫证据（overrides 逐条触发）
 ```
 
-产物写入 `examples/flange_plate/out/`。`BUILD_PLAN.md`、`REQUIREMENTS.md`、
-`session_transcript.md` 是原建模会话的记录（`demo/` 回放），保留原貌。
+产物写入 `examples/flange_plate/out/`。尺寸和约束见[参数要求](REQUIREMENTS.md)。
 
 ## 验证契约（verify.py）
 
