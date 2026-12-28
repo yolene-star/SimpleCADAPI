@@ -75,12 +75,13 @@ New-Item -ItemType Directory -Force .\examples\workspace | Out-Null
 
 ## 验证与交付
 
-以下测试在仓库根目录运行，不调用付费模型。几何测试和前端测试需先完成快速启动中的安装步骤。
+完成快速启动中的安装步骤后，在项目根目录运行以下离线测试。每次使用新的临时目录，避免 Windows 上共用的 pytest 目录出现权限冲突。
 
 ```powershell
 uv pip install pytest pytest-timeout httpx
 $env:PYTHONPATH = "$PWD\src;$PWD;$PWD\test"
-.\.venv\Scripts\python.exe -m pytest -q test/test_course_package.py test/test_course_cases.py test/test_history_api.py
+$testTemp = Join-Path $env:TEMP ("cad-tests-" + [guid]::NewGuid())
+.\.venv\Scripts\python.exe -m pytest -q --basetemp="$testTemp" test/test_course_package.py test/test_course_cases.py test/test_history_api.py
 npm.cmd --prefix editor-web test -- --maxWorkers=2
 ```
 
