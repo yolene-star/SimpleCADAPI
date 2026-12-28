@@ -152,3 +152,30 @@ def test_reject_non_interfering_wrong_geometry(tmp_path, execution, case):
         and c["expected"] == pytest.approx(expected)
         for c in result["failures"]
     ), result["failures"]
+
+
+def test_fix_partially_blocked_slots(tmp_path, execution):
+    client, thread = setup(tmp_path)
+    files = notebooks("ucp")
+    before = "bottom_face_center=(0, _y, -1)"
+    wrong = "bottom_face_center=(0, _y, 0.5)"
+    seat, = [key for key, code in files.items() if before in code]
+    files[seat] = files[seat].replace(before, wrong)
+    writes = [("write_file", {"path": k, "content": v}) for k, v in files.items()]
+    client._agent_request = Mock(side_effect=[
+        route("assembly-product-build"),
+        reply(*writes, ("run_model", _ENTRY)),
+        reply(("edit_file", {"path":seat, "old":wrong, "new":before}),
+              ("run_model", _ENTRY)),
+        reply(text="Done")
+    ])
+    evidence = outcome(send(client, thread, PROMPTS["ucp"][0], "repair"))
+    log, = task_trace.directory(tmp_path).glob("*.jsonl")
+    runs = [e["result"] for e in task_trace.read(tmp_path, log.stem)
+            if e.get("name") == "run_model"]
+    assert len(runs)==2 and not runs[0]["ok"] and runs[1]["ok"]
+    assert any(c["feature"].startswith("seat.slot") and not c["ok"]
+               for c in runs[0]["report"]["checks"])
+    assert evidence["status"] == "checked"
+    if execution == "docker":
+        check_step(tmp_path / evidence["directory"] / evidence["step"], "ucp", 1)
