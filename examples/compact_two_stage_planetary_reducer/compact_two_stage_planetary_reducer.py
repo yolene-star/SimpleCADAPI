@@ -25,6 +25,7 @@ constraints on the planet revolutes; the solve is strict.
 
 import marimo
 
+__generated_with = "0.25.2"
 app = marimo.App()
 
 with app.setup:
@@ -382,7 +383,14 @@ def _(reducer_bearing_seats):
     compact_two_stage_planetary_reducer = scad.solve_assembly_constraints_rassembly(
         assembly=reducer_bearing_seats, strict=True
     )
-    return (compact_two_stage_planetary_reducer,)
+    return
+
+
+@app.cell(hide_code=True)
+def _():
+    # ---- selection ----
+    selected_item = []
+    return
 
 
 if __name__ == "__main__":
