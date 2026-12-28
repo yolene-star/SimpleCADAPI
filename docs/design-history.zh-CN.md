@@ -76,7 +76,15 @@ step_valid=true sha256=93c7b03473b3237282d7cdbacbe06710cbc79a8c81eb2b90a94ed9ffd
 
 请先核对供应商的接口权限。普通问答请求 `/responses`。仅对 `api.deepseek.com`，若该端点返回 404 或 405，会自动改用 `/chat/completions`。本地 Agent 建模直接请求 `/chat/completions`，需要支持流式输出和工具调用。普通问答成功后，仍需单独测试建模。
 
-在 PowerShell 中输入服务商确认的 HTTPS 基础地址，按需保留 `/v1` 等前缀，省略具体端点。启动脚本会先运行离线自检，再在终端隐藏输入密钥。不要把密钥拼在地址里。
+在 PowerShell 中输入服务商确认的 HTTPS 基础地址，按需保留 `/v1` 等前缀，省略具体端点。启动脚本会先运行离线自检。没有已保存的适用凭据时，终端会提示隐藏输入密钥，仅供本次进程使用。不要把密钥拼在地址里。
+
+Windows 用户可以在仓库根目录运行以下命令，按提示一次性保存或更换 DeepSeek 密钥。
+
+```powershell
+.\.venv\Scripts\python.exe -I -S .\src\simplecadapi\editor\deepseek_credentials.py
+```
+
+密钥保存在当前用户的 Windows 凭据管理器中。编辑器和压测只对 `https://api.deepseek.com` 及其 `/v1` 地址复用。要停用自动读取，在「凭据管理器 → Windows 凭据 → 普通凭据」中删除 `SimpleCAD/api.deepseek.com`，然后重启正在使用它的进程。
 
 ```powershell
 $base = Read-Host "HTTPS Base URL"

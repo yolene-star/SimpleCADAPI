@@ -113,7 +113,7 @@ $env:PYTHONPATH = (Resolve-Path src).Path
 .venv\Scripts\python.exe tools/bench_flange.py --live --isolated --base <接口地址> --model <模型名>
 ~~~
 
-第一条 Python 命令仅预览提示词。第二条使用脚本回复驱动真实 SCA，并测试误改中心孔时能否拒收。第三条需先构建上面的隔离镜像，替换两个占位符后在终端输入密钥，会调用真实模型。使用之前的 DeepSeek 直连配置可执行 `.\tools\bench-deepseek.ps1`，其地址为 `https://api.deepseek.com`，请求的模型 ID 为 `deepseek-flash`。此别名不能单独证明后端版本。密钥仅在进程内使用。该脚本输出到 `.tools/rubric26/live18/<运行编号>`。
+第一条 Python 命令仅预览提示词。第二条使用脚本回复驱动真实 SCA，并测试误改中心孔时能否拒收。第三条需先构建上面的隔离镜像，替换两个占位符后会调用真实模型。使用之前的 DeepSeek 直连配置可执行 `.\tools\bench-deepseek.ps1`，其地址为 `https://api.deepseek.com`，请求的模型 ID 为 `deepseek-flash`。此别名不能单独证明后端版本。压测可复用[本机保存的 DeepSeek 凭据](design-history.zh-CN.md#直连-deepseek-或兼容服务)，否则在终端隐藏输入，仅供本次进程使用。该脚本输出到 `.tools/rubric26/live18/<运行编号>`。
 
 直接运行 Python 命令时，每次真实测试默认使用独立的 `outputs/flange-benchmark/<运行编号>`。根目录的 `report.json` 记录各轮实测值、工具调用、失败次数和耗时。通过尺寸检查后，将该轮源码复制到 `v1` 至 `v5` 下各自的 `src`，由独立进程重建并重新打开 `delivery/model.step`。隔离模式会核对该轮 STEP 摘要，再在新容器中从源码重新建模并复核孔位、体积和厚度。各版 `delivery/report.json` 保存重建结果，`trace.json` 记录脱敏工具参数、失败与重试，根报告同时记录回复和修复次数。工作区包含会话内容，分享前请检查隐私信息。
 

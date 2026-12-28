@@ -23,7 +23,7 @@ try {
     } else {
         Write-Host 'SimpleCAD #18 | DeepSeek | five-turn live benchmark'
     }
-    Write-Host 'API key input is hidden. Press Ctrl+C to cancel. This run uses your API credits.'
+    Write-Host 'Using the saved Windows credential if available, otherwise prompting privately. This run uses API credits. Ctrl+C cancels.'
     & $python $bench --live --isolated --base https://api.deepseek.com --model deepseek-flash --out $out
     $status = $LASTEXITCODE
 } finally {

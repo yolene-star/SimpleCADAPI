@@ -4,7 +4,8 @@ from unittest.mock import Mock
 
 import pytest
 
-from simplecadapi.editor.direct_chat import DirectChat, endpoint
+from simplecadapi.editor import deepseek_credentials
+from simplecadapi.editor.direct_chat import DirectChat, connect_direct, endpoint
 from simplecadapi.editor.physpace import CloudError
 
 
@@ -20,6 +21,40 @@ from simplecadapi.editor.physpace import CloudError
 def test_no_plaintext_remote_or_inline_secrets(base):
     with pytest.raises(ValueError):
         endpoint(base)
+
+
+@pytest.mark.parametrize("suffix", ["/", "/v1/"])
+def test_saved_deepseek_credential_skips_prompt(tmp_path, monkeypatch, suffix):
+    load = Mock(return_value="saved-fixture")
+    monkeypatch.setattr(deepseek_credentials, "load", load)
+    monkeypatch.setattr("getpass.getpass", Mock(side_effect=AssertionError("unexpected prompt")))
+    base = "https://api.deepseek.com" + suffix
+    api = connect_direct(tmp_path, base, "deepseek-flash")
+    load.assert_called_once_with(base.rstrip("/"))
+    assert api.for_workspace(tmp_path / "second")._key == "saved-fixture"
+    assert b"saved-fixture" not in api.db.read_bytes()
+
+
+@pytest.mark.parametrize("base", [
+    "https://api.deepseek.com.example.org",
+    "https://api.deepseek.com:8443",
+    "https://api.deepseek.com/proxy",
+    "http://localhost:8000/v1",
+    "https://example.org/v1",
+])
+def test_other_endpoints_never_open_deepseek_store(tmp_path, monkeypatch, base):
+    monkeypatch.setattr(deepseek_credentials.ctypes, "WinDLL",
+                        Mock(side_effect=AssertionError("unexpected credential access")), raising=False)
+    monkeypatch.setattr("getpass.getpass", lambda _: "other-fixture")
+    assert connect_direct(tmp_path, base, "deepseek-flash")._key == "other-fixture"
+
+
+def test_prompt_does_not_implicitly_save(tmp_path, monkeypatch):
+    monkeypatch.setattr(deepseek_credentials, "load", lambda _: None)
+    monkeypatch.setattr(deepseek_credentials, "_save", Mock(side_effect=AssertionError("unexpected save")))
+    monkeypatch.setattr("getpass.getpass", lambda _: " manual-fixture ")
+    api = connect_direct(tmp_path, "https://api.deepseek.com", "deepseek-flash")
+    assert api._key == "manual-fixture"
 
 
 def test_responses_context_and_retry(tmp_path):

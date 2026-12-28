@@ -16,6 +16,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import Request, build_opener
 
+from . import deepseek_credentials
 from .physpace import CloudError, _NoRedirect, field, identifier
 
 
@@ -41,15 +42,21 @@ def endpoint(value):
 
 def connect_direct(root, base, model):
     base = endpoint(base)
-    with warnings.catch_warnings():
-        warnings.simplefilter("error", getpass.GetPassWarning)
-        try:
-            key = getpass.getpass(f"API key for {base} ({model}): ").strip()
-        except (getpass.GetPassWarning, EOFError):
-            raise ValueError("Use an interactive terminal") from None
+    key = deepseek_credentials.load(base)
+    if key is None:
+        key = _prompt_key(base, model)
     if not key or not key.isascii() or not key.isprintable():
         raise ValueError("Invalid API key")
     return DirectChat(root, base, model, key)
+
+
+def _prompt_key(base, model):
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", getpass.GetPassWarning)
+        try:
+            return getpass.getpass(f"API key for {base} ({model}): ").strip()
+        except (getpass.GetPassWarning, EOFError):
+            raise ValueError("Use an interactive terminal") from None
 
 
 def _connection_code(exc):
